@@ -15,7 +15,8 @@ import com.example.demo.dto.AdminAccountActionResponse;
 import com.example.demo.dto.AdminCustomerResponse;
 import com.example.demo.dto.AdminWorkerAccountStatusResponse;
 import com.example.demo.dto.AdminWorkerAccountActionResponse;
-
+import com.example.demo.dto.InspectionFeeConfigurationRequest;
+import com.example.demo.dto.InspectionFeeConfigurationResponse;
 public interface AdminService {
 
     AdminProfileResponse getMyProfile(String email);
@@ -75,4 +76,12 @@ public interface AdminService {
 
     List<AdminWorkerAccountActionResponse> getWorkerAccountHistory(
             Long workerId);
+    
+    InspectionFeeConfigurationResponse getInspectionFeeConfiguration();
+
+    InspectionFeeConfigurationResponse createInspectionFeeConfiguration(
+            InspectionFeeConfigurationRequest request);
+
+    InspectionFeeConfigurationResponse updateInspectionFeeConfiguration(
+            InspectionFeeConfigurationRequest request);
 }

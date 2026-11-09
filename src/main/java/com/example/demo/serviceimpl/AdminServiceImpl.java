@@ -1,6 +1,14 @@
 
 package com.example.demo.serviceimpl;
+import java.math.BigDecimal;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.demo.dto.InspectionFeeConfigurationRequest;
+import com.example.demo.dto.InspectionFeeConfigurationResponse;
+import com.example.demo.entity.InspectionFeeConfiguration;
+import com.example.demo.repository.InspectionFeeConfigurationRepository;
 import java.util.List;
 import java.util.Set;
 
@@ -37,13 +45,16 @@ public class AdminServiceImpl implements AdminService {
 
     private final UserRepository userRepository;
     private final AdminAccountActionRepository actionRepository;
-
+    private final InspectionFeeConfigurationRepository inspectionFeeConfigurationRepository;
     public AdminServiceImpl(
             UserRepository userRepository,
-            AdminAccountActionRepository actionRepository) {
+            AdminAccountActionRepository actionRepository,
+            InspectionFeeConfigurationRepository inspectionFeeConfigurationRepository) {
 
         this.userRepository = userRepository;
         this.actionRepository = actionRepository;
+        this.inspectionFeeConfigurationRepository =
+                inspectionFeeConfigurationRepository;
     }
     // Get authenticated admin
     private User getAdminByEmail(String email) {
@@ -592,5 +603,141 @@ public class AdminServiceImpl implements AdminService {
                 .map(this::convertToWorkerActionResponse)
                 .toList();
     }
+    
+ // ==========================================
+ // PHASE 9 - INSPECTION FEE CONFIGURATION
+ // ==========================================
+
+ private static final String DEFAULT_CONFIGURATION_KEY = "DEFAULT";
+
+ private void validateInspectionFeeRequest(
+         InspectionFeeConfigurationRequest request) {
+
+     if (request == null) {
+         throw new IllegalArgumentException(
+                 "Inspection fee configuration request cannot be empty");
+     }
+
+     BigDecimal baseFee = request.getBaseInspectionFee();
+     BigDecimal travelCharge = request.getTravelChargePerKm();
+     BigDecimal minimumFee = request.getMinimumInspectionFee();
+     BigDecimal maximumFee = request.getMaximumInspectionFee();
+
+     if (baseFee == null || travelCharge == null
+             || minimumFee == null || maximumFee == null) {
+
+         throw new IllegalArgumentException(
+                 "All inspection fee amounts are required");
+     }
+
+     if (baseFee.compareTo(BigDecimal.ZERO) < 0
+             || travelCharge.compareTo(BigDecimal.ZERO) < 0
+             || minimumFee.compareTo(BigDecimal.ZERO) < 0
+             || maximumFee.compareTo(BigDecimal.ZERO) < 0) {
+
+         throw new IllegalArgumentException(
+                 "Inspection fee amounts cannot be negative");
+     }
+
+     if (minimumFee.compareTo(maximumFee) > 0) {
+         throw new IllegalArgumentException(
+                 "Minimum inspection fee cannot exceed maximum inspection fee");
+     }
+ }
+
+ private InspectionFeeConfigurationResponse
+ convertToInspectionFeeResponse(
+         InspectionFeeConfiguration configuration) {
+
+     InspectionFeeConfigurationResponse response =
+             new InspectionFeeConfigurationResponse();
+
+     response.setConfigurationId(configuration.getConfigurationId());
+     response.setBaseInspectionFee(configuration.getBaseInspectionFee());
+     response.setTravelChargePerKm(configuration.getTravelChargePerKm());
+     response.setMinimumInspectionFee(configuration.getMinimumInspectionFee());
+     response.setMaximumInspectionFee(configuration.getMaximumInspectionFee());
+     response.setCurrencyCode(configuration.getCurrencyCode());
+     response.setActive(configuration.getActive());
+     response.setCreatedAt(configuration.getCreatedAt());
+     response.setUpdatedAt(configuration.getUpdatedAt());
+
+     return response;
+ }
+
+ // 1. Get global inspection fee configuration
+ @Override
+ @Transactional(readOnly = true)
+ public InspectionFeeConfigurationResponse getInspectionFeeConfiguration() {
+
+     InspectionFeeConfiguration configuration =
+             inspectionFeeConfigurationRepository
+                     .findByConfigurationKey(DEFAULT_CONFIGURATION_KEY)
+                     .orElseThrow(() -> new ResponseStatusException(
+                             HttpStatus.NOT_FOUND,
+                             "Default inspection fee configuration not found"));
+
+     return convertToInspectionFeeResponse(configuration);
+ }
+
+ // 2. Create global inspection fee configuration
+ @Override
+ public InspectionFeeConfigurationResponse createInspectionFeeConfiguration(
+         InspectionFeeConfigurationRequest request) {
+
+     validateInspectionFeeRequest(request);
+
+     boolean alreadyExists =
+             inspectionFeeConfigurationRepository
+                     .findByConfigurationKey(DEFAULT_CONFIGURATION_KEY)
+                     .isPresent();
+
+     if (alreadyExists) {
+         throw new ResponseStatusException(
+                 HttpStatus.CONFLICT,
+                 "Default inspection fee configuration already exists. Use PUT to update it.");
+     }
+
+     InspectionFeeConfiguration configuration =
+             new InspectionFeeConfiguration();
+
+     configuration.setConfigurationKey(DEFAULT_CONFIGURATION_KEY);
+     configuration.setBaseInspectionFee(request.getBaseInspectionFee());
+     configuration.setTravelChargePerKm(request.getTravelChargePerKm());
+     configuration.setMinimumInspectionFee(request.getMinimumInspectionFee());
+     configuration.setMaximumInspectionFee(request.getMaximumInspectionFee());
+     configuration.setCurrencyCode("INR");
+     configuration.setActive(true);
+
+     InspectionFeeConfiguration savedConfiguration =
+             inspectionFeeConfigurationRepository.save(configuration);
+
+     return convertToInspectionFeeResponse(savedConfiguration);
+ }
+
+ // 3. Update global inspection fee configuration
+ @Override
+ public InspectionFeeConfigurationResponse updateInspectionFeeConfiguration(
+         InspectionFeeConfigurationRequest request) {
+
+     validateInspectionFeeRequest(request);
+
+     InspectionFeeConfiguration configuration =
+             inspectionFeeConfigurationRepository
+                     .findByConfigurationKey(DEFAULT_CONFIGURATION_KEY)
+                     .orElseThrow(() -> new ResponseStatusException(
+                             HttpStatus.NOT_FOUND,
+                             "Default inspection fee configuration not found. Create it first."));
+
+     configuration.setBaseInspectionFee(request.getBaseInspectionFee());
+     configuration.setTravelChargePerKm(request.getTravelChargePerKm());
+     configuration.setMinimumInspectionFee(request.getMinimumInspectionFee());
+     configuration.setMaximumInspectionFee(request.getMaximumInspectionFee());
+
+     InspectionFeeConfiguration updatedConfiguration =
+             inspectionFeeConfigurationRepository.save(configuration);
+
+     return convertToInspectionFeeResponse(updatedConfiguration);
+ }
 
 }

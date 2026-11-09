@@ -1,5 +1,7 @@
 package com.example.demo.controller;
-
+import org.springframework.http.HttpStatus;
+import com.example.demo.dto.InspectionFeeConfigurationRequest;
+import com.example.demo.dto.InspectionFeeConfigurationResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
@@ -118,6 +120,41 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
     
+ // ==========================================
+ // PHASE 9 - INSPECTION FEE MANAGEMENT
+ // ==========================================
+
+ // 1. Get global inspection fee configuration
+ @GetMapping("/inspection-fees")
+ public ResponseEntity<InspectionFeeConfigurationResponse>
+ getInspectionFeeConfiguration() {
+
+     return ResponseEntity.ok(
+             adminService.getInspectionFeeConfiguration()
+     );
+ }
+
+ // 2. Create global inspection fee configuration
+ @PostMapping("/inspection-fees")
+ public ResponseEntity<InspectionFeeConfigurationResponse>
+ createInspectionFeeConfiguration(
+         @Valid @RequestBody InspectionFeeConfigurationRequest request) {
+
+     return ResponseEntity.status(HttpStatus.CREATED).body(
+             adminService.createInspectionFeeConfiguration(request)
+     );
+ }
+
+ // 3. Update global inspection fee configuration
+ @PutMapping("/inspection-fees")
+ public ResponseEntity<InspectionFeeConfigurationResponse>
+ updateInspectionFeeConfiguration(
+         @Valid @RequestBody InspectionFeeConfigurationRequest request) {
+
+     return ResponseEntity.ok(
+             adminService.updateInspectionFeeConfiguration(request)
+     );
+ }
 
  // 1. Activate customer
  @PatchMapping("/customers/{customerId}/activate")

@@ -9,10 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.dto.CustomerAddressRequest;
 import com.example.demo.entity.CustomerAddress;
 import com.example.demo.entity.CustomerProfile;
+import com.example.demo.exception.BadRequestException;
+import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.CustomerAddressRepository;
 import com.example.demo.repository.CustomerProfileRepository;
 import com.example.demo.service.CustomerAddressService;
-import com.example.demo.exception.ResourceNotFoundException;
 
 @Service
 public class CustomerAddressServiceImpl
@@ -29,13 +30,23 @@ public class CustomerAddressServiceImpl
         this.profileRepository = profileRepository;
     }
 
+    // --------------------------------------------------
+    // COMMON CUSTOMER PROFILE RETRIEVAL
+    // --------------------------------------------------
+
     private CustomerProfile getProfile(Long userId) {
 
         return profileRepository.findByUserUserId(userId)
                 .orElseThrow(() ->
-                new ResourceNotFoundException("Customer profile not found")
+                        new ResourceNotFoundException(
+                                "Customer profile not found"
+                        )
                 );
     }
+
+    // --------------------------------------------------
+    // ADD CUSTOMER ADDRESS
+    // --------------------------------------------------
 
     @Override
     @Transactional
@@ -47,7 +58,7 @@ public class CustomerAddressServiceImpl
 
         List<CustomerAddress> existingAddresses =
                 addressRepository.findByCustomerProfileProfileId(
-                    profile.getProfileId()
+                        profile.getProfileId()
                 );
 
         CustomerAddress address = new CustomerAddress();
@@ -62,6 +73,10 @@ public class CustomerAddressServiceImpl
         return addressRepository.save(address);
     }
 
+    // --------------------------------------------------
+    // GET ALL CUSTOMER ADDRESSES
+    // --------------------------------------------------
+
     @Override
     @Transactional(readOnly = true)
     public List<CustomerAddress> getAllAddresses(Long userId) {
@@ -69,9 +84,13 @@ public class CustomerAddressServiceImpl
         CustomerProfile profile = getProfile(userId);
 
         return addressRepository.findByCustomerProfileProfileId(
-            profile.getProfileId()
+                profile.getProfileId()
         );
     }
+
+    // --------------------------------------------------
+    // UPDATE CUSTOMER ADDRESS
+    // --------------------------------------------------
 
     @Override
     @Transactional
@@ -84,27 +103,34 @@ public class CustomerAddressServiceImpl
 
         CustomerAddress address =
                 addressRepository
-                    .findByAddressIdAndCustomerProfileProfileId(
-                        addressId,
-                        profile.getProfileId()
-                    )
-                    .orElseThrow(() ->
-                    new ResourceNotFoundException("Address not found")
-                    );
+                        .findByAddressIdAndCustomerProfileProfileId(
+                                addressId,
+                                profile.getProfileId()
+                        )
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Address not found"
+                                )
+                        );
 
         copyAddressDetails(address, request);
 
         return addressRepository.save(address);
     }
 
+    // --------------------------------------------------
+    // DELETE CUSTOMER ADDRESS
+    // --------------------------------------------------
+
     @Override
     @Transactional
-    public void deleteAddress(Long userId, Long addressId) {
+    public void deleteAddress(
+            Long userId,
+            Long addressId) {
 
-        // 1. Get the logged-in customer's profile
         CustomerProfile profile = getProfile(userId);
 
-        // 2. Find the address and verify ownership
+        // Verify address ownership
         CustomerAddress address =
                 addressRepository
                         .findByAddressIdAndCustomerProfileProfileId(
@@ -117,8 +143,7 @@ public class CustomerAddressServiceImpl
                                 )
                         );
 
-        // 3. If this is the selected service address,
-        // clear the selection before deleting it
+        // Clear selected service address before deleting
         if (profile.getSelectedServiceAddress() != null
                 && profile.getSelectedServiceAddress()
                         .getAddressId().equals(addressId)) {
@@ -128,13 +153,14 @@ public class CustomerAddressServiceImpl
             profileRepository.save(profile);
         }
 
-        // 4. If this is the default address,
-        // prevent the customer from having no default address
-        // only if your existing business rules require a default.
-
-        // 5. Delete the address
+        // Delete address
         addressRepository.delete(address);
     }
+
+    // --------------------------------------------------
+    // SET DEFAULT ADDRESS
+    // --------------------------------------------------
+
     @Override
     @Transactional
     public CustomerAddress setDefaultAddress(
@@ -145,26 +171,27 @@ public class CustomerAddressServiceImpl
 
         List<CustomerAddress> addresses =
                 addressRepository.findByCustomerProfileProfileId(
-                    profile.getProfileId()
+                        profile.getProfileId()
                 );
 
         CustomerAddress selectedAddress =
                 addresses.stream()
-                    .filter(address ->
-                        address.getAddressId().equals(addressId)
-                    )
-                    .findFirst()
-                    .orElseThrow(() ->
-                        new RuntimeException(
-                            "Address not found for this customer"
+                        .filter(address ->
+                                address.getAddressId().equals(addressId)
                         )
-                    );
+                        .findFirst()
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Address not found for this customer"
+                                )
+                        );
 
         // Remove default status from all saved addresses
         for (CustomerAddress address : addresses) {
             address.setDefaultAddress(false);
         }
 
+        // Set selected address as default
         selectedAddress.setDefaultAddress(true);
 
         addressRepository.saveAll(addresses);
@@ -172,21 +199,10 @@ public class CustomerAddressServiceImpl
         return selectedAddress;
     }
 
-    private void copyAddressDetails(
-            CustomerAddress address,
-            CustomerAddressRequest request) {
+    // --------------------------------------------------
+    // SELECT SERVICE ADDRESS
+    // --------------------------------------------------
 
-        address.setAddressLabel(request.getAddressLabel());
-        address.setAddressLine(request.getAddressLine());
-        address.setLandmark(request.getLandmark());
-        address.setLocality(request.getLocality());
-        address.setCity(request.getCity());
-        address.setState(request.getState());
-        address.setPincode(request.getPincode());
-        address.setLatitude(request.getLatitude());
-        address.setLongitude(request.getLongitude());
-    }
-    
     @Override
     @Transactional
     public CustomerAddress selectServiceAddress(
@@ -212,5 +228,72 @@ public class CustomerAddressServiceImpl
         profileRepository.save(profile);
 
         return address;
+    }
+
+    // --------------------------------------------------
+    // COPY ADDRESS DETAILS
+    // --------------------------------------------------
+
+    private void copyAddressDetails(
+            CustomerAddress address,
+            CustomerAddressRequest request) {
+
+        // Validate coordinates before saving
+        validateCoordinates(
+                request.getLatitude(),
+                request.getLongitude()
+        );
+
+        address.setAddressLabel(request.getAddressLabel());
+        address.setAddressLine(request.getAddressLine());
+        address.setLandmark(request.getLandmark());
+        address.setLocality(request.getLocality());
+        address.setCity(request.getCity());
+        address.setState(request.getState());
+        address.setPincode(request.getPincode());
+        address.setLatitude(request.getLatitude());
+        address.setLongitude(request.getLongitude());
+    }
+
+    // --------------------------------------------------
+    // COORDINATE VALIDATION
+    // --------------------------------------------------
+
+    private void validateCoordinates(
+            Double latitude,
+            Double longitude) {
+
+        // Both coordinates must be supplied together
+        if ((latitude == null) != (longitude == null)) {
+
+            throw new BadRequestException(
+                    "Latitude and longitude must be provided together"
+            );
+        }
+
+        // Coordinates are optional when saving an address
+        if (latitude == null) {
+            return;
+        }
+
+        // Validate latitude
+        if (!Double.isFinite(latitude)
+                || latitude < -90
+                || latitude > 90) {
+
+            throw new BadRequestException(
+                    "Latitude must be between -90 and 90"
+            );
+        }
+
+        // Validate longitude
+        if (!Double.isFinite(longitude)
+                || longitude < -180
+                || longitude > 180) {
+
+            throw new BadRequestException(
+                    "Longitude must be between -180 and 180"
+            );
+        }
     }
 }

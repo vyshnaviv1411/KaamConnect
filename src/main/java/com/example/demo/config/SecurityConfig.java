@@ -29,14 +29,14 @@ public class SecurityConfig {
             // Disable CSRF for REST APIs
             .csrf(AbstractHttpConfigurer::disable)
 
-            // Use stateless authentication with JWT
+            // Stateless JWT authentication
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
                     SessionCreationPolicy.STATELESS
                 )
             )
 
-            // Configure API authorization
+            // API authorization
             .authorizeHttpRequests(auth -> auth
 
                 // Registration and login are public
@@ -58,11 +58,15 @@ public class SecurityConfig {
                 .requestMatchers("/api/customer/**")
                 .hasRole("CUSTOMER")
 
+                // Temporary testing APIs - ADMIN only
+                .requestMatchers("/api/test/**")
+                .hasRole("ADMIN")
+
                 // All remaining requests require authentication
                 .anyRequest().authenticated()
             )
 
-            // Add JWT filter before username/password authentication
+            // Add JWT filter
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
