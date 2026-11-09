@@ -1,7 +1,9 @@
 package com.example.demo.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -10,30 +12,32 @@ import jakarta.validation.constraints.Size;
 
 public class QuotationRequest {
 
-    @NotNull(message = "Labour charges are required")
-    @DecimalMin(value = "0.00", message = "Labour charges cannot be negative")
-    @Digits(integer = 10, fraction = 2,
-            message = "Labour charges must have at most 2 decimal places")
+    @NotNull
+    @DecimalMin("0.00")
+    @Digits(integer = 10, fraction = 2)
     private BigDecimal labourCharges;
 
-    @NotNull(message = "Material charges are required")
-    @DecimalMin(value = "0.00", message = "Material charges cannot be negative")
-    @Digits(integer = 10, fraction = 2,
-            message = "Material charges must have at most 2 decimal places")
+    @NotNull
+    @DecimalMin("0.00")
+    @Digits(integer = 10, fraction = 2)
     private BigDecimal materialCharges;
 
-    @NotNull(message = "Additional charges are required")
-    @DecimalMin(value = "0.00", message = "Additional charges cannot be negative")
-    @Digits(integer = 10, fraction = 2,
-            message = "Additional charges must have at most 2 decimal places")
-    private BigDecimal additionalCharges;
+    // Retained for compatibility with the previous API.
+    // If chargeItems are supplied, their sum becomes authoritative.
+    @NotNull
+    @DecimalMin("0.00")
+    @Digits(integer = 10, fraction = 2)
+    private BigDecimal additionalCharges = BigDecimal.ZERO;
 
-    @NotBlank(message = "Work description is required")
-    @Size(max = 3000, message = "Work description cannot exceed 3000 characters")
+    @NotBlank
+    @Size(max = 3000)
     private String workDescription;
 
-    @Size(max = 2000, message = "Terms cannot exceed 2000 characters")
+    @Size(max = 2000)
     private String termsAndConditions;
+
+    @Valid
+    private List<QuotationChargeItemRequest> chargeItems;
 
     public BigDecimal getLabourCharges() {
         return labourCharges;
@@ -73,5 +77,13 @@ public class QuotationRequest {
 
     public void setTermsAndConditions(String termsAndConditions) {
         this.termsAndConditions = termsAndConditions;
+    }
+
+    public List<QuotationChargeItemRequest> getChargeItems() {
+        return chargeItems;
+    }
+
+    public void setChargeItems(List<QuotationChargeItemRequest> chargeItems) {
+        this.chargeItems = chargeItems;
     }
 }

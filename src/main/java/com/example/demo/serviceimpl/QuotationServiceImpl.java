@@ -2,6 +2,8 @@ package com.example.demo.serviceimpl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -10,20 +12,31 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.demo.dto.QuotationRequest;
 import com.example.demo.dto.QuotationResponse;
+import com.example.demo.dto.QuotationChargeItemRequest;
+import com.example.demo.dto.QuotationChargeItemResponse;
+import com.example.demo.dto.QuotationMaterialBillResponse;
+
 import com.example.demo.entity.AccountStatus;
+import com.example.demo.entity.CustomerProfile;
 import com.example.demo.entity.Inspection;
 import com.example.demo.entity.InspectionStatus;
 import com.example.demo.entity.Quotation;
 import com.example.demo.entity.QuotationStatus;
+import com.example.demo.entity.QuotationChargeItem;
 import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.entity.WorkerProfile;
 import com.example.demo.entity.IdentityVerificationStatus;
 import com.example.demo.entity.SkillVerificationStatus;
+
 import com.example.demo.repository.InspectionRepository;
 import com.example.demo.repository.QuotationRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
+import com.example.demo.repository.CustomerProfileRepository;
+import com.example.demo.repository.QuotationChargeItemRepository;
+import com.example.demo.repository.QuotationMaterialBillRepository;
+
 import com.example.demo.service.QuotationService;
 
 @Service
@@ -34,20 +47,31 @@ public class QuotationServiceImpl implements QuotationService {
     private final InspectionRepository inspectionRepository;
     private final UserRepository userRepository;
     private final WorkerProfileRepository workerProfileRepository;
+    private final CustomerProfileRepository customerProfileRepository;
+    private final QuotationChargeItemRepository chargeItemRepository;
+    private final QuotationMaterialBillRepository materialBillRepository;
 
     public QuotationServiceImpl(
             QuotationRepository quotationRepository,
             InspectionRepository inspectionRepository,
             UserRepository userRepository,
-            WorkerProfileRepository workerProfileRepository) {
+            WorkerProfileRepository workerProfileRepository,
+            CustomerProfileRepository customerProfileRepository,
+            QuotationChargeItemRepository chargeItemRepository,
+            QuotationMaterialBillRepository materialBillRepository) {
 
         this.quotationRepository = quotationRepository;
         this.inspectionRepository = inspectionRepository;
         this.userRepository = userRepository;
         this.workerProfileRepository = workerProfileRepository;
+        this.customerProfileRepository = customerProfileRepository;
+        this.chargeItemRepository = chargeItemRepository;
+        this.materialBillRepository = materialBillRepository;
     }
 
-    // 1. CREATE DRAFT QUOTATION
+    // =========================================================
+    // 1. CREATE INITIAL DRAFT QUOTATION
+    // =========================================================
 
     @Override
     public QuotationResponse createDraftQuotation(
@@ -57,31 +81,426 @@ public class QuotationServiceImpl implements QuotationService {
 
         validateId(inspectionId, "inspection");
 
+        WorkerProfile worker = getActiveWorkerProfile(userId);
+
+        Inspection inspection = validateInspection(
+                inspectionId, worker);
+
+        List<Quotation> history =
+        		quotationRepository
+        	    .findByInspection_InspectionIdOrderByRevisionNumberDesc(inspectionId);
+
+        if (!history.isEmpty()) {
+
+            Quotation previous = history.get(0);
+
+            QuotationStatus status =
+                    previous.getQuotationStatus();
+
+            if (status == QuotationStatus.DRAFT
+                    || status == QuotationStatus.SUBMITTED
+                    || status == QuotationStatus.REVISION_REQUESTED
+                    || status == QuotationStatus.APPROVED) {
+
+                throw conflict(
+                        "A quotation already exists. Use the revision workflow where applicable");
+            }
+        }
+
+        int revision = history.isEmpty()
+                ? 1
+                : history.get(0).getRevisionNumber() + 1;
+
+        Quotation quotation = createDraft(
+                inspection,
+                revision,
+                request);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 2. GET WORKER QUOTATION
+    // =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public QuotationResponse getWorkerQuotation(
+            Long userId,
+            Long quotationId) {
+
+        validateId(quotationId, "quotation");
+
+        WorkerProfile worker =
+                getActiveWorkerProfile(userId);
+
+        Quotation quotation = getWorkerOwnedQuotation(
+                worker, quotationId);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 3. UPDATE DRAFT QUOTATION
+    // =========================================================
+
+    @Override
+    public QuotationResponse updateDraftQuotation(
+            Long userId,
+            Long quotationId,
+            QuotationRequest request) {
+
+        validateId(quotationId, "quotation");
+
+        WorkerProfile worker =
+                getActiveWorkerProfile(userId);
+
+        Quotation quotation = getWorkerOwnedQuotation(
+                worker, quotationId);
+
+        if (quotation.getQuotationStatus()
+                != QuotationStatus.DRAFT) {
+
+            throw conflict(
+                    "Only draft quotations can be edited");
+        }
+
+        applyQuotationDetails(quotation, request);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 4. SUBMIT QUOTATION
+    // =========================================================
+
+    @Override
+    public QuotationResponse submitQuotation(
+            Long userId,
+            Long quotationId) {
+
+        validateId(quotationId, "quotation");
+
+        WorkerProfile worker =
+                getActiveWorkerProfile(userId);
+
+        Quotation quotation = getWorkerOwnedQuotation(
+                worker, quotationId);
+
+        if (quotation.getQuotationStatus()
+                != QuotationStatus.DRAFT) {
+
+            throw conflict(
+                    "Only draft quotations can be submitted");
+        }
+
+        if (quotation.getTotalAmount() == null
+                || quotation.getTotalAmount()
+                        .compareTo(BigDecimal.ZERO) < 0) {
+
+            throw badRequest(
+                    "Invalid quotation total");
+        }
+
+        quotation.setQuotationStatus(
+                QuotationStatus.SUBMITTED);
+
+        quotation.setSubmittedAt(
+                LocalDateTime.now());
+
+        quotationRepository.save(quotation);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 5. CUSTOMER VIEW QUOTATION
+    // =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public QuotationResponse getCustomerQuotation(
+            Long userId,
+            Long quotationId) {
+
+        validateId(quotationId, "quotation");
+
+        CustomerProfile customer =
+                getActiveCustomerProfile(userId);
+
+        Quotation quotation = getCustomerOwnedQuotation(
+                customer, quotationId);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 6. CUSTOMER QUOTATION HISTORY
+    // =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuotationResponse> getCustomerQuotationHistory(
+            Long userId,
+            Long inspectionId) {
+
+        validateId(inspectionId, "inspection");
+
+        CustomerProfile customer =
+                getActiveCustomerProfile(userId);
+
+        Inspection inspection = inspectionRepository
+                .findByInspectionIdAndBooking_CustomerProfile_ProfileId(
+                        inspectionId,
+                        customer.getProfileId())
+                .orElseThrow(() ->
+                        notFound("Inspection not found"));
+
+        List<Quotation> quotations =
+                quotationRepository
+                        .findByInspection_InspectionIdOrderByRevisionNumberDesc(
+                                inspection.getInspectionId());
+
+        return quotations.stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    // =========================================================
+    // 7. CUSTOMER APPROVES QUOTATION
+    // =========================================================
+
+    @Override
+    public QuotationResponse approveQuotation(
+            Long userId,
+            Long quotationId) {
+
+        CustomerProfile customer =
+                getActiveCustomerProfile(userId);
+
+        Quotation quotation = getCustomerOwnedQuotation(
+                customer, quotationId);
+
+        if (quotation.getQuotationStatus()
+                != QuotationStatus.SUBMITTED) {
+
+            throw conflict(
+                    "Only submitted quotations can be approved");
+        }
+
+        quotation.setQuotationStatus(
+                QuotationStatus.APPROVED);
+
+        quotation.setCustomerDecisionAt(
+                LocalDateTime.now());
+
+        quotation.setCustomerDecisionUserId(userId);
+
+        quotation.setCustomerDecisionNote(
+                "Quotation approved by customer");
+
+        quotationRepository.save(quotation);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 8. CUSTOMER REJECTS QUOTATION
+    // =========================================================
+
+    @Override
+    public QuotationResponse rejectQuotation(
+            Long userId,
+            Long quotationId,
+            String reason) {
+
+        CustomerProfile customer =
+                getActiveCustomerProfile(userId);
+
+        Quotation quotation = getCustomerOwnedQuotation(
+                customer, quotationId);
+
+        if (quotation.getQuotationStatus()
+                != QuotationStatus.SUBMITTED) {
+
+            throw conflict(
+                    "Only submitted quotations can be rejected");
+        }
+
+        validateOptionalText(
+                reason, 1000, "Rejection reason");
+
+        quotation.setQuotationStatus(
+                QuotationStatus.REJECTED);
+
+        quotation.setCustomerDecisionAt(
+                LocalDateTime.now());
+
+        quotation.setCustomerDecisionUserId(userId);
+
+        quotation.setCustomerDecisionNote(
+                reason == null || reason.isBlank()
+                        ? "Quotation rejected by customer"
+                        : reason.trim());
+
+        quotationRepository.save(quotation);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 9. CUSTOMER REQUESTS REVISION
+    // =========================================================
+
+    @Override
+    public QuotationResponse requestQuotationRevision(
+            Long userId,
+            Long quotationId,
+            String reason) {
+
+        CustomerProfile customer =
+                getActiveCustomerProfile(userId);
+
+        Quotation quotation = getCustomerOwnedQuotation(
+                customer, quotationId);
+
+        if (quotation.getQuotationStatus()
+                != QuotationStatus.SUBMITTED) {
+
+            throw conflict(
+                    "Only submitted quotations can be revised");
+        }
+
+        validateRequiredText(
+                reason, 1000, "Revision reason");
+
+        quotation.setQuotationStatus(
+                QuotationStatus.REVISION_REQUESTED);
+
+        quotation.setRevisionRequestedAt(
+                LocalDateTime.now());
+
+        quotation.setRevisionRequestReason(
+                reason.trim());
+
+        quotation.setCustomerDecisionAt(
+                LocalDateTime.now());
+
+        quotation.setCustomerDecisionUserId(userId);
+
+        quotation.setCustomerDecisionNote(
+                reason.trim());
+
+        quotationRepository.save(quotation);
+
+        return convertToResponse(quotation);
+    }
+
+    // =========================================================
+    // 10. WORKER CREATES NEXT REVISION
+    // =========================================================
+
+    @Override
+    public QuotationResponse createNextRevision(
+            Long userId,
+            Long quotationId,
+            QuotationRequest request) {
+
+        validateId(quotationId, "quotation");
+
+        WorkerProfile worker =
+                getActiveWorkerProfile(userId);
+
+        Quotation previous = getWorkerOwnedQuotation(
+                worker, quotationId);
+
+        if (previous.getQuotationStatus()
+                != QuotationStatus.REVISION_REQUESTED) {
+
+            throw conflict(
+                    "A new revision can only be created after the customer requests revision");
+        }
+
+        Long inspectionId =
+                previous.getInspection().getInspectionId();
+
+        List<Quotation> history =
+        		quotationRepository
+        	    .findByInspection_InspectionIdOrderByRevisionNumberDesc(inspectionId);
+        Quotation latest =
+                history.isEmpty() ? null : history.get(0);
+
+        if (latest == null
+                || !latest.getQuotationId().equals(quotationId)) {
+
+            throw conflict(
+                    "Only the latest quotation can be revised");
+        }
+
+        int nextRevision =
+                previous.getRevisionNumber() + 1;
+
+        // IMPORTANT:
+        // createDraft now returns a Quotation entity.
+        Quotation newQuotation = createDraft(
+                previous.getInspection(),
+                nextRevision,
+                request);
+
+        previous.setQuotationStatus(
+                QuotationStatus.SUPERSEDED);
+
+        quotationRepository.save(previous);
+
+        return convertToResponse(newQuotation);
+    }
+
+    // =========================================================
+    // 11. COMMON DRAFT CREATION
+    // =========================================================
+
+    private Quotation createDraft(
+            Inspection inspection,
+            int revision,
+            QuotationRequest request) {
+
+        Quotation quotation = new Quotation();
+
+        quotation.setInspection(inspection);
+        quotation.setRevisionNumber(revision);
+        quotation.setCurrencyCode("INR");
+        quotation.setQuotationStatus(
+                QuotationStatus.DRAFT);
+
+        applyQuotationDetails(quotation, request);
+
+        return quotation;
+    }
+
+    // =========================================================
+    // 12. APPLY QUOTATION DETAILS
+    // =========================================================
+
+    private void applyQuotationDetails(
+            Quotation quotation,
+            QuotationRequest request) {
+
         if (request == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     "Quotation details are required");
         }
 
-        WorkerProfile worker = getActiveWorkerProfile(userId);
+        validateAmount(
+                request.getLabourCharges(),
+                "Labour charges");
 
-        Inspection inspection = inspectionRepository
-                .findByInspectionIdAndBooking_WorkerProfile_WorkerProfileId(
-                        inspectionId,
-                        worker.getWorkerProfileId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Inspection not found"));
+        validateAmount(
+                request.getMaterialCharges(),
+                "Material charges");
 
-        if (inspection.getInspectionStatus() != InspectionStatus.COMPLETED) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Quotation can only be created for completed inspections");
-        }
-
-        validateAmount(request.getLabourCharges(), "Labour charges");
-        validateAmount(request.getMaterialCharges(), "Material charges");
-        validateAmount(request.getAdditionalCharges(), "Additional charges");
+        validateAmount(
+                request.getAdditionalCharges(),
+                "Additional charges");
 
         validateRequiredText(
                 request.getWorkDescription(),
@@ -93,56 +512,58 @@ public class QuotationServiceImpl implements QuotationService {
                 2000,
                 "Terms and conditions");
 
-        Quotation previousQuotation = quotationRepository
-                .findTopByInspection_InspectionIdOrderByRevisionNumberDesc(
-                        inspectionId)
-                .orElse(null);
+        BigDecimal labour =
+                request.getLabourCharges()
+                        .setScale(2, RoundingMode.UNNECESSARY);
 
-        int revisionNumber = 1;
+        BigDecimal materials =
+                request.getMaterialCharges()
+                        .setScale(2, RoundingMode.UNNECESSARY);
 
-        if (previousQuotation != null) {
+        BigDecimal additional = BigDecimal.ZERO;
 
-            QuotationStatus previousStatus =
-                    previousQuotation.getQuotationStatus();
+        if (request.getChargeItems() != null
+                && !request.getChargeItems().isEmpty()) {
 
-            if (previousStatus == QuotationStatus.DRAFT
-                    || previousStatus == QuotationStatus.SUBMITTED
-                    || previousStatus == QuotationStatus.APPROVED) {
+            for (QuotationChargeItemRequest item
+                    : request.getChargeItems()) {
 
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "A draft, submitted or approved quotation already exists. "
-                        + "A new revision is not currently allowed");
+                if (item == null) {
+                    throw badRequest(
+                            "Invalid additional charge item");
+                }
+
+                validateRequiredText(
+                        item.getDescription(),
+                        150,
+                        "Charge description");
+
+                validateAmount(
+                        item.getAmount(),
+                        "Charge amount");
+
+                additional = additional.add(
+                        item.getAmount());
             }
 
-            revisionNumber = previousQuotation.getRevisionNumber() + 1;
+            additional = additional.setScale(
+                    2, RoundingMode.UNNECESSARY);
+
+        } else {
+
+            additional = request.getAdditionalCharges()
+                    .setScale(2, RoundingMode.UNNECESSARY);
         }
-
-        BigDecimal labour = request.getLabourCharges()
-                .setScale(2, RoundingMode.UNNECESSARY);
-
-        BigDecimal materials = request.getMaterialCharges()
-                .setScale(2, RoundingMode.UNNECESSARY);
-
-        BigDecimal additional = request.getAdditionalCharges()
-                .setScale(2, RoundingMode.UNNECESSARY);
 
         BigDecimal total = labour
                 .add(materials)
                 .add(additional)
                 .setScale(2, RoundingMode.UNNECESSARY);
 
-        Quotation quotation = new Quotation();
-
-        quotation.setInspection(inspection);
-        quotation.setRevisionNumber(revisionNumber);
-
         quotation.setLabourCharges(labour);
         quotation.setMaterialCharges(materials);
         quotation.setAdditionalCharges(additional);
         quotation.setTotalAmount(total);
-
-        quotation.setCurrencyCode("INR");
 
         quotation.setWorkDescription(
                 request.getWorkDescription().trim());
@@ -152,48 +573,88 @@ public class QuotationServiceImpl implements QuotationService {
                         ? null
                         : request.getTermsAndConditions().trim());
 
-        quotation.setQuotationStatus(QuotationStatus.DRAFT);
+        /*
+         * Persist the quotation first.
+         * This ensures it has an ID before charge items
+         * reference it through their ManyToOne relationship.
+         */
+        quotationRepository.saveAndFlush(quotation);
 
-        Quotation savedQuotation =
-                quotationRepository.saveAndFlush(quotation);
+        // Replace previous draft charge items.
+        chargeItemRepository.deleteByQuotation_QuotationId(
+                quotation.getQuotationId());
 
-        return convertToResponse(savedQuotation);
+        if (request.getChargeItems() != null) {
+
+            for (QuotationChargeItemRequest item
+                    : request.getChargeItems()) {
+
+                QuotationChargeItem charge =
+                        new QuotationChargeItem();
+
+                charge.setQuotation(quotation);
+
+                charge.setDescription(
+                        item.getDescription().trim());
+
+                charge.setAmount(
+                        item.getAmount().setScale(
+                                2, RoundingMode.UNNECESSARY));
+
+                chargeItemRepository.save(charge);
+            }
+        }
     }
 
-    // 2. GET WORKER QUOTATION
+    // =========================================================
+    // 13. GET WORKER-OWNED QUOTATION
+    // =========================================================
 
-    @Override
-    @Transactional(readOnly = true)
-    public QuotationResponse getWorkerQuotation(
-            Long userId,
+    private Quotation getWorkerOwnedQuotation(
+            WorkerProfile worker,
+            Long quotationId) {
+
+        return quotationRepository
+                .findByQuotationIdAndInspection_Booking_WorkerProfile_WorkerProfileId(
+                        quotationId,
+                        worker.getWorkerProfileId())
+                .orElseThrow(() ->
+                        notFound("Quotation not found"));
+    }
+
+    // =========================================================
+    // 14. GET CUSTOMER-OWNED QUOTATION
+    // =========================================================
+
+    private Quotation getCustomerOwnedQuotation(
+            CustomerProfile customer,
             Long quotationId) {
 
         validateId(quotationId, "quotation");
 
-        WorkerProfile worker = getActiveWorkerProfile(userId);
-
-        Quotation quotation = quotationRepository
-                .findByQuotationIdAndInspection_Booking_WorkerProfile_WorkerProfileId(
+        return quotationRepository
+                .findByQuotationIdAndInspection_Booking_CustomerProfile_ProfileId(
                         quotationId,
-                        worker.getWorkerProfileId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Quotation not found"));
-
-        return convertToResponse(quotation);
+                        customer.getProfileId())
+                .orElseThrow(() ->
+                        notFound("Quotation not found"));
     }
 
-    // WORKER VALIDATION
+    // =========================================================
+    // 15. WORKER VALIDATION
+    // =========================================================
 
     private WorkerProfile getActiveWorkerProfile(Long userId) {
 
+        validateId(userId, "user");
+
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Worker account not found"));
+                .orElseThrow(() ->
+                        notFound("Worker account not found"));
 
         if (user.getRole() != Role.WORKER
-                || user.getAccountStatus() != AccountStatus.ACTIVE) {
+                || user.getAccountStatus()
+                        != AccountStatus.ACTIVE) {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
@@ -202,9 +663,8 @@ public class QuotationServiceImpl implements QuotationService {
 
         WorkerProfile worker = workerProfileRepository
                 .findByUserUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Worker profile not found"));
+                .orElseThrow(() ->
+                        notFound("Worker profile not found"));
 
         if (worker.getIdentityVerificationStatus()
                 != IdentityVerificationStatus.VERIFIED) {
@@ -225,40 +685,166 @@ public class QuotationServiceImpl implements QuotationService {
         return worker;
     }
 
-    // VALIDATION HELPERS
+    // =========================================================
+    // 16. CUSTOMER VALIDATION
+    // =========================================================
+
+    private CustomerProfile getActiveCustomerProfile(Long userId) {
+
+        validateId(userId, "user");
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        notFound("Customer account not found"));
+
+        if (user.getRole() != Role.CUSTOMER
+                || user.getAccountStatus()
+                        != AccountStatus.ACTIVE) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only active customers can manage quotations");
+        }
+
+        return customerProfileRepository
+                .findByUserUserId(userId)
+                .orElseThrow(() ->
+                        notFound("Customer profile not found"));
+    }
+
+    // =========================================================
+    // 17. INSPECTION VALIDATION
+    // =========================================================
+
+    private Inspection validateInspection(
+            Long inspectionId,
+            WorkerProfile worker) {
+
+        return inspectionRepository
+                .findByInspectionIdAndBooking_WorkerProfile_WorkerProfileId(
+                        inspectionId,
+                        worker.getWorkerProfileId())
+                .filter(inspection ->
+                        inspection.getInspectionStatus()
+                                == InspectionStatus.COMPLETED)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Completed worker-owned inspection not found"));
+    }
+
+    // =========================================================
+    // 18. RESPONSE MAPPING
+    // =========================================================
+
+    private QuotationResponse convertToResponse(
+            Quotation quotation) {
+
+        Inspection inspection = quotation.getInspection();
+
+        QuotationResponse response =
+                new QuotationResponse(
+                        quotation.getQuotationId(),
+                        inspection.getInspectionId(),
+                        inspection.getBooking().getBookingId(),
+                        quotation.getRevisionNumber(),
+                        quotation.getLabourCharges(),
+                        quotation.getMaterialCharges(),
+                        quotation.getAdditionalCharges(),
+                        quotation.getTotalAmount(),
+                        quotation.getCurrencyCode(),
+                        quotation.getWorkDescription(),
+                        quotation.getTermsAndConditions(),
+                        quotation.getQuotationStatus(),
+                        quotation.getCreatedAt(),
+                        quotation.getUpdatedAt());
+
+        response.setSubmittedAt(
+                quotation.getSubmittedAt());
+
+        response.setCustomerDecisionAt(
+                quotation.getCustomerDecisionAt());
+
+        response.setCustomerDecisionUserId(
+                quotation.getCustomerDecisionUserId());
+
+        response.setCustomerDecisionNote(
+                quotation.getCustomerDecisionNote());
+
+        response.setRevisionRequestedAt(
+                quotation.getRevisionRequestedAt());
+
+        response.setRevisionRequestReason(
+                quotation.getRevisionRequestReason());
+
+        List<QuotationChargeItemResponse> chargeResponses =
+                chargeItemRepository
+                        .findByQuotation_QuotationIdOrderByChargeItemIdAsc(
+                                quotation.getQuotationId())
+                        .stream()
+                        .map(item ->
+                                new QuotationChargeItemResponse(
+                                        item.getChargeItemId(),
+                                        item.getDescription(),
+                                        item.getAmount()))
+                        .toList();
+
+        response.setChargeItems(chargeResponses);
+
+        List<QuotationMaterialBillResponse> billResponses =
+                materialBillRepository
+                        .findByQuotation_QuotationIdOrderByUploadedAtAsc(
+                                quotation.getQuotationId())
+                        .stream()
+                        .map(bill ->
+                                new QuotationMaterialBillResponse(
+                                        bill.getBillId(),
+                                        bill.getDescription(),
+                                        bill.getAmount(),
+                                        bill.getOriginalFileName(),
+                                        bill.getContentType(),
+                                        bill.getUploadedAt()))
+                        .toList();
+
+        response.setMaterialBills(billResponses);
+
+        return response;
+    }
+
+    // =========================================================
+    // 19. VALIDATION HELPERS
+    // =========================================================
 
     private void validateId(Long id, String fieldName) {
 
         if (id == null || id <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     "Invalid " + fieldName + " ID");
         }
     }
 
-    private void validateAmount(BigDecimal amount, String fieldName) {
+    private void validateAmount(
+            BigDecimal amount,
+            String fieldName) {
 
         if (amount == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     fieldName + " is required");
         }
 
         if (amount.compareTo(BigDecimal.ZERO) < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     fieldName + " cannot be negative");
         }
 
         if (amount.scale() > 2) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    fieldName + " cannot have more than 2 decimal places");
+            throw badRequest(
+                    fieldName
+                    + " cannot have more than 2 decimal places");
         }
 
         if (amount.precision() - amount.scale() > 10) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     fieldName + " is too large");
         }
     }
@@ -269,15 +855,16 @@ public class QuotationServiceImpl implements QuotationService {
             String fieldName) {
 
         if (value == null || value.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw badRequest(
                     fieldName + " is required");
         }
 
         if (value.trim().length() > maxLength) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    fieldName + " cannot exceed " + maxLength + " characters");
+            throw badRequest(
+                    fieldName
+                    + " cannot exceed "
+                    + maxLength
+                    + " characters");
         }
     }
 
@@ -286,33 +873,38 @@ public class QuotationServiceImpl implements QuotationService {
             int maxLength,
             String fieldName) {
 
-        if (value != null && value.trim().length() > maxLength) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    fieldName + " cannot exceed " + maxLength + " characters");
+        if (value != null
+                && value.trim().length() > maxLength) {
+
+            throw badRequest(
+                    fieldName
+                    + " cannot exceed "
+                    + maxLength
+                    + " characters");
         }
     }
 
-    // RESPONSE MAPPING
+    private ResponseStatusException badRequest(
+            String message) {
 
-    private QuotationResponse convertToResponse(Quotation quotation) {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                message);
+    }
 
-        Inspection inspection = quotation.getInspection();
+    private ResponseStatusException notFound(
+            String message) {
 
-        return new QuotationResponse(
-                quotation.getQuotationId(),
-                inspection.getInspectionId(),
-                inspection.getBooking().getBookingId(),
-                quotation.getRevisionNumber(),
-                quotation.getLabourCharges(),
-                quotation.getMaterialCharges(),
-                quotation.getAdditionalCharges(),
-                quotation.getTotalAmount(),
-                quotation.getCurrencyCode(),
-                quotation.getWorkDescription(),
-                quotation.getTermsAndConditions(),
-                quotation.getQuotationStatus(),
-                quotation.getCreatedAt(),
-                quotation.getUpdatedAt());
+        return new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                message);
+    }
+
+    private ResponseStatusException conflict(
+            String message) {
+
+        return new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                message);
     }
 }

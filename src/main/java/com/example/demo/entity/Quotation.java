@@ -11,15 +11,13 @@ import jakarta.persistence.*;
 @Entity
 @Table(
     name = "quotations",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_quotation_inspection_revision",
-            columnNames = {"inspection_id", "revision_number"}
-        )
-    },
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_quotation_inspection_revision",
+        columnNames = {"inspection_id", "revision_number"}
+    ),
     indexes = {
         @Index(name = "idx_quotation_status", columnList = "quotation_status"),
-        @Index(name = "idx_quotation_revision", columnList = "inspection_id, revision_number")
+        @Index(name = "idx_quotation_revision", columnList = "inspection_id,revision_number")
     }
 )
 public class Quotation {
@@ -60,8 +58,6 @@ public class Quotation {
     @Column(name = "quotation_status", nullable = false, length = 30)
     private QuotationStatus quotationStatus = QuotationStatus.DRAFT;
 
-    // Submission and customer decision tracking
-
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
@@ -73,8 +69,6 @@ public class Quotation {
 
     @Column(name = "customer_decision_note", length = 1000)
     private String customerDecisionNote;
-
-    // Revision request tracking
 
     @Column(name = "revision_requested_at")
     private LocalDateTime revisionRequestedAt;

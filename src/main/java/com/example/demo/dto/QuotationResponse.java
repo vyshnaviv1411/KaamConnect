@@ -2,6 +2,7 @@ package com.example.demo.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.example.demo.entity.QuotationStatus;
 
@@ -24,8 +25,19 @@ public class QuotationResponse {
 
     private QuotationStatus quotationStatus;
 
+    private LocalDateTime submittedAt;
+    private LocalDateTime customerDecisionAt;
+    private Long customerDecisionUserId;
+    private String customerDecisionNote;
+
+    private LocalDateTime revisionRequestedAt;
+    private String revisionRequestReason;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    private List<QuotationChargeItemResponse> chargeItems;
+    private List<QuotationMaterialBillResponse> materialBills;
 
     public QuotationResponse(
             Long quotationId,
@@ -107,11 +119,75 @@ public class QuotationResponse {
         return quotationStatus;
     }
 
+    public LocalDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public Long getCustomerDecisionUserId() {
+        return customerDecisionUserId;
+    }
+
+    public LocalDateTime getCustomerDecisionAt() {
+        return customerDecisionAt;
+    }
+
+    public String getCustomerDecisionNote() {
+        return customerDecisionNote;
+    }
+
+    public LocalDateTime getRevisionRequestedAt() {
+        return revisionRequestedAt;
+    }
+
+    public String getRevisionRequestReason() {
+        return revisionRequestReason;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public List<QuotationChargeItemResponse> getChargeItems() {
+        return chargeItems;
+    }
+
+    public List<QuotationMaterialBillResponse> getMaterialBills() {
+        return materialBills;
+    }
+
+    public void setSubmittedAt(LocalDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public void setCustomerDecisionAt(LocalDateTime customerDecisionAt) {
+        this.customerDecisionAt = customerDecisionAt;
+    }
+
+    public void setCustomerDecisionUserId(Long customerDecisionUserId) {
+        this.customerDecisionUserId = customerDecisionUserId;
+    }
+
+    public void setCustomerDecisionNote(String customerDecisionNote) {
+        this.customerDecisionNote = customerDecisionNote;
+    }
+
+    public void setRevisionRequestedAt(LocalDateTime revisionRequestedAt) {
+        this.revisionRequestedAt = revisionRequestedAt;
+    }
+
+    public void setRevisionRequestReason(String revisionRequestReason) {
+        this.revisionRequestReason = revisionRequestReason;
+    }
+
+    public void setChargeItems(List<QuotationChargeItemResponse> chargeItems) {
+        this.chargeItems = chargeItems;
+    }
+
+    public void setMaterialBills(List<QuotationMaterialBillResponse> materialBills) {
+        this.materialBills = materialBills;
     }
 }

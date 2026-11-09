@@ -24,7 +24,6 @@ public class WorkerQuotationController {
     public WorkerQuotationController(
             QuotationService quotationService,
             UserService userService) {
-
         this.quotationService = quotationService;
         this.userService = userService;
     }
@@ -33,26 +32,21 @@ public class WorkerQuotationController {
 
         if (authentication == null) {
             throw new org.springframework.web.server.ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Authentication is required");
+                    HttpStatus.UNAUTHORIZED, "Authentication is required");
         }
 
         User user = userService.getUserByEmail(authentication.getName())
                 .orElseThrow(() ->
                         new org.springframework.web.server.ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Authenticated user not found"));
+                                HttpStatus.UNAUTHORIZED, "Authenticated user not found"));
 
         if (user.getRole() != Role.WORKER) {
             throw new org.springframework.web.server.ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Only workers can access quotation operations");
+                    HttpStatus.FORBIDDEN, "Only workers can access quotation operations");
         }
 
         return user.getUserId();
     }
-
-    // 1. CREATE DRAFT QUOTATION
 
     @PostMapping("/inspections/{inspectionId}/quotations")
     public ResponseEntity<QuotationResponse> createDraftQuotation(
@@ -60,29 +54,50 @@ public class WorkerQuotationController {
             @PathVariable Long inspectionId,
             @Valid @RequestBody QuotationRequest request) {
 
-        Long userId = getLoggedInWorkerId(authentication);
-
-        QuotationResponse response =
+        return ResponseEntity.status(HttpStatus.CREATED).body(
                 quotationService.createDraftQuotation(
-                        userId,
-                        inspectionId,
-                        request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+                        getLoggedInWorkerId(authentication), inspectionId, request));
     }
-
-    // 2. GET WORKER QUOTATION DETAILS
 
     @GetMapping("/quotations/{quotationId}")
     public ResponseEntity<QuotationResponse> getQuotation(
             Authentication authentication,
             @PathVariable Long quotationId) {
 
-        Long userId = getLoggedInWorkerId(authentication);
-
         return ResponseEntity.ok(
                 quotationService.getWorkerQuotation(
-                        userId,
-                        quotationId));
+                        getLoggedInWorkerId(authentication), quotationId));
+    }
+
+    @PutMapping("/quotations/{quotationId}")
+    public ResponseEntity<QuotationResponse> updateDraft(
+            Authentication authentication,
+            @PathVariable Long quotationId,
+            @Valid @RequestBody QuotationRequest request) {
+
+        return ResponseEntity.ok(
+                quotationService.updateDraftQuotation(
+                        getLoggedInWorkerId(authentication), quotationId, request));
+    }
+
+    @PostMapping("/quotations/{quotationId}/submit")
+    public ResponseEntity<QuotationResponse> submitQuotation(
+            Authentication authentication,
+            @PathVariable Long quotationId) {
+
+        return ResponseEntity.ok(
+                quotationService.submitQuotation(
+                        getLoggedInWorkerId(authentication), quotationId));
+    }
+
+    @PostMapping("/quotations/{quotationId}/revisions")
+    public ResponseEntity<QuotationResponse> createNextRevision(
+            Authentication authentication,
+            @PathVariable Long quotationId,
+            @Valid @RequestBody QuotationRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                quotationService.createNextRevision(
+                        getLoggedInWorkerId(authentication), quotationId, request));
     }
 }
