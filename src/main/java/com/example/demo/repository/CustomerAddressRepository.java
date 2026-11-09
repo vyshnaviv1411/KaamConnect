@@ -17,7 +17,8 @@ public interface CustomerAddressRepository
         Long profileId
     );
 
-    Optional<CustomerAddress> findByAddressIdAndCustomerProfileProfileId(
+    @Query("SELECT c FROM CustomerAddress c WHERE c.addressId = :addressId AND c.customerProfile.profileId = :profileId")
+	Optional<CustomerAddress> findByAddressIdAndCustomerProfileProfileId(
         Long addressId,
         Long profileId
     );
