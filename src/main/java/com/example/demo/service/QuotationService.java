@@ -36,4 +36,6 @@ public interface QuotationService {
 
     QuotationResponse createNextRevision(
             Long userId, Long quotationId, QuotationRequest request);
+    
+    List<QuotationResponse> getCustomerQuotations(Long userId);
 }

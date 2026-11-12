@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Sign in')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+
+<body class="kc-auth-page">
+
+<div class="kc-auth-background">
+    <span class="auth-orb auth-orb-one"></span>
+    <span class="auth-orb auth-orb-two"></span>
+</div>
+
+<main class="kc-auth-shell">
+
+    <!-- LEFT STORY PANEL -->
+    <section class="kc-auth-story">
+
+        <a th:href="@{/}" class="kc-brand kc-auth-brand">
+
+            <span class="kc-brand-icon">
+                <i class="bi bi-houses-fill"></i>
+            </span>
+
+            <span class="kc-brand-text">
+                Kaam<span>Connect</span>
+                <small>LOCAL SKILLS. REAL CONNECTIONS.</small>
+            </span>
+
+        </a>
+
+        <div class="kc-auth-story-content">
+
+            <span class="kc-auth-eyebrow">
+                <i class="bi bi-stars"></i>
+                <span data-i18n="auth.eyebrow">A BETTER WAY TO CONNECT</span>
+            </span>
+
+            <h1 data-i18n="login.storyTitle">
+                Good work begins with the right connection.
+            </h1>
+
+            <p data-i18n="login.storyDescription">
+                Whether you need a helping hand or you're ready
+                to put your skills to work, your next opportunity
+                starts here.
+            </p>
+
+            <div class="kc-auth-story-points">
+
+                <div>
+                    <span><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <strong data-i18n="auth.trustTitle">
+                            Built around trust
+                        </strong>
+                        <small data-i18n="auth.trustDescription">
+                            Clear processes and verified profiles.
+                        </small>
+                    </div>
+                </div>
+
+                <div>
+                    <span><i class="bi bi-people"></i></span>
+                    <div>
+                        <strong data-i18n="auth.communityTitle">
+                            Made for local communities
+                        </strong>
+                        <small data-i18n="auth.communityDescription">
+                            Connecting people and skilled workers.
+                        </small>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="kc-auth-story-bottom">
+            <span data-i18n="auth.storyFooter">
+                Every skill deserves an opportunity.
+            </span>
+            <i class="bi bi-arrow-up-right"></i>
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT FORM PANEL -->
+    <section class="kc-auth-form-section">
+
+        <div class="kc-auth-topbar">
+
+            <a th:href="@{/}" class="kc-auth-back">
+                <i class="bi bi-arrow-left"></i>
+                <span data-i18n="auth.backHome">Back to home</span>
+            </a>
+
+            <div class="kc-auth-language">
+
+                <i class="bi bi-globe2"></i>
+
+                <label for="kcLanguageSelect"
+                       class="visually-hidden"
+                       data-i18n="auth.chooseLanguage">
+                    Choose language
+                </label>
+
+                <select id="kcLanguageSelect"
+                        aria-label="Choose language">
+
+                    <option value="en">English</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="hi">हिन्दी</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-auth-form-wrap">
+
+            <div class="kc-auth-mobile-brand">
+
+                <span class="kc-brand-icon">
+                    <i class="bi bi-houses-fill"></i>
+                </span>
+
+                <strong>Kaam<span>Connect</span></strong>
+
+            </div>
+
+
+            <div class="kc-auth-heading">
+
+                <span class="kc-auth-label"
+                      data-i18n="login.label">
+                    WELCOME BACK
+                </span>
+
+                <h2 th:if="${adminMode}"
+                    data-i18n="login.adminTitle">
+                    Administrator sign in
+                </h2>
+
+                <h2 th:unless="${adminMode}"
+                    data-i18n="login.title">
+                    Let's get you connected.
+                </h2>
+
+                <p th:if="${adminMode}"
+                   data-i18n="login.adminDescription">
+                    Sign in using your authorized administrator account.
+                </p>
+
+                <p th:unless="${adminMode}"
+                   data-i18n="login.description">
+                    Sign in to continue where you left off.
+                </p>
+
+            </div>
+
+
+            <!-- SUCCESS MESSAGE -->
+            <div class="kc-alert kc-alert-success"
+                 th:if="${success}">
+
+                <i class="bi bi-check-circle-fill"></i>
+
+                <span th:text="${success}">
+                    Your account was created successfully.
+                </span>
+
+            </div>
+
+
+            <!-- ERROR MESSAGE -->
+            <div class="kc-alert kc-alert-error"
+                 th:if="${error}">
+
+                <i class="bi bi-exclamation-circle-fill"></i>
+
+                <span th:text="${error}">
+                    Something went wrong.
+                </span>
+
+            </div>
+
+
+            <form th:action="@{/auth/login}"
+                  method="post"
+                  id="loginForm"
+                  class="kc-auth-form">
+
+
+				  
+				  <!-- ROLE SELECTION -->
+				  <div class="kc-form-group">
+
+				      <label class="kc-field-label" data-i18n="login.signInAs">
+				          Sign in as
+				      </label>
+
+				      <div class="kc-role-switch">
+
+				          <button type="button"
+				                  class="kc-role-option"
+				                  data-login-role="CUSTOMER"
+				                  th:classappend="${selectedRole == 'CUSTOMER'} ? ' active' : ''"
+				                  th:attr="aria-pressed=${selectedRole == 'CUSTOMER'}">
+
+				              <i class="bi bi-house-heart"></i>
+				              <span data-i18n="auth.customer">Customer</span>
+
+				          </button>
+
+				          <button type="button"
+				                  class="kc-role-option"
+				                  data-login-role="WORKER"
+				                  th:classappend="${selectedRole == 'WORKER'} ? ' active' : ''"
+				                  th:attr="aria-pressed=${selectedRole == 'WORKER'}">
+
+				              <i class="bi bi-tools"></i>
+				              <span data-i18n="auth.worker">Worker</span>
+
+				          </button>
+
+				          <button type="button"
+				                  class="kc-role-option"
+				                  data-login-role="ADMIN"
+				                  th:classappend="${selectedRole == 'ADMIN'} ? ' active' : ''"
+				                  th:attr="aria-pressed=${selectedRole == 'ADMIN'}">
+
+				              <i class="bi bi-shield-lock"></i>
+				              <span>Administrator</span>
+
+				          </button>
+
+				      </div>
+
+				      <input type="hidden"
+				             name="role"
+				             id="loginRole"
+				             th:value="${selectedRole}">
+
+				  </div>
+
+
+                <!-- ADMIN ROLE -->
+                <input th:if="${adminMode}"
+                       type="hidden"
+                       name="role"
+                       value="ADMIN">
+
+
+                <!-- EMAIL -->
+                <div class="kc-form-group">
+
+                    <label for="loginEmail"
+                           class="kc-field-label"
+                           data-i18n="auth.email">
+                        Email address
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-envelope"></i>
+
+                        <input type="email"
+                               id="loginEmail"
+                               name="email"
+                               th:value="${email}"
+                               placeholder="Enter your email address"
+                               data-i18n-placeholder="login.emailPlaceholder"
+                               autocomplete="email"
+                               maxlength="150"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <!-- PASSWORD -->
+                <div class="kc-form-group">
+
+                    <div class="kc-label-row">
+
+                        <label for="loginPassword"
+                               class="kc-field-label"
+                               data-i18n="auth.password">
+                            Password
+                        </label>
+
+                    </div>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-lock"></i>
+
+                        <input type="password"
+                               id="loginPassword"
+                               name="password"
+                               placeholder="Enter your password"
+                               data-i18n-placeholder="login.passwordPlaceholder"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                class="kc-password-toggle"
+                                data-password-toggle="loginPassword"
+                                aria-label="Show password">
+
+                            <i class="bi bi-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <button type="submit"
+                        class="kc-auth-submit"
+                        data-loading-label="Signing you in...">
+
+                    <span data-i18n="login.submit">
+                        Sign in
+                    </span>
+
+                    <i class="bi bi-arrow-right"></i>
+
+                </button>
+
+
+            </form>
+
+
+            <div class="kc-auth-divider">
+                <span data-i18n="auth.or">OR</span>
+            </div>
+
+
+            <div class="kc-auth-bottom">
+
+                <p th:unless="${adminMode}">
+
+                    <span data-i18n="login.noAccount">
+                        Don't have an account?
+                    </span>
+
+                    <a th:href="@{/register}"
+                       data-i18n="login.createAccount">
+                        Create one
+                    </a>
+
+                </p>
+
+                <p th:if="${adminMode}">
+
+                    <span data-i18n="login.notAdmin">
+                        Not an administrator?
+                    </span>
+
+                    <a th:href="@{/login}"
+                       data-i18n="login.userLogin">
+                        User sign in
+                    </a>
+
+                </p>
+
+                <a th:unless="${adminMode}"
+                   th:href="@{/admin/login}"
+                   class="kc-admin-link">
+
+                    <i class="bi bi-shield-lock"></i>
+
+                    <span data-i18n="login.adminAccess">
+                        Administrator access
+                    </span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <p class="kc-auth-legal"
+           data-i18n="auth.footer">
+            KaamConnect · Connecting people through skills.
+        </p>
+
+    </section>
+
+</main>
+
+
+<script th:src="@{/js/auth.js}"></script>
+<script th:src="@{/js/auth-i18n.js}"></script>
+
+</body>
+</html>

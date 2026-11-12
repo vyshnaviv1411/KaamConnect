@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Find Skilled Local Professionals')}"></th:block>
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+
+    <!-- HERO SECTION -->
+    <main>
+
+    <section class="kc-hero">
+
+        <div class="kc-hero-decoration kc-decoration-one"></div>
+        <div class="kc-hero-decoration kc-decoration-two"></div>
+
+        <div class="container kc-hero-container">
+
+            <div class="row align-items-center gy-5">
+
+                <div class="col-lg-6">
+
+                    <div class="kc-eyebrow">
+                        <span class="kc-eyebrow-dot"></span>
+                        SKILLED HANDS. STRONGER COMMUNITIES.
+                    </div>
+
+                    <h1 class="kc-hero-title">
+                        Good work deserves
+                        <span>good connections.</span>
+                    </h1>
+
+                    <p class="kc-hero-description">
+                        From fixing a leaking tap to bringing a new
+                        home to life, find skilled local professionals
+                        you can connect with. Or turn your skills into
+                        new opportunities.
+                    </p>
+
+                    <div class="kc-hero-actions">
+
+                        <a th:href="@{/register}"
+                           class="kc-button kc-button-primary">
+                            Find a professional
+                            <i class="bi bi-arrow-up-right"></i>
+                        </a>
+
+                        <a th:href="@{/register}"
+                           class="kc-button kc-button-secondary">
+                            I'm a skilled worker
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+
+                    </div>
+
+                    <div class="kc-hero-note">
+                        <i class="bi bi-shield-check"></i>
+                        Built on trust, transparency and respect
+                        for skilled work.
+                    </div>
+
+                </div>
+
+
+                <!-- Hero visual -->
+                <div class="col-lg-6">
+
+                    <div class="kc-hero-visual">
+
+                        <div class="kc-hero-image-frame">
+
+                            <img
+                                src="https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1100&q=85"
+                                alt="Skilled professional working on a home electrical installation"
+                                class="kc-hero-image">
+
+                            <div class="kc-image-overlay"></div>
+
+                            <div class="kc-image-caption">
+                                <span>SKILLED WORK. REAL VALUE.</span>
+                                <strong>Every skill has a place.</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-floating-card kc-floating-top">
+
+                            <span class="kc-floating-icon">
+                                <i class="bi bi-patch-check-fill"></i>
+                            </span>
+
+                            <div>
+                                <strong>Verified professionals</strong>
+                                <small>Trust starts with transparency</small>
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-floating-card kc-floating-bottom">
+
+                            <span class="kc-floating-icon kc-orange-icon">
+                                <i class="bi bi-tools"></i>
+                            </span>
+
+                            <div>
+                                <strong>Skills meet opportunity</strong>
+                                <small>More connections. More possibilities.</small>
+                            </div>
+
+                        </div>
+
+                        <div class="kc-hero-stamp">
+                            <span>KAAM</span>
+                            <i class="bi bi-heart-fill"></i>
+                            <span>CONNECT</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <div class="kc-hero-bottom-line"></div>
+
+    </section>
+
+
+
+    <!-- INTRO STRIP -->
+    <section class="kc-intro-strip">
+        <div class="container">
+
+            <div class="row align-items-center gy-3">
+
+                <div class="col-lg-4">
+                    <p class="kc-intro-label">
+                        A PLATFORM FOR EVERYDAY WORK
+                    </p>
+                </div>
+
+                <div class="col-lg-8">
+                    <p class="kc-intro-text">
+                        Because finding the right person should be easier,
+                        and finding work should be fairer.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+
+
+    <!-- SERVICES -->
+    <section class="kc-section kc-services-section" id="services">
+
+        <div class="container">
+
+            <div class="kc-section-heading">
+
+                <div>
+                    <span class="kc-section-label">WHAT DO YOU NEED DONE?</span>
+
+                    <h2>
+                        The right skill.
+                        <span>Right when you need it.</span>
+                    </h2>
+                </div>
+
+                <p>
+                    Explore everyday services provided by skilled
+                    professionals in your local community.
+                </p>
+
+            </div>
+
+
+            <div class="row g-3 g-lg-4">
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-green">
+                            <i class="bi bi-droplet-half"></i>
+                        </div>
+                        <h3>Plumbing</h3>
+                        <p>Leaks, fittings and repairs</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-orange">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <h3>Electrical</h3>
+                        <p>Wiring, lights and fixtures</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-blue">
+                            <i class="bi bi-house-check"></i>
+                        </div>
+                        <h3>House Cleaning</h3>
+                        <p>Everyday and deep cleaning</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-yellow">
+                            <i class="bi bi-brush"></i>
+                        </div>
+                        <h3>Painting</h3>
+                        <p>Walls, finishes and refreshes</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-purple">
+                            <i class="bi bi-car-front"></i>
+                        </div>
+                        <h3>Vehicle Repair</h3>
+                        <p>Maintenance and mechanics</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-pink">
+                            <i class="bi bi-house-gear"></i>
+                        </div>
+                        <h3>Kitchen Work</h3>
+                        <p>Installations and repairs</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card">
+                        <div class="kc-service-icon icon-teal">
+                            <i class="bi bi-hammer"></i>
+                        </div>
+                        <h3>Carpentry</h3>
+                        <p>Furniture and woodwork</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="kc-service-card kc-service-more">
+                        <div class="kc-service-icon icon-dark">
+                            <i class="bi bi-grid"></i>
+                        </div>
+                        <h3>And more</h3>
+                        <p>Discover other local skills</p>
+                        <span class="kc-service-arrow"><i class="bi bi-arrow-up-right"></i></span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="kc-services-note">
+                <i class="bi bi-info-circle"></i>
+                Available service categories will depend on your location.
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- HOW IT WORKS -->
+    <section class="kc-section kc-how-section" id="how-it-works">
+
+        <div class="container">
+
+            <div class="kc-centered-heading">
+                <span class="kc-section-label">SIMPLE BY DESIGN</span>
+
+                <h2>
+                    Different needs.
+                    <span>One connection.</span>
+                </h2>
+
+                <p>
+                    Whether you're looking for help or looking for work,
+                    getting started is straightforward.
+                </p>
+            </div>
+
+
+            <div class="row g-4 kc-journey-row">
+
+                <div class="col-lg-6">
+
+                    <article class="kc-journey-card kc-customer-card">
+
+                        <div class="kc-journey-top">
+                            <span class="kc-journey-number">01</span>
+                            <span class="kc-journey-tag">FOR CUSTOMERS</span>
+                        </div>
+
+                        <div class="kc-journey-icon">
+                            <i class="bi bi-house-heart"></i>
+                        </div>
+
+                        <h3>Find the help you need.</h3>
+
+                        <p>
+                            Discover suitable professionals, understand
+                            inspection and travel charges before booking,
+                            and discuss the actual work before approving
+                            a quotation.
+                        </p>
+
+                        <ul>
+                            <li><i class="bi bi-check-circle-fill"></i> Explore local professionals</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Understand fees before booking</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Review and decide on quotations</li>
+                        </ul>
+
+                        <a th:href="@{/register}" class="kc-journey-link">
+                            Get started as a customer
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+
+                    </article>
+
+                </div>
+
+
+                <div class="col-lg-6">
+
+                    <article class="kc-journey-card kc-worker-card">
+
+                        <div class="kc-journey-top">
+                            <span class="kc-journey-number">02</span>
+                            <span class="kc-journey-tag">FOR WORKERS</span>
+                        </div>
+
+                        <div class="kc-journey-icon">
+                            <i class="bi bi-tools"></i>
+                        </div>
+
+                        <h3>Let your skills find work.</h3>
+
+                        <p>
+                            Create your professional profile, share
+                            your experience, and discover nearby
+                            opportunities that match the skills you offer.
+                        </p>
+
+                        <ul>
+                            <li><i class="bi bi-check-circle-fill"></i> Showcase your skills and experience</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Discover nearby job opportunities</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Connect with potential customers</li>
+                        </ul>
+
+                        <a th:href="@{/register}" class="kc-journey-link">
+                            Join as a skilled worker
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- TRUST AND TRANSPARENCY -->
+    <section class="kc-section kc-trust-section" id="why-kaamconnect">
+
+        <div class="container">
+
+            <div class="row align-items-center gy-5">
+
+                <div class="col-lg-5">
+
+                    <span class="kc-section-label">BUILT AROUND FAIRNESS</span>
+
+                    <h2 class="kc-trust-title">
+                        Good work starts with
+                        <span>clear expectations.</span>
+                    </h2>
+
+                    <p class="kc-trust-description">
+                        A job is more than a photo and an estimated price.
+                        The actual work, materials and effort become clear
+                        when a professional inspects it in person.
+                    </p>
+
+                    <a href="#how-it-works" class="kc-button kc-button-light">
+                        Understand the process
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+
+                </div>
+
+
+                <div class="col-lg-7">
+
+                    <div class="kc-trust-list">
+
+                        <div class="kc-trust-item">
+                            <span class="kc-trust-icon">
+                                <i class="bi bi-patch-check"></i>
+                            </span>
+
+                            <div>
+                                <h3>Professional verification</h3>
+                                <p>
+                                    Identity and skill information can be
+                                    reviewed through the platform's
+                                    verification process.
+                                </p>
+                            </div>
+                        </div>
+
+
+                        <div class="kc-trust-item">
+                            <span class="kc-trust-icon">
+                                <i class="bi bi-receipt"></i>
+                            </span>
+
+                            <div>
+                                <h3>Inspection fees explained upfront</h3>
+                                <p>
+                                    Customers can see applicable inspection
+                                    and travel charges before confirming
+                                    an inspection booking.
+                                </p>
+                            </div>
+                        </div>
+
+
+                        <div class="kc-trust-item">
+                            <span class="kc-trust-icon">
+                                <i class="bi bi-chat-square-text"></i>
+                            </span>
+
+                            <div>
+                                <h3>Detailed quotations</h3>
+                                <p>
+                                    Review labour, materials and additional
+                                    charges before deciding whether to
+                                    approve the proposed work.
+                                </p>
+                            </div>
+                        </div>
+
+
+                        <div class="kc-trust-item">
+                            <span class="kc-trust-icon">
+                                <i class="bi bi-shield-lock"></i>
+                            </span>
+
+                            <div>
+                                <h3>Completion confirmation</h3>
+                                <p>
+                                    A completion OTP helps confirm that
+                                    the customer has acknowledged the
+                                    finished work.
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+
+    <!-- FINAL CTA -->
+    <section class="kc-final-cta">
+
+        <div class="container">
+
+            <div class="kc-cta-content">
+
+                <span class="kc-section-label">YOUR NEXT CONNECTION STARTS HERE</span>
+
+                <h2>
+                    Skills create possibilities.
+                    <span>Connections make them happen.</span>
+                </h2>
+
+                <p>
+                    Find the right professional for your work,
+                    or take the next step in your skilled-work journey.
+                </p>
+
+                <div class="kc-hero-actions justify-content-center">
+
+                    <a th:href="@{/register}"
+                       class="kc-button kc-button-primary">
+                        Get started
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+
+                    <a th:href="@{/login}"
+                       class="kc-button kc-button-secondary">
+                        Already a member? Log in
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <!-- JavaScript -->
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+</body>
+</html>

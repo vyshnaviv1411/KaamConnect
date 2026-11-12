@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Welcome')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+
+<body class="kc-auth-page">
+
+    <main class="kc-welcome-shell">
+
+        <div class="kc-welcome-icon">
+            <i class="bi bi-check-lg"></i>
+        </div>
+
+        <span class="kc-auth-label">
+            KAAMCONNECT
+        </span>
+
+        <h1>
+            Welcome,
+            <span th:text="${fullName}">User</span>!
+        </h1>
+
+        <p th:if="${role == 'CUSTOMER'}">
+            Your customer account is ready. You can explore local
+            professionals and discover the services you need.
+        </p>
+
+        <p th:if="${role == 'WORKER'}">
+            Your worker account is ready. You can continue setting up
+            your professional profile and discover work opportunities.
+        </p>
+
+        <p th:if="${role == 'ADMIN'}">
+            Your administrator account is authenticated successfully.
+            You can continue to the administration workspace when it is built.
+        </p>
+
+        <span class="kc-welcome-role"
+              th:text="${role}">
+            CUSTOMER
+        </span>
+
+        <p>
+            This is a temporary authentication confirmation page.
+            Your role-specific dashboard will be developed in a later phase.
+        </p>
+
+        <div class="kc-welcome-actions">
+
+            <a th:href="@{/}" class="secondary">
+                <i class="bi bi-house"></i>
+                Back to homepage
+            </a>
+
+            <form th:action="@{/auth/logout}" method="post">
+
+                <button type="submit">
+                    <i class="bi bi-box-arrow-right"></i>
+                    Log out
+                </button>
+
+            </form>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

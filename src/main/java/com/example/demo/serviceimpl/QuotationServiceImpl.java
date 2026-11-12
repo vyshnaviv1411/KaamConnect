@@ -907,4 +907,20 @@ public class QuotationServiceImpl implements QuotationService {
                 HttpStatus.CONFLICT,
                 message);
     }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuotationResponse> getCustomerQuotations(Long userId) {
+
+        CustomerProfile customer = getActiveCustomerProfile(userId);
+
+        List<Quotation> quotations =
+                quotationRepository
+                        .findByInspection_Booking_CustomerProfile_ProfileIdOrderByCreatedAtDesc(
+                                customer.getProfileId());
+
+        return quotations.stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
 }

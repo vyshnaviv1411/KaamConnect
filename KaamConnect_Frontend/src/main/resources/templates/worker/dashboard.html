@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Worker Dashboard')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/worker.css}">
+</head>
+
+<body class="kc-dashboard-body kc-worker-dashboard">
+
+    <div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+    <div class="kc-dashboard-layout">
+
+        <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+        <main class="kc-dashboard-main">
+
+            <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+            <div class="kc-dashboard-content kc-worker-content">
+
+                <!-- WORKER OVERVIEW -->
+                <th:block th:if="${isOverview}">
+
+                    <section class="kc-worker-hero">
+
+                        <div class="kc-worker-hero-content">
+
+                            <span class="kc-worker-eyebrow">
+                                YOUR SKILLS. YOUR OPPORTUNITIES.
+                            </span>
+
+                            <h1>
+                                Hello,
+                                <span th:text="${userName}">Professional</span>!
+                            </h1>
+
+                            <p>
+                                Your professional workspace starts here.
+                                Manage service requests, discover new opportunities,
+                                organize your work and grow your local reputation.
+                            </p>
+
+                            <div class="kc-worker-hero-actions">
+                                <a th:href="@{/worker/dashboard(tab='requests')}"
+                                   class="kc-worker-btn-primary">
+                                    <i class="bi bi-inbox"></i>
+                                    View Requests
+                                </a>
+
+                                <a th:href="@{/worker/dashboard(tab='opportunities')}"
+                                   class="kc-worker-btn-light">
+                                    <i class="bi bi-compass"></i>
+                                    Explore Opportunities
+                                </a>
+                            </div>
+
+                        </div>
+
+                        <div class="kc-worker-hero-art">
+
+                            <div class="kc-worker-orbit kc-worker-orbit-one"></div>
+                            <div class="kc-worker-orbit kc-worker-orbit-two"></div>
+
+                            <div class="kc-worker-art-main">
+                                <i class="bi bi-tools"></i>
+                                <span>Built on skill. Powered by trust.</span>
+                            </div>
+
+                            <div class="kc-worker-float kc-worker-float-one">
+                                <i class="bi bi-calendar-check"></i>
+                                <span>Manage your schedule</span>
+                            </div>
+
+                            <div class="kc-worker-float kc-worker-float-two">
+                                <i class="bi bi-graph-up-arrow"></i>
+                                <span>Grow your work</span>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- WORK OVERVIEW SHORTCUTS -->
+                    <section class="kc-worker-section">
+
+                        <div class="kc-worker-section-heading">
+                            <div>
+                                <span class="kc-worker-section-label">YOUR WORK AT A GLANCE</span>
+                                <h2>Keep your work moving</h2>
+                                <p>Quick access to the most important parts of your professional workspace.</p>
+                            </div>
+                        </div>
+
+                        <div class="kc-worker-action-grid">
+
+                            <a th:href="@{/worker/dashboard(tab='requests')}"
+                               class="kc-worker-action-card">
+                                <span class="kc-worker-action-icon worker-tone-sage">
+                                    <i class="bi bi-inbox"></i>
+                                </span>
+                                <span class="kc-worker-action-copy">
+                                    <strong>Booking Requests</strong>
+                                    <small>Review and respond to incoming service requests.</small>
+                                </span>
+                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='inspections')}"
+                               class="kc-worker-action-card">
+                                <span class="kc-worker-action-icon worker-tone-blue">
+                                    <i class="bi bi-clipboard-check"></i>
+                                </span>
+                                <span class="kc-worker-action-copy">
+                                    <strong>Inspections</strong>
+                                    <small>Organize customer visits and inspection details.</small>
+                                </span>
+                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='quotations')}"
+                               class="kc-worker-action-card">
+                                <span class="kc-worker-action-icon worker-tone-peach">
+                                    <i class="bi bi-receipt"></i>
+                                </span>
+                                <span class="kc-worker-action-copy">
+                                    <strong>Quotations</strong>
+                                    <small>Prepare, submit and manage your quotations.</small>
+                                </span>
+                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='active-jobs')}"
+                               class="kc-worker-action-card">
+                                <span class="kc-worker-action-icon worker-tone-lavender">
+                                    <i class="bi bi-tools"></i>
+                                </span>
+                                <span class="kc-worker-action-copy">
+                                    <strong>Active Jobs</strong>
+                                    <small>Keep track of accepted and ongoing work.</small>
+                                </span>
+                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            </a>
+
+                        </div>
+
+                    </section>
+
+                    <!-- OPPORTUNITIES -->
+                    <section class="kc-worker-section">
+
+                        <div class="kc-worker-section-heading kc-worker-heading-row">
+                            <div>
+                                <span class="kc-worker-section-label">GROW YOUR BUSINESS</span>
+                                <h2>Find your next opportunity</h2>
+                                <p>Discover customer-posted work and keep track of opportunities you've shown interest in.</p>
+                            </div>
+
+                            <a th:href="@{/worker/dashboard(tab='opportunities')}"
+                               class="kc-worker-text-link">
+                                Explore opportunities <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+
+                        <div class="kc-worker-opportunity-panel">
+
+                            <div class="kc-worker-opportunity-art">
+                                <div class="kc-worker-opportunity-circle">
+                                    <i class="bi bi-compass"></i>
+                                </div>
+                                <span class="kc-worker-spark worker-spark-one"></span>
+                                <span class="kc-worker-spark worker-spark-two"></span>
+                            </div>
+
+                            <div class="kc-worker-opportunity-copy">
+                                <span class="kc-worker-mini-label">NEW POSSIBILITIES</span>
+                                <h3>Let the right work find you.</h3>
+                                <p>
+                                    Browse opportunities that match your services,
+                                    review job details and express interest in work
+                                    that suits your skills.
+                                </p>
+
+                                <div class="kc-worker-opportunity-actions">
+                                    <a th:href="@{/worker/dashboard(tab='opportunities')}"
+                                       class="kc-worker-btn-dark">
+                                        Browse opportunities
+                                        <i class="bi bi-arrow-up-right"></i>
+                                    </a>
+
+                                    <a th:href="@{/worker/dashboard(tab='interests')}"
+                                       class="kc-worker-secondary-link">
+                                        View my interests
+                                    </a>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- PROFESSIONAL GROWTH -->
+                    <section class="kc-worker-section">
+
+                        <div class="kc-worker-section-heading">
+                            <div>
+                                <span class="kc-worker-section-label">BUILD YOUR PROFESSIONAL PRESENCE</span>
+                                <h2>Your professional toolkit</h2>
+                                <p>Keep your profile, services and work preferences up to date.</p>
+                            </div>
+                        </div>
+
+                        <div class="kc-worker-tool-grid">
+
+                            <a th:href="@{/worker/dashboard(tab='profile')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-peach">
+                                    <i class="bi bi-person-badge"></i>
+                                </span>
+                                <strong>Professional Profile</strong>
+                                <span>Manage your personal and professional details.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='services')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-sage">
+                                    <i class="bi bi-wrench-adjustable"></i>
+                                </span>
+                                <strong>My Services</strong>
+                                <span>Manage your skills and service offerings.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='service-areas')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-blue">
+                                    <i class="bi bi-geo-alt"></i>
+                                </span>
+                                <strong>Service Areas</strong>
+                                <span>Manage the locations where you work.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='availability')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-yellow">
+                                    <i class="bi bi-calendar-week"></i>
+                                </span>
+                                <strong>Availability</strong>
+                                <span>Configure your working days and time slots.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='verification')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-lavender">
+                                    <i class="bi bi-shield-check"></i>
+                                </span>
+                                <strong>Verification</strong>
+                                <span>Manage identity and professional documents.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                            <a th:href="@{/worker/dashboard(tab='travel')}"
+                               class="kc-worker-tool-card">
+                                <span class="kc-worker-tool-icon worker-tone-peach">
+                                    <i class="bi bi-signpost-2"></i>
+                                </span>
+                                <strong>Travel Settings</strong>
+                                <span>Manage your travel origin and service travel details.</span>
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+
+                        </div>
+
+                    </section>
+
+                    <!-- REVIEWS -->
+                    <section class="kc-worker-review-banner">
+
+                        <div class="kc-worker-review-icon">
+                            <i class="bi bi-star-half"></i>
+                        </div>
+
+                        <div>
+                            <span class="kc-worker-mini-label">YOUR REPUTATION MATTERS</span>
+                            <h2>Every great job builds trust.</h2>
+                            <p>
+                                Keep an eye on customer feedback and use reviews
+                                to strengthen your professional presence.
+                            </p>
+                        </div>
+
+                        <a th:href="@{/worker/dashboard(tab='reviews')}"
+                           class="kc-worker-btn-dark">
+                            View my reviews <i class="bi bi-arrow-up-right"></i>
+                        </a>
+
+                    </section>
+
+                </th:block>
+
+                <!-- OTHER WORKER TABS: FEATURE PAGES WILL BE BUILT IN THEIR MODULE BATCHES -->
+                <section class="kc-worker-placeholder" th:unless="${isOverview}">
+
+                    <div class="kc-worker-placeholder-icon">
+                        <i class="bi bi-hammer"></i>
+                    </div>
+
+                    <span class="kc-worker-section-label">YOUR PROFESSIONAL WORKSPACE</span>
+
+                    <h2 th:text="${pageTitle}">Worker workspace</h2>
+
+                    <p>
+                        This workspace is part of KaamConnect's worker platform.
+                        Its complete functionality and backend integration will
+                        be implemented in the dedicated Worker module batches.
+                    </p>
+
+                    <a th:href="@{/worker/dashboard(tab='overview')}"
+                       class="kc-worker-btn-dark">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Overview
+                    </a>
+
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+    <script th:src="@{/js/dashboard.js}"></script>
+    <script th:src="@{/js/worker-i18n.js}"></script>
+
+</body>
+</html>

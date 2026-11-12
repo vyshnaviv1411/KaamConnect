@@ -1,0 +1,1258 @@
+
+/* =========================================================
+   KAAMCONNECT — CUSTOMER DASHBOARD
+   Premium neighbourhood marketplace experience
+   ========================================================= */
+
+.kc-dashboard-body {
+    --kc-customer-ink: #202a27;
+    --kc-customer-muted: #758078;
+    --kc-customer-green: #245c46;
+    --kc-customer-green-dark: #194633;
+    --kc-customer-terra: #c87555;
+    --kc-customer-line: #e8e9e2;
+}
+
+/* Shared section layout */
+
+.kc-customer-section {
+    margin-top: 42px;
+}
+
+.kc-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 19px;
+}
+
+.kc-section-eyebrow,
+.kc-customer-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--kc-customer-terra);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.kc-section-heading h2 {
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: clamp(20px, 2.2vw, 25px);
+    font-weight: 850;
+    letter-spacing: -1px;
+}
+
+.kc-section-heading p {
+    max-width: 560px;
+    margin: 7px 0 0;
+    color: var(--kc-customer-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.kc-section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 3px;
+    color: var(--kc-customer-green);
+    font-size: 11px;
+    font-weight: 850;
+    white-space: nowrap;
+    transition: gap 0.2s ease;
+}
+
+.kc-section-link:hover {
+    gap: 12px;
+    color: var(--kc-customer-green-dark);
+}
+
+/* =========================================================
+   WELCOME HERO
+   ========================================================= */
+
+.kc-customer-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.75fr);
+    min-height: 350px;
+    overflow: hidden;
+    color: #fff;
+    isolation: isolate;
+    background:
+        radial-gradient(
+            circle at 82% 22%,
+            rgba(226, 178, 145, 0.2),
+            transparent 25%
+        ),
+        radial-gradient(
+            circle at 15% 110%,
+            rgba(122, 163, 127, 0.2),
+            transparent 40%
+        ),
+        linear-gradient(122deg, #173f30 0%, #245c46 58%, #367052 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 25px;
+    box-shadow: 0 22px 55px rgba(25, 70, 51, 0.16);
+    animation: kc-customer-hero-enter 0.65s ease both;
+}
+
+.kc-customer-hero::before,
+.kc-customer-hero::after {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.kc-customer-hero::before {
+    top: -175px;
+    right: 6%;
+    width: 430px;
+    height: 430px;
+}
+
+.kc-customer-hero::after {
+    right: 17%;
+    bottom: -260px;
+    width: 470px;
+    height: 470px;
+}
+
+@keyframes kc-customer-hero-enter {
+    from {
+        opacity: 0;
+        transform: translateY(13px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kc-customer-hero-content {
+    position: relative;
+    z-index: 2;
+    align-self: center;
+    padding: 44px 42px;
+}
+
+.kc-customer-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 20px;
+    color: #e8c2a9;
+}
+
+.kc-customer-eyebrow::before {
+    width: 7px;
+    height: 7px;
+    background: #e8a982;
+    border-radius: 50%;
+    box-shadow: 0 0 0 5px rgba(232, 169, 130, 0.13);
+    content: "";
+}
+
+.kc-customer-hero h1 {
+    max-width: 590px;
+    margin: 0;
+    color: #fff;
+    font-size: clamp(29px, 3.2vw, 43px);
+    font-weight: 850;
+    letter-spacing: -1.9px;
+    line-height: 1.16;
+}
+
+.kc-customer-hero h1 span {
+    color: #efc2a5;
+}
+
+.kc-customer-hero-content > p {
+    max-width: 490px;
+    margin: 17px 0 25px;
+    color: rgba(255, 255, 255, 0.77);
+    font-size: 12px;
+    line-height: 1.95;
+}
+
+.kc-customer-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 11px;
+}
+
+.kc-btn-primary,
+.kc-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 45px;
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 850;
+    transition:
+        transform 0.22s ease,
+        box-shadow 0.22s ease,
+        background 0.22s ease;
+}
+
+.kc-btn-primary {
+    color: #194633;
+    background: #fff;
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.12);
+}
+
+.kc-btn-primary:hover {
+    color: #194633;
+    background: #f5f8f3;
+    box-shadow: 0 11px 25px rgba(0, 0, 0, 0.17);
+    transform: translateY(-3px);
+}
+
+.kc-btn-secondary {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+}
+
+.kc-btn-secondary:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.17);
+    transform: translateY(-3px);
+}
+
+/* Hero illustration */
+
+.kc-customer-hero-visual {
+    position: relative;
+    display: grid;
+    min-height: 320px;
+    place-items: center;
+}
+
+.kc-hero-orbit {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    animation: kc-hero-orbit 6s ease-in-out infinite;
+}
+
+.kc-hero-orbit-one {
+    width: 235px;
+    height: 235px;
+}
+
+.kc-hero-orbit-two {
+    width: 175px;
+    height: 175px;
+    animation-delay: 1s;
+}
+
+@keyframes kc-hero-orbit {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.55;
+    }
+    50% {
+        transform: scale(1.07);
+        opacity: 1;
+    }
+}
+
+.kc-hero-house-card {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    width: 155px;
+    height: 155px;
+    color: #f4d5bd;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.2),
+        rgba(255, 255, 255, 0.07)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 38px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(13px);
+    transform: rotate(-5deg);
+    animation: kc-house-float 4.5s ease-in-out infinite;
+}
+
+.kc-hero-house-card i {
+    font-size: 59px;
+}
+
+.kc-hero-house-card span {
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+}
+
+@keyframes kc-house-float {
+    0%, 100% {
+        transform: translateY(0) rotate(-5deg);
+    }
+    50% {
+        transform: translateY(-10px) rotate(-2deg);
+    }
+}
+
+.kc-hero-floating-card {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 13px;
+    color: var(--kc-customer-ink);
+    background: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 12px;
+    box-shadow: 0 13px 30px rgba(0, 0, 0, 0.16);
+    font-size: 9px;
+    font-weight: 850;
+    animation: kc-floating-note 4s ease-in-out infinite;
+}
+
+.kc-hero-floating-card i {
+    color: var(--kc-customer-green);
+    font-size: 15px;
+}
+
+.kc-floating-card-one {
+    top: 65px;
+    right: 5px;
+}
+
+.kc-floating-card-two {
+    bottom: 57px;
+    left: 0;
+    animation-delay: 1.1s;
+}
+
+@keyframes kc-floating-note {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+/* =========================================================
+   QUICK ACCESS
+   ========================================================= */
+
+.kc-quick-access-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.kc-quick-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 176px;
+    padding: 20px 18px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--kc-customer-line);
+    border-radius: 17px;
+    box-shadow: 0 7px 22px rgba(30, 55, 43, 0.035);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+    animation: kc-customer-card-enter 0.55s ease both;
+}
+
+.kc-quick-card:nth-child(2) {
+    animation-delay: 0.06s;
+}
+
+.kc-quick-card:nth-child(3) {
+    animation-delay: 0.12s;
+}
+
+.kc-quick-card:nth-child(4) {
+    animation-delay: 0.18s;
+}
+
+@keyframes kc-customer-card-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kc-quick-card::after {
+    position: absolute;
+    right: -28px;
+    bottom: -40px;
+    width: 105px;
+    height: 105px;
+    background: #f4f7f2;
+    border-radius: 50%;
+    content: "";
+    transition: transform 0.3s ease;
+}
+
+.kc-quick-card:hover {
+    border-color: #cbdccf;
+    box-shadow: 0 17px 35px rgba(30, 55, 43, 0.09);
+    transform: translateY(-5px);
+}
+
+.kc-quick-card:hover::after {
+    transform: scale(1.35);
+}
+
+.kc-quick-card-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 19px;
+    border-radius: 14px;
+    font-size: 20px;
+    transition: transform 0.25s ease;
+}
+
+.kc-quick-card:hover .kc-quick-card-icon {
+    transform: translateY(-3px) rotate(-5deg);
+}
+
+.kc-icon-green {
+    color: #27674c;
+    background: #eaf3ed;
+}
+
+.kc-icon-orange {
+    color: #bd704f;
+    background: #faeee8;
+}
+
+.kc-icon-blue {
+    color: #477b9c;
+    background: #edf4f8;
+}
+
+.kc-icon-purple {
+    color: #7660a7;
+    background: #f1eef8;
+}
+
+.kc-quick-card h3 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.kc-quick-card p {
+    position: relative;
+    z-index: 1;
+    max-width: 190px;
+    margin: 7px 0 0;
+    color: var(--kc-customer-muted);
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.kc-card-arrow {
+    position: absolute;
+    z-index: 2;
+    top: 20px;
+    right: 18px;
+    color: #9ba69e;
+    font-size: 15px;
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.kc-quick-card:hover .kc-card-arrow {
+    color: var(--kc-customer-green);
+    transform: translate(3px, -3px);
+}
+
+/* =========================================================
+   SERVICE DISCOVERY
+   ========================================================= */
+
+.kc-services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.kc-service-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 157px;
+    padding: 19px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--kc-customer-line);
+    border-radius: 17px;
+    box-shadow: 0 6px 20px rgba(30, 55, 43, 0.025);
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.kc-service-card::after {
+    position: absolute;
+    right: -35px;
+    bottom: -48px;
+    width: 115px;
+    height: 115px;
+    background: #f8f7f2;
+    border-radius: 50%;
+    content: "";
+    transition: transform 0.3s ease;
+}
+
+.kc-service-card:hover {
+    border-color: #cbdccf;
+    box-shadow: 0 16px 32px rgba(30, 55, 43, 0.08);
+    transform: translateY(-5px);
+}
+
+.kc-service-card:hover::after {
+    transform: scale(1.3);
+}
+
+.kc-service-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 47px;
+    height: 47px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    font-size: 21px;
+    transition: transform 0.25s ease;
+}
+
+.kc-service-card:hover .kc-service-icon {
+    transform: rotate(-7deg) scale(1.08);
+}
+
+.kc-service-plumbing {
+    color: #3780a5;
+    background: #eaf4f8;
+}
+
+.kc-service-electrical {
+    color: #b9822d;
+    background: #fbf3e3;
+}
+
+.kc-service-cleaning {
+    color: #49876a;
+    background: #eaf4ed;
+}
+
+.kc-service-painting {
+    color: #bb7056;
+    background: #f9eee8;
+}
+
+.kc-service-vehicle {
+    color: #657e9c;
+    background: #edf1f6;
+}
+
+.kc-service-carpentry {
+    color: #8a6c47;
+    background: #f5f0e8;
+}
+
+.kc-service-card h3 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.kc-service-card > span {
+    position: relative;
+    z-index: 1;
+    margin-top: 6px;
+    color: var(--kc-customer-muted);
+    font-size: 9px;
+}
+
+/* =========================================================
+   FAIRNESS PROMISE
+   ========================================================= */
+
+.kc-fairness-banner {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: 42px;
+    padding: 28px;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 95% 10%,
+            rgba(200, 117, 85, 0.09),
+            transparent 28%
+        ),
+        linear-gradient(110deg, #edf4ed, #f5f4ec);
+    border: 1px solid #e0e9df;
+    border-radius: 20px;
+}
+
+.kc-fairness-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    flex: 0 0 52px;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    color: var(--kc-customer-green);
+    background: #fff;
+    border: 1px solid rgba(36, 92, 70, 0.08);
+    border-radius: 16px;
+    box-shadow: 0 7px 17px rgba(30, 55, 43, 0.06);
+    font-size: 23px;
+}
+
+.kc-fairness-content {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+}
+
+.kc-fairness-content .kc-section-eyebrow {
+    color: var(--kc-customer-green);
+}
+
+.kc-fairness-content h2 {
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: 19px;
+    font-weight: 850;
+    letter-spacing: -0.65px;
+}
+
+.kc-fairness-content p {
+    margin: 10px 0 0;
+    color: #68766d;
+    font-size: 10px;
+    line-height: 1.9;
+}
+
+.kc-fairness-decoration {
+    position: absolute;
+    right: 24px;
+    bottom: -30px;
+    color: rgba(36, 92, 70, 0.07);
+    font-size: 145px;
+    transform: rotate(-12deg);
+}
+
+/* =========================================================
+   RECENT ACTIVITY
+   ========================================================= */
+
+.kc-activity-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 42px 22px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px dashed #d7e1d8;
+    border-radius: 19px;
+    text-align: center;
+}
+
+.kc-activity-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    margin-bottom: 16px;
+    color: var(--kc-customer-green);
+    background: #edf4ed;
+    border-radius: 19px;
+    font-size: 26px;
+}
+
+.kc-activity-empty h3 {
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: 15px;
+    font-weight: 850;
+}
+
+.kc-activity-empty p {
+    max-width: 420px;
+    margin: 9px 0 19px;
+    color: var(--kc-customer-muted);
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.kc-activity-empty .kc-btn-primary {
+    color: #fff;
+    background: var(--kc-customer-green);
+    box-shadow: none;
+}
+
+.kc-activity-empty .kc-btn-primary:hover {
+    color: #fff;
+    background: var(--kc-customer-green-dark);
+}
+
+/* =========================================================
+   NON-OVERVIEW PLACEHOLDER
+   ========================================================= */
+
+.kc-section-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 390px;
+    padding: 40px 22px;
+    background:
+        radial-gradient(
+            circle at 50% 0,
+            rgba(36, 92, 70, 0.055),
+            transparent 38%
+        ),
+        #fff;
+    border: 1px solid var(--kc-customer-line);
+    border-radius: 21px;
+    box-shadow: var(--kc-shadow);
+    text-align: center;
+}
+
+.kc-placeholder-icon {
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: 70px;
+    margin-bottom: 20px;
+    color: var(--kc-customer-green);
+    background: #edf4ed;
+    border-radius: 22px;
+    font-size: 29px;
+}
+
+.kc-section-placeholder h3 {
+    margin: 0;
+    color: var(--kc-customer-ink);
+    font-size: 23px;
+    font-weight: 850;
+    letter-spacing: -0.8px;
+}
+
+.kc-section-placeholder p {
+    max-width: 430px;
+    margin: 11px 0 22px;
+    color: var(--kc-customer-muted);
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.kc-section-placeholder .kc-btn-primary {
+    color: #fff;
+    background: var(--kc-customer-green);
+    box-shadow: none;
+}
+
+.kc-section-placeholder .kc-btn-primary:hover {
+    color: #fff;
+    background: var(--kc-customer-green-dark);
+}
+
+/* =========================================================
+   RESPONSIVE LAYOUT
+   ========================================================= */
+
+@media (max-width: 1100px) {
+    .kc-quick-access-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+.kc-customer-hero-content {
+        padding: 35px 30px;
+    }
+
+.kc-floating-card-one {
+        right: 0;
+    }
+}
+
+@media (max-width: 850px) {
+    .kc-customer-hero {
+        grid-template-columns: 1fr 0.7fr;
+        min-height: 320px;
+    }
+
+.kc-customer-hero-content {
+        padding: 30px 25px;
+    }
+
+.kc-customer-hero-visual {
+        min-height: 280px;
+        transform: scale(0.88);
+    }
+
+.kc-services-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    .kc-customer-section {
+        margin-top: 32px;
+    }
+
+.kc-customer-hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+    }
+
+.kc-customer-hero-content {
+        padding: 32px 24px 10px;
+    }
+
+.kc-customer-hero h1 {
+        font-size: clamp(29px, 8vw, 37px);
+    }
+
+.kc-customer-hero-visual {
+        min-height: 225px;
+        transform: scale(0.82);
+        margin-top: -8px;
+    }
+
+.kc-floating-card-one {
+        top: 27px;
+        right: 2%;
+    }
+
+.kc-floating-card-two {
+        bottom: 23px;
+        left: 2%;
+    }
+
+.kc-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+.kc-quick-access-grid {
+        gap: 10px;
+    }
+
+.kc-quick-card {
+        min-height: 160px;
+        padding: 15px;
+    }
+
+.kc-services-grid {
+        gap: 10px;
+    }
+
+.kc-service-card {
+        min-height: 145px;
+        padding: 15px;
+    }
+
+.kc-fairness-banner {
+        gap: 13px;
+        padding: 20px 17px;
+    }
+
+.kc-fairness-icon {
+        flex-basis: 43px;
+        width: 43px;
+        height: 43px;
+        font-size: 19px;
+    }
+
+.kc-fairness-content h2 {
+        font-size: 16px;
+    }
+
+.kc-fairness-decoration {
+        right: 8px;
+        font-size: 100px;
+    }
+}
+
+@media (max-width: 390px) {
+    .kc-quick-access-grid {
+        grid-template-columns: 1fr;
+    }
+
+.kc-quick-card {
+        min-height: 130px;
+    }
+
+.kc-customer-hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+.kc-btn-primary,
+    .kc-btn-secondary {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kc-customer-hero,
+    .kc-quick-card,
+    .kc-hero-orbit,
+    .kc-hero-house-card,
+    .kc-hero-floating-card {
+        animation: none !important;
+    }
+
+.kc-customer-hero *,
+    .kc-customer-hero *::before,
+    .kc-customer-hero *::after,
+    .kc-quick-card,
+    .kc-service-card {
+        transition: none !important;
+    }
+}
+
+
+/* =========================================================
+   KAAMCONNECT — PINTEREST INSPIRED CUSTOMER FINISH
+   Append below existing customer.css
+   Existing animations are intentionally preserved.
+   ========================================================= */
+
+.kc-dashboard-body {
+    --kc-customer-ink: #29352f;
+    --kc-customer-muted: #7c837b;
+    --kc-customer-green: #245c46;
+    --kc-customer-green-dark: #194633;
+    --kc-customer-terra: #bd765c;
+    --kc-customer-line: #e9e4da;
+}
+
+/* Warmer workspace surfaces */
+.kc-dashboard-content {
+    background:
+        radial-gradient(ellipse at 95% 5%, rgba(217, 229, 216, .28), transparent 30%),
+        #f8f6f0;
+}
+
+/* More editorial section headings */
+.kc-section-heading h2 {
+    color: #29352f;
+    letter-spacing: -1.15px;
+}
+
+.kc-section-eyebrow {
+    color: #b56f56;
+    letter-spacing: 1.8px;
+}
+
+/* Hero: preserve original green and animations,
+   introduce a warmer editorial glow */
+.kc-customer-hero {
+    background:
+        radial-gradient(circle at 78% 18%, rgba(232, 201, 130, .24), transparent 25%),
+        radial-gradient(circle at 90% 85%, rgba(217, 229, 216, .19), transparent 32%),
+        linear-gradient(125deg, #183f30 0%, #245c46 58%, #416f57 100%);
+    box-shadow: 0 24px 55px rgba(36, 74, 53, .15);
+}
+
+.kc-customer-hero h1 span {
+    color: #f0c5a8;
+}
+
+.kc-customer-eyebrow {
+    color: #f0c5a8;
+}
+
+/* Quick access cards */
+.kc-quick-card {
+    border: 1px solid rgba(220, 215, 202, .8);
+    background: rgba(255, 254, 250, .94);
+    box-shadow: 0 8px 25px rgba(50, 59, 47, .045);
+    transition:
+        transform .28s ease,
+        box-shadow .28s ease,
+        border-color .28s ease;
+}
+
+.kc-quick-card:hover {
+    transform: translateY(-7px);
+    border-color: rgba(189, 118, 92, .4);
+    box-shadow: 0 17px 35px rgba(50, 59, 47, .10);
+}
+
+/* Distinct but muted icon palettes */
+.kc-icon-green {
+    background: #e0eadf;
+    color: #35664c;
+}
+
+.kc-icon-orange {
+    background: #f3e3d9;
+    color: #b76e50;
+}
+
+.kc-icon-blue {
+    background: #e0e9ed;
+    color: #52758a;
+}
+
+.kc-icon-purple {
+    background: #eae4ef;
+    color: #80658f;
+}
+
+.kc-quick-card h3,
+.kc-service-card h3 {
+    color: #303b34;
+}
+
+/* Service discovery cards */
+.kc-service-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #ece6db;
+    background: #fffefa;
+    box-shadow: 0 7px 22px rgba(50, 59, 47, .035);
+    transition:
+        transform .28s ease,
+        box-shadow .28s ease,
+        border-color .28s ease;
+}
+
+.kc-service-card:hover {
+    transform: translateY(-6px);
+    border-color: #d9c5b5;
+    box-shadow: 0 16px 32px rgba(50, 59, 47, .09);
+}
+
+/* Each category gets its own muted identity */
+.kc-service-plumbing {
+    background: #e2edf0;
+    color: #527b8d;
+}
+
+.kc-service-electrical {
+    background: #f5e9cf;
+    color: #a27a37;
+}
+
+.kc-service-cleaning {
+    background: #e4ecdf;
+    color: #66815c;
+}
+
+.kc-service-painting {
+    background: #f1e2dc;
+    color: #b7755d;
+}
+
+.kc-service-vehicle {
+    background: #e4e5ef;
+    color: #72769b;
+}
+
+.kc-service-carpentry {
+    background: #eee5d8;
+    color: #92724e;
+}
+
+.kc-service-icon {
+    transition: transform .3s ease;
+}
+
+.kc-service-card:hover .kc-service-icon {
+    transform: translateY(-3px) rotate(-4deg);
+}
+
+/* Fairness panel: warm sand instead of another green block */
+.kc-fairness-banner {
+    background:
+        radial-gradient(circle at 90% 20%, rgba(255,255,255,.6), transparent 28%),
+        linear-gradient(110deg, #f0e5d5, #f5eee3);
+    border: 1px solid #e9dccb;
+    box-shadow: 0 10px 26px rgba(80, 66, 45, .045);
+}
+
+.kc-fairness-icon {
+    background: #fffaf1;
+    color: #a66d51;
+}
+
+.kc-fairness-content h2 {
+    color: #4c4439;
+}
+
+.kc-fairness-content p {
+    color: #776e61;
+}
+
+/* Activity empty state */
+.kc-activity-empty {
+    background: rgba(255, 254, 250, .9);
+    border: 1px dashed #d9d5c9;
+    border-radius: 20px;
+}
+
+.kc-activity-empty-icon {
+    background: #e3ecdf;
+    color: #477052;
+}
+
+/* More polished placeholder */
+.kc-section-placeholder {
+    background:
+        radial-gradient(circle at 85% 15%, rgba(217, 229, 216, .5), transparent 30%),
+        #fffefa;
+    border: 1px solid #e9e4da;
+    box-shadow: 0 14px 38px rgba(50, 59, 47, .055);
+}
+
+/* Accessible, subtle keyboard interaction */
+.kc-quick-card:focus-visible,
+.kc-service-card:focus-visible,
+.kc-section-link:focus-visible {
+    outline: 3px solid #bd765c;
+    outline-offset: 4px;
+}
+
+/* Keep animations accessible */
+@media (prefers-reduced-motion: reduce) {
+    .kc-quick-card,
+    .kc-service-card,
+    .kc-service-icon {
+        transition: none;
+    }
+
+    .kc-quick-card:hover,
+    .kc-service-card:hover {
+        transform: none;
+    }
+}
+
+
+/* =========================================================
+   CUSTOMER DASHBOARD - DARK MODE
+   ========================================================= */
+
+html[data-kc-theme="dark"] .kc-dashboard-main {
+    background: #151b1a;
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-content {
+    background: #151b1a;
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-customer-section {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-section-heading h2,
+html[data-kc-theme="dark"] .kc-quick-card h3,
+html[data-kc-theme="dark"] .kc-service-card h3,
+html[data-kc-theme="dark"] .kc-activity-empty h3,
+html[data-kc-theme="dark"] .kc-fairness-content h2 {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-section-heading p,
+html[data-kc-theme="dark"] .kc-quick-card p,
+html[data-kc-theme="dark"] .kc-service-card span,
+html[data-kc-theme="dark"] .kc-activity-empty p,
+html[data-kc-theme="dark"] .kc-fairness-content p {
+    color: #a5b2aa;
+}
+
+html[data-kc-theme="dark"] .kc-quick-card,
+html[data-kc-theme="dark"] .kc-service-card,
+html[data-kc-theme="dark"] .kc-activity-empty {
+    background: #202927;
+    border-color: #35413b;
+    color: #edf2ee;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+html[data-kc-theme="dark"] .kc-quick-card:hover,
+html[data-kc-theme="dark"] .kc-service-card:hover {
+    background: #293832;
+    border-color: #557565;
+}
+
+html[data-kc-theme="dark"] .kc-fairness-banner {
+    background: #24342d;
+    border-color: #405b4c;
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-quick-card .kc-card-arrow {
+    color: #a5b9aa;
+}
+
+html[data-kc-theme="dark"] .kc-section-link {
+    color: #a8d4b8;
+}
+
+html[data-kc-theme="dark"] .kc-section-eyebrow {
+    color: #d5a18b;
+}
+
+html[data-kc-theme="dark"] .kc-service-card {
+    transition: background .25s ease, border-color .25s ease;
+}
+
+/* Preserve the original forest-green hero */
+html[data-kc-theme="dark"] .kc-customer-hero {
+    background: linear-gradient(120deg, #164b3a, #28634d);
+    color: #ffffff;
+}
+

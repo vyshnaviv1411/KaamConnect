@@ -139,4 +139,13 @@ public class CustomerQuotationController {
                         quotationId,
                         request.getReason()));
     }
+    
+    @GetMapping
+    public ResponseEntity<List<QuotationResponse>> getMyQuotations(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                quotationService.getCustomerQuotations(
+                        getLoggedInCustomerId(authentication)));
+    }
 }
