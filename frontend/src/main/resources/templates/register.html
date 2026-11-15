@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Create your account')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+
+<body class="kc-auth-page kc-register-page">
+
+<div class="kc-auth-background">
+    <span class="auth-orb auth-orb-one"></span>
+    <span class="auth-orb auth-orb-two"></span>
+</div>
+
+<main class="kc-auth-shell kc-register-shell">
+
+    <!-- LEFT STORY PANEL -->
+    <section class="kc-auth-story kc-register-story">
+
+        <a th:href="@{/}" class="kc-brand kc-auth-brand">
+
+            <span class="kc-brand-icon">
+                <i class="bi bi-houses-fill"></i>
+            </span>
+
+            <span class="kc-brand-text">
+                Kaam<span>Connect</span>
+                <small>LOCAL SKILLS. REAL CONNECTIONS.</small>
+            </span>
+
+        </a>
+
+
+        <div class="kc-auth-story-content">
+
+            <span class="kc-auth-eyebrow">
+                <i class="bi bi-stars"></i>
+                <span data-i18n="register.eyebrow">
+                    YOUR NEXT CHAPTER STARTS HERE
+                </span>
+            </span>
+
+            <h1 data-i18n="register.storyTitle">
+                One connection can open a world of possibilities.
+            </h1>
+
+            <p data-i18n="register.storyDescription">
+                Join a community where people find the help they need
+                and skilled professionals find opportunities to grow.
+            </p>
+
+
+            <div class="kc-register-benefits">
+
+                <div>
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span data-i18n="register.benefitOne">
+                        A simple and guided start
+                    </span>
+                </div>
+
+                <div>
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span data-i18n="register.benefitTwo">
+                        A platform built around fairness
+                    </span>
+                </div>
+
+                <div>
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span data-i18n="register.benefitThree">
+                        Opportunities within your community
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-auth-story-bottom">
+            <span data-i18n="auth.storyFooter">
+                Every skill deserves an opportunity.
+            </span>
+            <i class="bi bi-arrow-up-right"></i>
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT REGISTRATION PANEL -->
+    <section class="kc-auth-form-section">
+
+        <div class="kc-auth-topbar">
+
+            <a th:href="@{/}" class="kc-auth-back">
+                <i class="bi bi-arrow-left"></i>
+                <span data-i18n="auth.backHome">Back to home</span>
+            </a>
+
+            <div class="kc-auth-language">
+
+                <i class="bi bi-globe2"></i>
+
+                <label for="kcLanguageSelect"
+                       class="visually-hidden"
+                       data-i18n="auth.chooseLanguage">
+                    Choose language
+                </label>
+
+                <select id="kcLanguageSelect"
+                        aria-label="Choose language">
+
+                    <option value="en">English</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="hi">हिन्दी</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-auth-form-wrap kc-register-form-wrap">
+
+            <div class="kc-auth-mobile-brand">
+
+                <span class="kc-brand-icon">
+                    <i class="bi bi-houses-fill"></i>
+                </span>
+
+                <strong>Kaam<span>Connect</span></strong>
+
+            </div>
+
+
+            <div class="kc-auth-heading">
+
+                <span class="kc-auth-label"
+                      data-i18n="register.label">
+                    JOIN THE COMMUNITY
+                </span>
+
+                <h2 data-i18n="register.title">
+                    Let's get you started.
+                </h2>
+
+                <p data-i18n="register.description">
+                    Create your account and take the first step.
+                </p>
+
+            </div>
+
+
+            <!-- ERROR MESSAGE -->
+            <div class="kc-alert kc-alert-error"
+                 th:if="${error}">
+
+                <i class="bi bi-exclamation-circle-fill"></i>
+
+                <span th:text="${error}">
+                    Something went wrong.
+                </span>
+
+            </div>
+
+
+            <form th:action="@{/auth/register}"
+                  method="post"
+                  id="registerForm"
+                  class="kc-auth-form">
+
+
+                <!-- ACCOUNT TYPE -->
+                <div class="kc-form-group">
+
+                    <label class="kc-field-label"
+                           data-i18n="register.accountType">
+                        I want to join as
+                    </label>
+
+
+                    <div class="kc-register-roles">
+
+                        <button type="button"
+                                class="kc-register-role"
+                                data-register-role="CUSTOMER"
+                                th:classappend="${selectedRole == 'CUSTOMER'} ? ' active' : ''"
+                                aria-pressed="true">
+
+                            <span class="kc-register-role-icon">
+                                <i class="bi bi-house-heart"></i>
+                            </span>
+
+                            <span class="kc-register-role-text">
+
+                                <strong data-i18n="auth.customer">
+                                    Customer
+                                </strong>
+
+                                <small data-i18n="register.customerDescription">
+                                    I need skilled services.
+                                </small>
+
+                            </span>
+
+                            <i class="bi bi-check-circle-fill kc-role-check"></i>
+
+                        </button>
+
+
+                        <button type="button"
+                                class="kc-register-role"
+                                data-register-role="WORKER"
+                                th:classappend="${selectedRole == 'WORKER'} ? ' active' : ''"
+                                aria-pressed="false">
+
+                            <span class="kc-register-role-icon worker-role-icon">
+                                <i class="bi bi-tools"></i>
+                            </span>
+
+                            <span class="kc-register-role-text">
+
+                                <strong data-i18n="auth.worker">
+                                    Worker
+                                </strong>
+
+                                <small data-i18n="register.workerDescription">
+                                    I want to find work.
+                                </small>
+
+                            </span>
+
+                            <i class="bi bi-check-circle-fill kc-role-check"></i>
+
+                        </button>
+
+                    </div>
+
+
+                    <input type="hidden"
+                           name="role"
+                           id="registerRole"
+                           th:value="${selectedRole}">
+
+                </div>
+
+
+                <!-- FULL NAME -->
+                <div class="kc-form-group">
+
+                    <label for="fullName"
+                           class="kc-field-label"
+                           data-i18n="auth.fullName">
+                        Full name
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-person"></i>
+
+                        <input type="text"
+                               id="fullName"
+                               name="fullName"
+                               th:value="${fullName}"
+                               placeholder="Enter your full name"
+                               data-i18n-placeholder="register.namePlaceholder"
+                               autocomplete="name"
+                               maxlength="100"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <!-- EMAIL -->
+                <div class="kc-form-group">
+
+                    <label for="registerEmail"
+                           class="kc-field-label"
+                           data-i18n="auth.email">
+                        Email address
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-envelope"></i>
+
+                        <input type="email"
+                               id="registerEmail"
+                               name="email"
+                               th:value="${email}"
+                               placeholder="Enter your email address"
+                               data-i18n-placeholder="register.emailPlaceholder"
+                               autocomplete="email"
+                               maxlength="150"
+                               required>
+
+                    </div>
+
+                </div>
+
+
+                <!-- PHONE -->
+                <div class="kc-form-group">
+
+                    <label for="registerPhone"
+                           class="kc-field-label"
+                           data-i18n="auth.phone">
+                        Mobile number
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-telephone"></i>
+
+                        <input type="tel"
+                               id="registerPhone"
+                               name="phone"
+                               th:value="${phone}"
+                               placeholder="Enter your mobile number"
+                               data-i18n-placeholder="register.phonePlaceholder"
+                               autocomplete="tel"
+                               inputmode="numeric"
+                               pattern="[0-9]{10,15}"
+                               minlength="10"
+                               maxlength="15"
+                               required>
+
+                    </div>
+
+                    <small class="kc-field-hint"
+                           data-i18n="register.phoneHint">
+                        Enter 10 to 15 digits without spaces.
+                    </small>
+
+                </div>
+
+
+                <!-- PASSWORD -->
+                <div class="kc-form-group">
+
+                    <label for="registerPassword"
+                           class="kc-field-label"
+                           data-i18n="auth.password">
+                        Password
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-lock"></i>
+
+                        <input type="password"
+                               id="registerPassword"
+                               name="password"
+                               placeholder="Create a password"
+                               data-i18n-placeholder="register.passwordPlaceholder"
+                               autocomplete="new-password"
+                               minlength="8"
+                               required>
+
+                        <button type="button"
+                                class="kc-password-toggle"
+                                data-password-toggle="registerPassword"
+                                aria-label="Show password">
+
+                            <i class="bi bi-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <small class="kc-field-hint"
+                           data-i18n="register.passwordHint">
+                        Use at least 8 characters.
+                    </small>
+
+                </div>
+
+
+                <!-- CONFIRM PASSWORD -->
+                <div class="kc-form-group">
+
+                    <label for="confirmPassword"
+                           class="kc-field-label"
+                           data-i18n="register.confirmPassword">
+                        Confirm password
+                    </label>
+
+                    <div class="kc-input-wrap">
+
+                        <i class="bi bi-shield-lock"></i>
+
+                        <input type="password"
+                               id="confirmPassword"
+                               name="confirmPassword"
+                               placeholder="Enter your password again"
+                               data-i18n-placeholder="register.confirmPlaceholder"
+                               autocomplete="new-password"
+                               minlength="8"
+                               required>
+
+                        <button type="button"
+                                class="kc-password-toggle"
+                                data-password-toggle="confirmPassword"
+                                aria-label="Show password">
+
+                            <i class="bi bi-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <button type="submit"
+                        class="kc-auth-submit"
+                        data-loading-label="Creating your account...">
+
+                    <span data-i18n="register.submit">
+                        Create my account
+                    </span>
+
+                    <i class="bi bi-arrow-right"></i>
+
+                </button>
+
+
+            </form>
+
+
+            <div class="kc-auth-bottom">
+
+                <p>
+
+                    <span data-i18n="register.haveAccount">
+                        Already have an account?
+                    </span>
+
+                    <a th:href="@{/login}"
+                       data-i18n="register.signIn">
+                        Sign in
+                    </a>
+
+                </p>
+
+                <a th:href="@{/admin/login}"
+                   class="kc-admin-link">
+
+                    <i class="bi bi-shield-lock"></i>
+
+                    <span data-i18n="login.adminAccess">
+                        Administrator access
+                    </span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <p class="kc-auth-legal"
+           data-i18n="auth.footer">
+            KaamConnect · Connecting people through skills.
+        </p>
+
+    </section>
+
+</main>
+
+
+<script th:src="@{/js/auth.js}"></script>
+<script th:src="@{/js/auth-i18n.js}"></script>
+
+</body>
+</html>

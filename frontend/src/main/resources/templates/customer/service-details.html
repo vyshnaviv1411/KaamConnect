@@ -1,0 +1,678 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Service Details')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/service-details.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+    <div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+    <div class="kc-dashboard-layout">
+
+        <!-- EXISTING DASHBOARD SIDEBAR -->
+        <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}">
+        </aside>
+
+        <main class="kc-dashboard-main">
+
+            <!-- EXISTING DASHBOARD TOPBAR -->
+            <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}">
+            </div>
+
+            <div class="kc-dashboard-content kc-service-details-page">
+
+                <!-- BACK NAVIGATION -->
+                <a th:if="${service != null}"
+                   th:href="@{/customer/category/{categoryId}(categoryId=${service.categoryId})}"
+                   class="kc-service-back">
+
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to <span th:text="${service.categoryName}">Services</span></span>
+
+                </a>
+
+                <a th:unless="${service != null}"
+                   th:href="@{/customer/dashboard(tab='discover')}"
+                   class="kc-service-back">
+
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to Discover Services</span>
+
+                </a>
+
+
+                <!-- ERROR STATE -->
+                <section class="kc-service-error"
+                         th:if="${serviceLoadError != null}">
+
+                    <div class="kc-service-error-icon">
+                        <i class="bi bi-exclamation-circle"></i>
+                    </div>
+
+                    <h2>We couldn't load this service</h2>
+
+                    <p th:text="${serviceLoadError}">
+                        Please try again.
+                    </p>
+
+                    <a th:href="@{/customer/dashboard(tab='discover')}"
+                       class="kc-service-primary-btn">
+
+                        Explore other services
+                        <i class="bi bi-arrow-right"></i>
+
+                    </a>
+
+                </section>
+
+
+                <!-- SERVICE DETAILS CONTENT -->
+                <div th:if="${service != null}"
+                     id="serviceDetailsContent"
+
+                     th:data-service-id="${service.specialisationId}"
+                     th:data-service-name="${service.specialisationName}"
+                     th:data-category-id="${service.categoryId}"
+                     th:data-category-name="${service.categoryName}">
+
+
+                    <!-- =====================================
+                         SERVICE HERO
+                    ====================================== -->
+
+                    <section class="kc-service-hero">
+
+                        <div class="kc-service-hero-content">
+
+                            <div class="kc-service-breadcrumb">
+
+                                <span th:text="${service.categoryName}">
+                                    Service Category
+                                </span>
+
+                                <i class="bi bi-chevron-right"></i>
+
+                                <span th:text="${service.specialisationName}">
+                                    Service Name
+                                </span>
+
+                            </div>
+
+
+                            <span class="kc-service-eyebrow">
+
+                                <i class="bi bi-patch-check-fill"></i>
+                                EXPLORE THIS SERVICE
+
+                            </span>
+
+
+                            <h1 th:text="${service.specialisationName}">
+                                Service Name
+                            </h1>
+
+
+                            <p class="kc-service-description"
+                               th:text="${service.description != null
+                                   and !#strings.isEmpty(service.description)
+                                   ? service.description
+                                   : 'Explore this service and discover suitable professionals for your requirements.'}">
+
+                                Service description.
+
+                            </p>
+
+
+                            <div class="kc-service-highlights">
+
+                                <div class="kc-service-highlight">
+
+                                    <i class="bi bi-person-check"></i>
+
+                                    <span>
+                                        Discover professionals
+                                    </span>
+
+                                </div>
+
+                                <div class="kc-service-highlight">
+
+                                    <i class="bi bi-geo-alt"></i>
+
+                                    <span>
+                                        Location-based discovery
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="kc-service-hero-actions">
+
+                                <button type="button"
+                                        class="kc-service-primary-btn"
+                                        id="findProfessionalsBtn">
+
+                                    Find Professionals
+
+                                    <i class="bi bi-arrow-right"></i>
+
+                                </button>
+
+
+                                <a th:href="@{/customer/dashboard(tab='post-job')}"
+                                   class="kc-service-secondary-btn">
+
+                                    <i class="bi bi-plus-circle"></i>
+
+                                    Post a Job
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-service-hero-image">
+
+                            <img id="serviceHeroImage"
+                                 th:data-service="${service.specialisationName}"
+                                 th:src="@{/images/services/handyman.webp}"
+                                 th:alt="${service.specialisationName}"
+                                 loading="eager">
+
+
+                            <div class="kc-service-image-overlay">
+
+                                <div class="kc-service-image-caption">
+
+                                    <span class="kc-service-image-caption-icon">
+                                        <i class="bi bi-house-heart-fill"></i>
+                                    </span>
+
+                                    <div>
+
+                                        <strong>Find the right help</strong>
+
+                                        <span>
+                                            Discover services through KaamConnect
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- =====================================
+                         SERVICE LOCATION
+                    ====================================== -->
+
+                    <section class="kc-service-location">
+
+                        <div class="kc-service-location-icon">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+
+
+                        <div class="kc-service-location-content">
+
+                            <span>YOUR SERVICE LOCATION</span>
+
+                            <strong>
+                                Your selected service address will be used
+                                to discover suitable professionals.
+                            </strong>
+
+                        </div>
+
+
+                        <a th:href="@{/customer/dashboard(tab='account')}"
+                           class="kc-service-location-action">
+
+                            Manage Location
+
+                            <i class="bi bi-arrow-up-right"></i>
+
+                        </a>
+
+                    </section>
+
+
+
+                    <!-- =====================================
+                         COMMON SERVICE PROBLEMS
+                    ====================================== -->
+
+                    <section class="kc-service-section"
+                             id="commonProblemsSection">
+
+                        <div class="kc-service-section-heading">
+
+                            <div>
+
+                                <span class="kc-service-section-eyebrow">
+                                    UNDERSTAND YOUR REQUIREMENT
+                                </span>
+
+                                <h2>Common problems we can help with</h2>
+
+                                <p>
+                                    Explore the typical issues associated
+                                    with this service.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-service-problem-grid"
+                             id="serviceProblemsGrid">
+
+                            <!-- Populated by service-details.js -->
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- =====================================
+                         SERVICE INCLUSIONS
+                    ====================================== -->
+
+                    <section class="kc-service-inclusions-section">
+
+                        <div class="kc-service-inclusions-content">
+
+                            <span class="kc-service-section-eyebrow">
+                                KNOW WHAT TO EXPECT
+                            </span>
+
+                            <h2>What's included in this service?</h2>
+
+                            <p>
+                                The work required depends on the issue
+                                identified by the professional during
+                                the inspection.
+                            </p>
+
+
+                            <div class="kc-service-inclusions-list"
+                                 id="serviceInclusionsList">
+
+                                <!-- Populated by service-details.js -->
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-service-inclusions-visual">
+
+                            <img id="serviceInclusionsImage"
+                                 th:data-service="${service.specialisationName}"
+                                 th:src="@{/images/services/handyman.webp}"
+                                 alt="Professional home service work"
+                                 loading="lazy">
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- =====================================
+                         HOW INSPECTION WORKS
+                    ====================================== -->
+
+                    <section class="kc-service-inspection-section">
+
+                        <div class="kc-service-section-heading">
+
+                            <div>
+
+                                <span class="kc-service-section-eyebrow">
+                                    SIMPLE AND TRANSPARENT
+                                </span>
+
+                                <h2>How inspection and quotation work</h2>
+
+                                <p>
+                                    Understand the process before
+                                    requesting a professional.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="kc-service-process-grid">
+
+
+                            <article class="kc-service-process-card">
+
+                                <div class="kc-service-process-number">
+                                    01
+                                </div>
+
+                                <div class="kc-service-process-icon">
+                                    <i class="bi bi-person-search"></i>
+                                </div>
+
+                                <h3>Choose a professional</h3>
+
+                                <p>
+                                    Discover professionals based on
+                                    your selected service and location.
+                                </p>
+
+                            </article>
+
+
+                            <article class="kc-service-process-card">
+
+                                <div class="kc-service-process-number">
+                                    02
+                                </div>
+
+                                <div class="kc-service-process-icon">
+                                    <i class="bi bi-clipboard2-check"></i>
+                                </div>
+
+                                <h3>Book an inspection</h3>
+
+                                <p>
+                                    Request an inspection so the
+                                    professional can understand your
+                                    service requirements.
+                                </p>
+
+                            </article>
+
+
+                            <article class="kc-service-process-card">
+
+                                <div class="kc-service-process-number">
+                                    03
+                                </div>
+
+                                <div class="kc-service-process-icon">
+                                    <i class="bi bi-receipt"></i>
+                                </div>
+
+                                <h3>Receive a quotation</h3>
+
+                                <p>
+                                    Review the quotation submitted
+                                    by the professional after inspection.
+                                </p>
+
+                            </article>
+
+
+                            <article class="kc-service-process-card">
+
+                                <div class="kc-service-process-number">
+                                    04
+                                </div>
+
+                                <div class="kc-service-process-icon">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+
+                                <h3>Review and proceed</h3>
+
+                                <p>
+                                    Review the quotation and choose
+                                    whether to proceed with the work.
+                                </p>
+
+                            </article>
+
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- =====================================
+                         INSPECTION FEE INFORMATION
+                    ====================================== -->
+
+                    <section class="kc-service-fee-section">
+
+                        <div class="kc-service-fee-icon">
+                            <i class="bi bi-info-circle"></i>
+                        </div>
+
+
+                        <div class="kc-service-fee-content">
+
+                            <span>INSPECTION FEE INFORMATION</span>
+
+                            <h2>How is the inspection fee calculated?</h2>
+
+                            <p>
+                                The applicable inspection fee is calculated
+                                using KaamConnect's configured fee rules.
+                                It may depend on the selected professional,
+                                travel distance and applicable fee limits.
+                            </p>
+
+                            <p>
+                                You will be able to review the actual fee
+                                before confirming your inspection booking.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+
+
+					
+					<!-- =====================================
+					     PROFESSIONAL DISCOVERY
+					====================================== -->
+
+					<section class="kc-service-professionals-section"
+					         id="professionalsSection">
+
+					    <div class="kc-service-section-heading kc-professional-heading">
+
+					        <div>
+					            <span class="kc-service-section-eyebrow">
+					                FIND THE RIGHT PROFESSIONAL
+					            </span>
+
+					            <h2>Discover available professionals</h2>
+
+					            <p>
+					                Explore verified professionals who provide
+					                <strong th:text="${service.specialisationName}">
+					                    this service
+					                </strong>
+					                in your service area.
+					            </p>
+					        </div>
+
+					    </div>
+
+					    <!-- DISCOVERY CONTROLS -->
+
+					    <div class="kc-professional-discovery-toolbar">
+
+					        <div class="kc-professional-date-control">
+
+					            <label for="professionalDiscoveryDate">
+					                <i class="bi bi-calendar3"></i>
+					                Select service date
+					            </label>
+
+					            <input type="date"
+					                   id="professionalDiscoveryDate"
+					                   aria-label="Select a date to discover professionals">
+
+					        </div>
+
+					        <button type="button"
+					                id="refreshProfessionalsBtn"
+					                class="kc-professional-refresh-btn">
+
+					            <i class="bi bi-arrow-clockwise"></i>
+					            Refresh results
+
+					        </button>
+
+					    </div>
+
+					    <!-- RESULT SUMMARY -->
+
+					    <div class="kc-professional-results-heading">
+
+					        <div>
+					            <span id="professionalResultsCount">
+					                Find professionals for your selected date
+					            </span>
+					        </div>
+
+					        <span class="kc-professional-live-indicator">
+					            <span></span>
+					            Live discovery
+					        </span>
+
+					    </div>
+
+					    <!-- PROFESSIONAL CARDS / LOADING / ERROR / EMPTY STATE -->
+
+					    <div id="professionalDiscoveryContainer"
+					         class="kc-professional-discovery-container"
+					         aria-live="polite"
+					         aria-busy="false">
+
+					        <div class="kc-professional-loading">
+
+					            <span class="kc-professional-spinner"></span>
+
+					            <div>
+					                <strong>Finding suitable professionals</strong>
+					                <p>Checking service coverage and availability...</p>
+					            </div>
+
+					        </div>
+
+					    </div>
+
+					    <!-- PAGINATION -->
+
+					    <div id="professionalPagination"
+					         class="kc-professional-pagination"
+					         hidden>
+
+					        <button type="button"
+					                id="professionalPreviousPage"
+					                disabled>
+
+					            <i class="bi bi-arrow-left"></i>
+					            Previous
+
+					        </button>
+
+					        <span id="professionalPageInfo">Page 1</span>
+
+					        <button type="button"
+					                id="professionalNextPage"
+					                disabled>
+
+					            Next
+					            <i class="bi bi-arrow-right"></i>
+
+					        </button>
+
+					    </div>
+
+					</section>
+
+                    <!-- =====================================
+                         FINAL CALL TO ACTION
+                    ====================================== -->
+
+                    <section class="kc-service-final-cta">
+
+                        <div class="kc-service-final-cta-content">
+
+                            <span>LET'S GET STARTED</span>
+
+                            <h2>Need help with this service?</h2>
+
+                            <p>
+                                Discover suitable professionals or
+                                describe your requirement by posting
+                                a job.
+                            </p>
+
+                        </div>
+
+
+                        <div class="kc-service-final-cta-actions">
+
+                            <button type="button"
+                                    class="kc-service-primary-btn"
+                                    id="finalFindProfessionalsBtn">
+
+                                Find Professionals
+
+                                <i class="bi bi-arrow-right"></i>
+
+                            </button>
+
+
+                            <a th:href="@{/customer/dashboard(tab='post-job')}"
+                               class="kc-service-secondary-btn">
+
+                                Post a Job
+
+                            </a>
+
+                        </div>
+
+                    </section>
+
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- EXISTING SHARED SCRIPTS -->
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+    <script th:src="@{/js/dashboard.js}"></script>
+
+    <script th:src="@{/js/service-details.js}"></script>
+	<script th:src="@{/js/professional-discovery.js}"></script>
+</body>
+</html>

@@ -1,0 +1,1320 @@
+
+/* =========================================================
+   KAAMCONNECT - DISCOVER SERVICES
+   Clean marketplace | Photography-led | Responsive
+   ========================================================= */
+
+.kc-discover-page {
+    --discover-green: #245c46;
+    --discover-green-dark: #194633;
+    --discover-green-light: #eaf2ed;
+    --discover-ivory: #f7f6f0;
+    --discover-ink: #202a27;
+    --discover-muted: #78827c;
+    --discover-border: #e8e9e2;
+    --discover-orange: #c87555;
+
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding-bottom: 45px;
+    color: var(--discover-ink);
+    font-family: "Manrope", sans-serif;
+}
+
+.kc-discover-page *,
+.kc-discover-page *::before,
+.kc-discover-page *::after {
+    box-sizing: border-box;
+}
+
+.kc-discover-page button,
+.kc-discover-page input {
+    font: inherit;
+}
+
+.kc-discover-page button {
+    cursor: pointer;
+}
+
+.kc-discover-page [hidden] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   HERO SECTION
+   ========================================================= */
+
+.kc-discover-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 35px;
+    min-height: 375px;
+    margin-bottom: 48px;
+    padding: 43px 48px;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 90% 10%,
+            rgba(200, 117, 85, 0.12),
+            transparent 30%
+        ),
+        linear-gradient(120deg, #f0f5ef, #f9f7f0);
+    border: 1px solid #e8ede6;
+    border-radius: 24px;
+}
+
+.kc-discover-hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 610px;
+}
+
+.kc-discover-eyebrow,
+.kc-discover-section-eyebrow {
+    display: inline-block;
+    color: var(--discover-green);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1.7px;
+}
+
+.kc-discover-hero-content h1 {
+    max-width: 570px;
+    margin: 17px 0 15px;
+    color: var(--discover-ink);
+    font-size: clamp(31px, 3.5vw, 48px);
+    font-weight: 850;
+    line-height: 1.13;
+    letter-spacing: -2px;
+}
+
+.kc-discover-hero-content h1 span {
+    display: block;
+    color: var(--discover-green);
+}
+
+.kc-discover-hero-content > p {
+    max-width: 480px;
+    margin: 0 0 25px;
+    color: #69766e;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+
+/* =========================================================
+   SEARCH BAR
+   ========================================================= */
+
+.kc-discover-search {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    max-width: 520px;
+    min-height: 57px;
+    padding: 7px 8px 7px 17px;
+    background: #fff;
+    border: 1px solid #e6e9e3;
+    border-radius: 13px;
+    box-shadow: 0 9px 25px rgba(30, 55, 43, 0.055);
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.kc-discover-search:focus-within {
+    border-color: var(--discover-green);
+    box-shadow: 0 0 0 4px rgba(36, 92, 70, 0.08);
+}
+
+.kc-discover-search > i {
+    flex-shrink: 0;
+    color: var(--discover-green);
+    font-size: 18px;
+}
+
+.kc-discover-search input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    color: var(--discover-ink);
+    background: transparent;
+    border: 0;
+    outline: none;
+    font-size: 12px;
+}
+
+.kc-discover-search input::placeholder {
+    color: #a0a9a1;
+}
+
+.kc-discover-search button {
+    flex-shrink: 0;
+    min-height: 42px;
+    padding: 0 21px;
+    color: #fff;
+    background: var(--discover-green);
+    border: 0;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 800;
+    transition: background 0.2s ease;
+}
+
+.kc-discover-search button:hover {
+    background: var(--discover-green-dark);
+}
+
+
+/* =========================================================
+   SERVICE LOCATION
+   ========================================================= */
+
+.kc-discover-location {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    max-width: 520px;
+    margin-top: 19px;
+}
+
+.kc-discover-location > i {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    color: var(--discover-green);
+    background: #fff;
+    border: 1px solid #e7ebe4;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+.kc-discover-location > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.kc-discover-location > div span {
+    color: #89938c;
+    font-size: 8px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.kc-discover-location > div strong {
+    color: var(--discover-ink);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.kc-discover-location a {
+    color: var(--discover-green);
+    font-size: 10px;
+    font-weight: 850;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+
+/* =========================================================
+   HERO IMAGE
+   ========================================================= */
+
+.kc-discover-hero-visual {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+    min-height: 280px;
+}
+
+.kc-discover-hero-image {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 410px;
+    min-height: 285px;
+    padding: 25px;
+    overflow: hidden;
+    background:
+        linear-gradient(
+            0deg,
+            rgba(18, 38, 27, 0.77),
+            rgba(18, 38, 27, 0.04) 75%
+        ),
+        linear-gradient(135deg, #a5b8a6, #718d78 55%, #d1b49a);
+    background-size: cover;
+    background-position: center;
+    border-radius: 23px;
+    box-shadow: 0 18px 35px rgba(30, 55, 43, 0.13);
+}
+
+.kc-discover-hero-image-content {
+    position: relative;
+    z-index: 1;
+    max-width: 300px;
+}
+
+.kc-discover-hero-image-content span {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 2px;
+}
+
+.kc-discover-hero-image-content h2 {
+    margin: 9px 0 0;
+    color: #fff;
+    font-size: 27px;
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+}
+
+.kc-discover-floating-note {
+    position: absolute;
+    right: -3px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 16px;
+    background: #fff;
+    border: 1px solid rgba(232, 233, 226, 0.9);
+    border-radius: 13px;
+    box-shadow: 0 12px 28px rgba(30, 55, 43, 0.12);
+}
+
+.kc-discover-floating-note > i {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border-radius: 10px;
+    font-size: 19px;
+}
+
+.kc-discover-floating-note strong,
+.kc-discover-floating-note span {
+    display: block;
+}
+
+.kc-discover-floating-note strong {
+    color: var(--discover-ink);
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.kc-discover-floating-note span {
+    margin-top: 4px;
+    color: var(--discover-muted);
+    font-size: 9px;
+}
+
+
+/* =========================================================
+   COMMON SECTION HEADING
+   ========================================================= */
+
+.kc-discover-section {
+    margin-bottom: 49px;
+}
+
+.kc-discover-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 23px;
+}
+
+.kc-discover-section-heading h2 {
+    margin: 9px 0 7px;
+    color: var(--discover-ink);
+    font-size: clamp(21px, 2vw, 27px);
+    font-weight: 850;
+    letter-spacing: -0.9px;
+}
+
+.kc-discover-section-heading p {
+    margin: 0;
+    color: var(--discover-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.kc-discover-category-count {
+    flex-shrink: 0;
+    padding: 9px 13px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 850;
+}
+
+
+/* =========================================================
+   CATEGORY GRID
+   ========================================================= */
+
+.kc-discover-category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 19px;
+}
+
+.kc-discover-category-card {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    color: inherit;
+    background: #fff;
+    border: 1px solid var(--discover-border);
+    border-radius: 17px;
+    text-align: left;
+    box-shadow: 0 5px 19px rgba(30, 55, 43, 0.035);
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+    animation: kc-discover-card-enter 0.5s ease both;
+}
+
+.kc-discover-category-card:hover {
+    transform: translateY(-5px);
+    border-color: #cbd9ce;
+    box-shadow: 0 15px 30px rgba(30, 55, 43, 0.09);
+}
+
+.kc-discover-category-card:focus-visible {
+    outline: 3px solid rgba(36, 92, 70, 0.35);
+    outline-offset: 4px;
+}
+
+@keyframes kc-discover-card-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kc-discover-category-card:nth-child(2) {
+    animation-delay: 0.05s;
+}
+
+.kc-discover-category-card:nth-child(3) {
+    animation-delay: 0.1s;
+}
+
+.kc-discover-category-card:nth-child(4) {
+    animation-delay: 0.15s;
+}
+
+.kc-discover-category-card:nth-child(5) {
+    animation-delay: 0.2s;
+}
+
+.kc-discover-category-card:nth-child(6) {
+    animation-delay: 0.25s;
+}
+
+
+/* Category image */
+
+.kc-discover-category-image {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: linear-gradient(135deg, #edf2ed, #e4e9e0);
+}
+
+.kc-discover-image-placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: #7c9984;
+    font-size: 43px;
+    transition: transform 0.4s ease;
+}
+
+.kc-discover-category-card:hover .kc-discover-image-placeholder {
+    transform: scale(1.06);
+}
+
+.kc-discover-card-arrow {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 33px;
+    height: 33px;
+    color: var(--discover-green);
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 50%;
+    font-size: 13px;
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+.kc-discover-category-card:hover .kc-discover-card-arrow {
+    transform: rotate(45deg);
+    background: #fff;
+}
+
+
+/* Category text */
+
+.kc-discover-category-info {
+    padding: 17px 17px 18px;
+}
+
+.kc-discover-category-info h3 {
+    margin: 0 0 7px;
+    color: var(--discover-ink);
+    font-size: 15px;
+    font-weight: 850;
+}
+
+.kc-discover-category-info p {
+    min-height: 32px;
+    margin: 0;
+    color: var(--discover-muted);
+    font-size: 10px;
+    line-height: 1.65;
+}
+
+.kc-discover-explore-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 13px;
+    color: var(--discover-green);
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.kc-discover-explore-label i {
+    transition: transform 0.2s ease;
+}
+
+.kc-discover-category-card:hover
+.kc-discover-explore-label i {
+    transform: translateX(4px);
+}
+
+
+/* =========================================================
+   ALERT AND EMPTY STATES
+   ========================================================= */
+
+.kc-discover-alert {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 20px 0;
+    padding: 18px;
+    background: #fff5ef;
+    border: 1px solid #f0d8ca;
+    border-radius: 13px;
+}
+
+.kc-discover-alert > i {
+    color: var(--discover-orange);
+    font-size: 23px;
+}
+
+.kc-discover-alert > div {
+    flex: 1;
+}
+
+.kc-discover-alert strong {
+    color: var(--discover-ink);
+    font-size: 12px;
+}
+
+.kc-discover-alert p {
+    margin: 4px 0 0;
+    color: var(--discover-muted);
+    font-size: 10px;
+}
+
+.kc-discover-alert button {
+    padding: 9px 13px;
+    color: #fff;
+    background: var(--discover-green);
+    border: 0;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.kc-discover-empty {
+    padding: 55px 20px;
+    background: #fff;
+    border: 1px dashed #dce3dc;
+    border-radius: 16px;
+    text-align: center;
+}
+
+.kc-discover-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 17px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border-radius: 18px;
+    font-size: 25px;
+}
+
+.kc-discover-empty h3 {
+    margin: 0 0 9px;
+    color: var(--discover-ink);
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.kc-discover-empty p {
+    max-width: 420px;
+    margin: auto;
+    color: var(--discover-muted);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+
+/* =========================================================
+   SPECIALISATIONS
+   ========================================================= */
+
+.kc-specialisation-section {
+    padding: 26px;
+    background: #fff;
+    border: 1px solid var(--discover-border);
+    border-radius: 19px;
+}
+
+.kc-discover-back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border: 0;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 850;
+    transition: background 0.2s ease;
+}
+
+.kc-discover-back-button:hover {
+    background: #dceae0;
+}
+
+.kc-discover-specialisation-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+}
+
+
+/* =========================================================
+   POPULAR SERVICES BANNER
+   ========================================================= */
+
+.kc-discover-popular-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 230px;
+    padding: 35px 42px;
+    overflow: hidden;
+    background: linear-gradient(115deg, #1d4e3b, #326c50);
+    border-radius: 20px;
+}
+
+.kc-discover-popular-content {
+    position: relative;
+    z-index: 2;
+    max-width: 530px;
+}
+
+.kc-discover-popular-content > span {
+    color: #c7e2ce;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1.7px;
+}
+
+.kc-discover-popular-content h2 {
+    margin: 12px 0;
+    color: #fff;
+    font-size: clamp(23px, 2.5vw, 31px);
+    font-weight: 850;
+    line-height: 1.25;
+    letter-spacing: -0.9px;
+}
+
+.kc-discover-popular-content p {
+    max-width: 470px;
+    margin: 0 0 19px;
+    color: rgba(255, 255, 255, 0.77);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.kc-discover-banner-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 15px;
+    color: var(--discover-green-dark);
+    background: #fff;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 850;
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+.kc-discover-banner-link:hover {
+    transform: translateY(-2px);
+    color: var(--discover-green-dark);
+    background: #edf4ee;
+}
+
+.kc-discover-popular-decoration {
+    position: absolute;
+    right: 65px;
+    bottom: -75px;
+    display: grid;
+    place-items: center;
+    width: 280px;
+    height: 280px;
+    color: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    font-size: 155px;
+}
+
+
+/* =========================================================
+   TRUST SECTION
+   ========================================================= */
+
+.kc-discover-trust {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 23px;
+    background: #fff;
+    border: 1px solid var(--discover-border);
+    border-radius: 17px;
+}
+
+.kc-discover-trust-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.kc-discover-trust-item > i {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border-radius: 12px;
+    font-size: 19px;
+}
+
+.kc-discover-trust-item strong,
+.kc-discover-trust-item span {
+    display: block;
+}
+
+.kc-discover-trust-item strong {
+    color: var(--discover-ink);
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.kc-discover-trust-item span {
+    margin-top: 5px;
+    color: var(--discover-muted);
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .kc-discover-hero {
+        grid-template-columns: 1fr 0.8fr;
+        gap: 20px;
+        padding: 32px;
+    }
+
+    .kc-discover-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kc-discover-hero-image {
+        min-height: 255px;
+    }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 700px) {
+
+    .kc-discover-page {
+        padding-bottom: 25px;
+    }
+
+    .kc-discover-hero {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        min-height: auto;
+        margin-bottom: 36px;
+        padding: 25px 20px;
+        border-radius: 17px;
+    }
+
+    .kc-discover-hero-content h1 {
+        font-size: 34px;
+        letter-spacing: -1.4px;
+    }
+
+    .kc-discover-hero-content > p {
+        font-size: 11px;
+    }
+
+    .kc-discover-hero-visual {
+        min-height: 235px;
+    }
+
+    .kc-discover-hero-image {
+        max-width: none;
+        min-height: 235px;
+    }
+
+    .kc-discover-floating-note {
+        right: 0;
+        bottom: 9px;
+    }
+
+    .kc-discover-search {
+        gap: 8px;
+        padding-left: 12px;
+    }
+
+    .kc-discover-search input {
+        font-size: 10px;
+    }
+
+    .kc-discover-search button {
+        padding: 0 13px;
+        font-size: 10px;
+    }
+
+    .kc-discover-section {
+        margin-bottom: 35px;
+    }
+
+    .kc-discover-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .kc-discover-section-heading h2 {
+        font-size: 22px;
+    }
+
+    .kc-discover-category-count {
+        font-size: 9px;
+    }
+
+    .kc-discover-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .kc-discover-category-info {
+        padding: 12px;
+    }
+
+    .kc-discover-category-info h3 {
+        font-size: 12px;
+    }
+
+    .kc-discover-category-info p {
+        min-height: 34px;
+        font-size: 9px;
+    }
+
+    .kc-discover-explore-label {
+        font-size: 9px;
+    }
+
+    .kc-discover-card-arrow {
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .kc-specialisation-section {
+        padding: 17px;
+    }
+
+    .kc-discover-specialisation-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kc-discover-popular-banner {
+        min-height: 250px;
+        padding: 25px 21px;
+    }
+
+    .kc-discover-popular-content h2 {
+        font-size: 24px;
+    }
+
+    .kc-discover-popular-decoration {
+        right: -90px;
+        font-size: 115px;
+    }
+
+    .kc-discover-trust {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 19px;
+    }
+
+    .kc-discover-alert {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+}
+
+
+@media (max-width: 380px) {
+
+    .kc-discover-category-grid {
+        gap: 9px;
+    }
+
+    .kc-discover-category-info {
+        padding: 10px;
+    }
+
+    .kc-discover-category-info h3 {
+        font-size: 11px;
+    }
+
+    .kc-discover-hero-content h1 {
+        font-size: 29px;
+    }
+
+}
+
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .kc-discover-page *,
+    .kc-discover-page *::before,
+    .kc-discover-page *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
+
+
+/* =========================================================
+   DYNAMIC CATEGORY PHOTOGRAPHS
+   ========================================================= */
+
+.kc-discover-category-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 0.45s ease;
+}
+
+.kc-discover-category-card:hover
+.kc-discover-category-photo {
+    transform: scale(1.055);
+}
+
+/* =========================================================
+   SPECIALISATION CARDS
+   ========================================================= */
+
+.kc-discover-specialisation-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 95px;
+    padding: 17px;
+    color: var(--discover-ink);
+    background: #fff;
+    border: 1px solid var(--discover-border);
+    border-radius: 13px;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+
+.kc-discover-specialisation-card:hover {
+    border-color: var(--discover-green);
+    background: #f8fbf8;
+    transform: translateY(-2px);
+}
+
+.kc-discover-specialisation-card.is-selected {
+    border-color: var(--discover-green);
+    background: var(--discover-green-light);
+}
+
+.kc-discover-specialisation-card h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.kc-discover-specialisation-card p {
+    margin: 0;
+    color: var(--discover-muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.kc-discover-specialisation-card > i {
+    flex-shrink: 0;
+    color: var(--discover-green);
+    font-size: 17px;
+}
+
+.kc-discover-specialisation-message {
+    margin-top: 15px;
+    padding: 14px 17px;
+    color: var(--discover-green);
+    background: var(--discover-green-light);
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.kc-discover-search-empty {
+    grid-column: 1 / -1;
+    padding: 35px 15px;
+    color: var(--discover-muted);
+    background: #fff;
+    border: 1px dashed var(--discover-border);
+    border-radius: 13px;
+    text-align: center;
+    font-size: 12px;
+}
+
+.kc-discover-loading {
+    grid-column: 1 / -1;
+    padding: 30px;
+    color: var(--discover-muted);
+    text-align: center;
+    font-size: 12px;
+}
+
+.kc-discover-loading i {
+    margin-right: 8px;
+    color: var(--discover-green);
+}
+
+
+
+/* =========================================================
+   HERO V2 - PHOTOGRAPHY LED MARKETPLACE
+========================================================= */
+
+.kc-discover-hero-v2 {
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: 28px;
+    min-height: 385px;
+    padding: 35px 40px;
+}
+
+.kc-discover-hero-v2 .kc-discover-hero-content h1 {
+    font-size: clamp(34px, 3.4vw, 46px);
+}
+
+.kc-discover-hero-photo {
+    position: relative;
+    min-width: 0;
+    height: 315px;
+    overflow: hidden;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(30,55,43,.13);
+}
+
+.kc-discover-hero-photo > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.kc-discover-photo-label {
+    position: absolute;
+    right: 15px;
+    bottom: 15px;
+    left: 15px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: rgba(255,255,255,.95);
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.1);
+}
+
+.kc-discover-photo-label > i {
+    color: var(--discover-green);
+    font-size: 24px;
+}
+
+.kc-discover-photo-label strong,
+.kc-discover-photo-label span {
+    display: block;
+}
+
+.kc-discover-photo-label strong {
+    font-size: 11px;
+    color: var(--discover-ink);
+}
+
+.kc-discover-photo-label span {
+    margin-top: 4px;
+    font-size: 9px;
+    color: var(--discover-muted);
+}
+
+.kc-discover-hero-benefits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-top: 19px;
+}
+
+.kc-discover-hero-benefits > div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--discover-green);
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.kc-discover-hero-benefits i {
+    font-size: 15px;
+}
+
+
+/* =========================================================
+   COMPACT CATEGORY CAROUSEL
+========================================================= */
+
+.kc-category-heading {
+    align-items: center;
+}
+
+.kc-carousel-controls {
+    display: flex;
+    gap: 9px;
+}
+
+.kc-carousel-controls button {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    color: var(--discover-green);
+    background: #fff;
+    border: 1px solid var(--discover-border);
+    border-radius: 50%;
+    transition: all .2s ease;
+}
+
+.kc-carousel-controls button:hover:not(:disabled) {
+    color: #fff;
+    background: var(--discover-green);
+    border-color: var(--discover-green);
+}
+
+.kc-carousel-controls button:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+.kc-discover-carousel {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.kc-discover-category-track {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    padding: 3px 2px 15px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.kc-discover-category-track::-webkit-scrollbar {
+    display: none;
+}
+
+.kc-discover-category-track .kc-discover-category-card {
+    flex: 0 0 245px;
+    width: 245px;
+    scroll-snap-align: start;
+}
+
+.kc-discover-category-track .kc-discover-category-image {
+    aspect-ratio: 5 / 3;
+}
+
+.kc-discover-category-track .kc-discover-category-info {
+    padding: 13px 15px 15px;
+}
+
+.kc-discover-category-track .kc-discover-category-info h3 {
+    font-size: 13px;
+}
+
+.kc-discover-category-track .kc-discover-category-info p {
+    min-height: 30px;
+}
+
+.kc-discover-category-track .kc-discover-explore-label {
+    margin-top: 9px;
+}
+
+
+/* Search empty state should span the track */
+
+.kc-discover-category-track .kc-discover-search-empty {
+    flex: 0 0 100%;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 900px) {
+
+    .kc-discover-hero-v2 {
+        grid-template-columns: 1fr;
+    }
+
+    .kc-discover-hero-photo {
+        height: 270px;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .kc-discover-hero-v2 {
+        padding: 23px 18px;
+    }
+
+    .kc-discover-hero-v2 .kc-discover-hero-content h1 {
+        font-size: 32px;
+    }
+
+    .kc-discover-hero-photo {
+        height: 230px;
+    }
+
+    .kc-discover-hero-benefits {
+        gap: 10px;
+    }
+
+    .kc-discover-hero-benefits > div {
+        font-size: 8px;
+    }
+
+    .kc-discover-category-track .kc-discover-category-card {
+        flex-basis: 220px;
+        width: 220px;
+    }
+
+    .kc-category-heading {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .kc-carousel-controls button {
+        width: 34px;
+        height: 34px;
+    }
+
+}

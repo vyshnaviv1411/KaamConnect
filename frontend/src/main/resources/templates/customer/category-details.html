@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Service Category')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/category-details.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+    <div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+    <div class="kc-dashboard-layout">
+
+        <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}">
+        </aside>
+
+        <main class="kc-dashboard-main">
+
+            <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}">
+            </div>
+
+            <div class="kc-dashboard-content kc-category-page">
+
+                <!-- BACK NAVIGATION -->
+                <a th:href="@{/customer/dashboard(tab='discover')}"
+                   class="kc-category-back">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back to Discover Services</span>
+                </a>
+
+                <!-- ERROR STATE -->
+                <section class="kc-category-error"
+                         th:if="${categoryLoadError != null}">
+
+                    <div class="kc-category-error-icon">
+                        <i class="bi bi-exclamation-circle"></i>
+                    </div>
+
+                    <h2>We couldn't load this category</h2>
+
+                    <p th:text="${categoryLoadError}">
+                        Please try again.
+                    </p>
+
+                    <a th:href="@{/customer/dashboard(tab='discover')}"
+                       class="kc-category-primary-btn">
+                        Explore other categories
+                    </a>
+
+                </section>
+
+                <!-- CATEGORY CONTENT -->
+                <div th:if="${category != null}">
+
+                    <!-- CATEGORY HERO -->
+                    <section class="kc-category-hero">
+
+                        <div class="kc-category-hero-content">
+
+                            <span class="kc-category-eyebrow">
+                                <i class="bi bi-grid"></i>
+                                EXPLORE SERVICES
+                            </span>
+
+                            <h1 th:text="${category.categoryName}">
+                                Service Category
+                            </h1>
+
+                            <p th:text="${category.description != null
+                                         and !#strings.isEmpty(category.description)
+                                         ? category.description
+                                         : 'Explore the services available in this category and find the right help for your needs.'}">
+                                Explore services in this category.
+                            </p>
+
+                            <div class="kc-category-hero-meta">
+
+                                <span>
+                                    <i class="bi bi-patch-check"></i>
+                                    Verified professional discovery
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-geo-alt"></i>
+                                    Based on your service location
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="kc-category-hero-image">
+
+                            <img id="categoryHeroImage"
+                                 th:data-category="${category.categoryName}"
+                                 th:src="@{/images/services/handyman.webp}"
+                                 alt="Home service category">
+
+                            <div class="kc-category-image-caption">
+                                <i class="bi bi-house-heart-fill"></i>
+                                <span>Local skills. Real connections.</span>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- SERVICE LOCATION -->
+                    <section class="kc-category-location">
+
+                        <div class="kc-category-location-icon">
+                            <i class="bi bi-geo-alt-fill"></i>
+                        </div>
+
+                        <div class="kc-category-location-info">
+
+                            <span>YOUR SERVICE LOCATION</span>
+
+                            <strong th:if="${serviceLocation != null}">
+                                Your selected service address will be used for discovery
+                            </strong>
+
+                            <strong th:unless="${serviceLocation != null}">
+                                No service location information available
+                            </strong>
+
+                        </div>
+
+                        <a th:href="@{/customer/dashboard(tab='account')}">
+                            Manage location
+                            <i class="bi bi-arrow-up-right"></i>
+                        </a>
+
+                    </section>
+
+                    <!-- SPECIALISATIONS -->
+                    <section class="kc-category-services-section">
+
+                        <div class="kc-category-section-heading">
+
+                            <div>
+
+                                <span class="kc-category-section-eyebrow">
+                                    FIND THE RIGHT SERVICE
+                                </span>
+
+                                <h2>What do you need help with?</h2>
+
+                                <p>
+                                    Choose a specific service to continue
+                                    discovering suitable professionals.
+                                </p>
+
+                            </div>
+
+                            <div class="kc-category-count"
+                                 th:text="${specialisations.size()} + ' services'">
+                                0 services
+                            </div>
+
+                        </div>
+
+                        <!-- SPECIALISATION CARDS -->
+                        <div class="kc-specialisation-grid"
+                             th:if="${!#lists.isEmpty(specialisations)}">
+
+                            <article class="kc-specialisation-card"
+                                     th:each="specialisation : ${specialisations}">
+
+                                <a class="kc-specialisation-card-link"
+                                   th:href="@{/customer/service/{specialisationId}(
+                                       specialisationId=${specialisation.specialisationId})}">
+
+                                    <div class="kc-specialisation-image">
+
+                                        <img class="kc-specialisation-photo"
+                                             th:data-service="${specialisation.specialisationName}"
+                                             th:src="@{/images/services/handyman.webp}"
+                                             th:alt="${specialisation.specialisationName}"
+                                             loading="lazy">
+
+                                    </div>
+
+                                    <div class="kc-specialisation-card-body">
+
+                                        <div class="kc-specialisation-content">
+
+                                            <h3 th:text="${specialisation.specialisationName}">
+                                                Service name
+                                            </h3>
+
+                                            <p th:text="${specialisation.description != null
+                                                         and !#strings.isEmpty(specialisation.description)
+                                                         ? specialisation.description
+                                                         : 'Explore this service and its available professionals.'}">
+                                                Service description
+                                            </p>
+
+                                        </div>
+
+                                        <div class="kc-specialisation-explore">
+
+                                            <span>View service details</span>
+
+                                            <i class="bi bi-arrow-up-right"></i>
+
+                                        </div>
+
+                                    </div>
+
+                                </a>
+
+                            </article>
+
+                        </div>
+
+                        <!-- EMPTY STATE -->
+                        <div class="kc-specialisation-empty"
+                             th:if="${#lists.isEmpty(specialisations)}">
+
+                            <div class="kc-specialisation-empty-icon">
+                                <i class="bi bi-inbox"></i>
+                            </div>
+
+                            <h3>No services available yet</h3>
+
+                            <p>
+                                There are currently no active specialisations
+                                listed under this category.
+                            </p>
+
+                            <a th:href="@{/customer/dashboard(tab='discover')}"
+                               class="kc-category-primary-btn">
+                                Browse other categories
+                            </a>
+
+                        </div>
+
+                    </section>
+
+                    <!-- CUSTOM SERVICE REQUEST -->
+                    <section class="kc-category-custom-job">
+
+                        <div class="kc-category-custom-job-icon">
+                            <i class="bi bi-camera"></i>
+                        </div>
+
+                        <div class="kc-category-custom-job-content">
+
+                            <span>NEED SOMETHING DIFFERENT?</span>
+
+                            <h2>Can't find the exact service you need?</h2>
+
+                            <p>
+                                Explain your problem in your own words and upload
+                                photographs. Suitable professionals can review
+                                your request and respond.
+                            </p>
+
+                        </div>
+
+                        <a th:href="@{/customer/dashboard(tab='post-job')}"
+                           class="kc-category-custom-job-button">
+
+                            Post a job
+                            <i class="bi bi-arrow-right"></i>
+
+                        </a>
+
+                    </section>
+
+                    <!-- BOTTOM INFORMATION -->
+                    <section class="kc-category-note">
+
+                        <div class="kc-category-note-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+
+                        <div>
+
+                            <h3>A clearer way to find home services</h3>
+
+                            <p>
+                                Explore the services available in this category.
+                                Professional discovery will use your selected
+                                service location and the availability information
+                                supported by KaamConnect.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- EXISTING SHARED SCRIPTS -->
+    <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+    <script th:src="@{/js/dashboard.js}"></script>
+
+    <script th:src="@{/js/category-details.js}"></script>
+
+</body>
+</html>

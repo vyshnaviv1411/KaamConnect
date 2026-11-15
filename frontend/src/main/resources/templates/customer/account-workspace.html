@@ -1,0 +1,652 @@
+
+<section class="kc-account-page"
+         th:fragment="accountWorkspace">
+
+    <!-- PAGE INTRO -->
+    <div class="kc-account-heading">
+        <div>
+            <span class="kc-account-eyebrow">YOUR PERSONAL SPACE</span>
+            <h1>Account settings</h1>
+            <p>Manage your profile, addresses and preferences in one place.</p>
+        </div>
+        <div class="kc-account-heading-icon">
+            <i class="bi bi-person-gear"></i>
+        </div>
+    </div>
+
+    <!-- FLASH MESSAGES -->
+    <div class="kc-account-alert kc-account-alert-success"
+         th:if="${accountSuccess}"
+         th:text="${accountSuccess}">
+    </div>
+
+    <div class="kc-account-alert kc-account-alert-error"
+         th:if="${accountError}"
+         th:text="${accountError}">
+    </div>
+
+    <div class="kc-account-alert kc-account-alert-error"
+         th:if="${accountLoadError}"
+         th:text="${accountLoadError}">
+    </div>
+
+    <!-- PROFILE SUMMARY -->
+    <section class="kc-account-profile-banner">
+        <div class="kc-account-avatar">
+            <img th:if="${customerProfile != null and customerProfile.profilePhoto != null}"
+                 th:src="@{/customer/account/photo}"
+                 alt="Profile photo">
+
+            <span th:unless="${customerProfile != null and customerProfile.profilePhoto != null}"
+                  th:text="${accountUser != null and accountUser.fullName != null
+                            ? #strings.substring(accountUser.fullName, 0, 1).toUpperCase()
+                            : 'K'}">
+                K
+            </span>
+        </div>
+
+        <div class="kc-account-profile-info">
+            <span class="kc-account-eyebrow">CUSTOMER ACCOUNT</span>
+            <h2 th:text="${accountUser != null ? accountUser.fullName : userName}">
+                Customer Name
+            </h2>
+            <p th:text="${accountUser != null ? accountUser.email : userEmail}">
+                customer@example.com
+            </p>
+        </div>
+
+        <div class="kc-account-status">
+            <span class="kc-status-dot"></span>
+            <span th:text="${customerAccount != null
+                            ? customerAccount.accountStatus
+                            : 'Account'}">
+                ACTIVE
+            </span>
+        </div>
+    </section>
+
+    <div class="kc-account-layout">
+
+        <!-- LEFT NAVIGATION -->
+        <aside class="kc-account-nav">
+            <a href="#kc-personal-section" class="kc-account-nav-link active">
+                <i class="bi bi-person"></i>
+                <span>Personal information</span>
+            </a>
+
+            <a href="#kc-photo-section" class="kc-account-nav-link">
+                <i class="bi bi-camera"></i>
+                <span>Profile photo</span>
+            </a>
+
+            <a href="#kc-address-section" class="kc-account-nav-link">
+                <i class="bi bi-geo-alt"></i>
+                <span>Saved addresses</span>
+            </a>
+
+            <a href="#kc-language-section" class="kc-account-nav-link">
+                <i class="bi bi-translate"></i>
+                <span>Language</span>
+            </a>
+
+            <a href="#kc-notification-section" class="kc-account-nav-link">
+                <i class="bi bi-bell"></i>
+                <span>Notifications</span>
+            </a>
+
+            <a href="#kc-security-section" class="kc-account-nav-link">
+                <i class="bi bi-shield-lock"></i>
+                <span>Account security</span>
+            </a>
+        </aside>
+
+        <!-- RIGHT CONTENT -->
+        <div class="kc-account-content">
+
+            <!-- PERSONAL INFORMATION -->
+            <section class="kc-account-card"
+                     id="kc-personal-section">
+
+                <div class="kc-account-card-heading">
+                    <div class="kc-account-card-icon">
+                        <i class="bi bi-person-vcard"></i>
+                    </div>
+
+                    <div>
+                        <h3>Personal information</h3>
+                        <p>Keep your contact details up to date.</p>
+                    </div>
+                </div>
+
+                <form th:action="@{/customer/account/profile}"
+                      method="post"
+                      class="kc-account-form">
+
+                    <div class="kc-account-field-grid">
+
+                        <div class="kc-account-field">
+                            <label for="kcFullName">Full name</label>
+                            <input id="kcFullName"
+                                   type="text"
+                                   name="fullName"
+                                   minlength="3"
+                                   maxlength="100"
+                                   required
+                                   th:value="${accountUser != null
+                                              ? accountUser.fullName : userName}"
+                                   placeholder="Enter your full name">
+                        </div>
+
+                        <div class="kc-account-field">
+                            <label for="kcEmail">Email address</label>
+                            <input id="kcEmail"
+                                   type="email"
+                                   readonly
+                                   th:value="${accountUser != null
+                                              ? accountUser.email : userEmail}">
+                            <small>Email address cannot be changed here.</small>
+                        </div>
+
+                        <div class="kc-account-field">
+                            <label for="kcPhone">Phone number</label>
+                            <input id="kcPhone"
+                                   type="tel"
+                                   name="phone"
+                                   pattern="[0-9]{10,15}"
+                                   minlength="10"
+                                   maxlength="15"
+                                   required
+                                   th:value="${accountUser != null
+                                              ? accountUser.phone : ''}"
+                                   placeholder="Enter phone number">
+                        </div>
+
+                        <div class="kc-account-field">
+                            <label>Account role</label>
+                            <input type="text"
+                                   value="CUSTOMER"
+                                   readonly>
+                        </div>
+
+                    </div>
+
+                    <div class="kc-account-form-footer">
+                        <span>Changes are saved to your KaamConnect account.</span>
+                        <button type="submit" class="kc-account-btn-primary">
+                            <i class="bi bi-check2-circle"></i>
+                            Save changes
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- PROFILE PHOTO -->
+            <section class="kc-account-card"
+                     id="kc-photo-section">
+
+                <div class="kc-account-card-heading">
+                    <div class="kc-account-card-icon">
+                        <i class="bi bi-image"></i>
+                    </div>
+
+                    <div>
+                        <h3>Profile photo</h3>
+                        <p>Choose a photo that helps professionals recognize you.</p>
+                    </div>
+                </div>
+
+                <div class="kc-photo-manager">
+
+                    <div class="kc-photo-preview">
+                        <img id="kcPhotoPreview"
+                             th:if="${customerProfile != null and customerProfile.profilePhoto != null}"
+                             th:src="@{/customer/account/photo}"
+                             alt="Profile photo preview">
+
+                        <span id="kcPhotoInitial"
+                              th:unless="${customerProfile != null and customerProfile.profilePhoto != null}"
+                              th:text="${accountUser != null and accountUser.fullName != null
+                                        ? #strings.substring(accountUser.fullName, 0, 1).toUpperCase()
+                                        : 'K'}">
+                            K
+                        </span>
+                    </div>
+
+                    <div class="kc-photo-actions">
+                        <form th:action="@{/customer/account/photo}"
+                              method="post"
+                              enctype="multipart/form-data">
+
+                            <label for="kcPhotoFile" class="kc-account-btn-secondary">
+                                <i class="bi bi-upload"></i>
+                                Choose photo
+                            </label>
+
+                            <input type="file"
+                                   id="kcPhotoFile"
+                                   name="file"
+                                   accept="image/png,image/jpeg,image/webp"
+                                   hidden
+                                   required>
+
+                            <button type="submit" class="kc-account-btn-primary">
+                                Upload photo
+                            </button>
+                        </form>
+
+                        <form th:action="@{/customer/account/photo/delete}"
+                              method="post"
+                              th:if="${customerProfile != null and customerProfile.profilePhoto != null}"
+                              onsubmit="return confirm('Remove your profile photo?')">
+
+                            <button type="submit" class="kc-account-btn-danger-outline">
+                                Remove photo
+                            </button>
+                        </form>
+
+                        <small>JPG, PNG or WEBP. Maximum file size: 5 MB.</small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SAVED ADDRESSES -->
+            <section class="kc-account-card"
+                     id="kc-address-section">
+
+                <div class="kc-account-card-heading kc-account-heading-between">
+                    <div class="kc-account-card-heading">
+                        <div class="kc-account-card-icon">
+                            <i class="bi bi-geo-alt"></i>
+                        </div>
+
+                        <div>
+                            <h3>Saved addresses</h3>
+                            <p>Manage the places where you need services.</p>
+                        </div>
+                    </div>
+
+                    <span class="kc-account-count"
+                          th:text="${customerAddresses != null
+                                    ? customerAddresses.size() + ' saved'
+                                    : '0 saved'}">
+                        0 saved
+                    </span>
+                </div>
+
+                <div class="kc-address-list"
+                     th:if="${customerAddresses != null and !customerAddresses.isEmpty()}">
+
+                    <article class="kc-address-card"
+                             th:each="address : ${customerAddresses}">
+
+                        <div class="kc-address-card-top">
+                            <div class="kc-address-label">
+                                <span class="kc-address-icon">
+                                    <i class="bi"
+                                       th:classappend="${address.addressLabel == 'Home'
+                                                        ? ' bi-house'
+                                                        : (address.addressLabel == 'Work'
+                                                           ? ' bi-building'
+                                                           : ' bi-geo-alt')}">
+                                    </i>
+                                </span>
+
+                                <div>
+                                    <h4 th:text="${address.addressLabel}">Home</h4>
+                                    <span th:if="${address.defaultAddress}"
+                                          class="kc-address-badge">
+                                        DEFAULT
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="kc-address-text">
+                            <span th:text="${address.addressLine}"></span>,
+                            <span th:text="${address.locality}"></span>,
+                            <span th:text="${address.city}"></span>,
+                            <span th:text="${address.state}"></span>
+                            - <span th:text="${address.pincode}"></span>
+                        </p>
+
+                        <p class="kc-address-landmark"
+                           th:if="${address.landmark != null and !#strings.isEmpty(address.landmark)}">
+                            Near <span th:text="${address.landmark}"></span>
+                        </p>
+
+                        <div class="kc-address-actions">
+
+                            <form th:action="@{/customer/account/addresses/{id}/service-location(id=${address.addressId})}"
+                                  method="post">
+
+                                <button type="submit"
+                                        class="kc-address-action"
+                                        th:classappend="${serviceLocation != null
+                                                         and serviceLocation.addressId == address.addressId
+                                                         ? ' selected' : ''}">
+                                    <i class="bi bi-crosshair"></i>
+                                    <span th:text="${serviceLocation != null
+                                                    and serviceLocation.addressId == address.addressId
+                                                    ? 'Selected location' : 'Use for services'}">
+                                        Use for services
+                                    </span>
+                                </button>
+                            </form>
+
+                            <button type="button"
+                                    class="kc-address-action"
+                                    th:attr="
+                                        data-id=${address.addressId},
+                                        data-label=${address.addressLabel},
+                                        data-line=${address.addressLine},
+                                        data-landmark=${address.landmark},
+                                        data-locality=${address.locality},
+                                        data-city=${address.city},
+                                        data-state=${address.state},
+                                        data-pincode=${address.pincode}"
+                                    onclick="kcEditAddress(this)">
+                                <i class="bi bi-pencil"></i>
+                                Edit
+                            </button>
+
+                            <form th:action="@{/customer/account/addresses/{id}/default(id=${address.addressId})}"
+                                  method="post"
+                                  th:unless="${address.defaultAddress}">
+
+                                <button type="submit" class="kc-address-action">
+                                    <i class="bi bi-star"></i>
+                                    Make default
+                                </button>
+                            </form>
+
+                            <form th:action="@{/customer/account/addresses/{id}/delete(id=${address.addressId})}"
+                                  method="post"
+                                  onsubmit="return confirm('Are you sure you want to delete this address?')">
+
+                                <button type="submit" class="kc-address-action kc-address-delete">
+                                    <i class="bi bi-trash3"></i>
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+                    </article>
+                </div>
+
+                <div class="kc-address-empty"
+                     th:if="${customerAddresses == null or customerAddresses.isEmpty()}">
+
+                    <i class="bi bi-map"></i>
+                    <h4>No saved addresses yet</h4>
+                    <p>Add your home or work address to make booking services easier.</p>
+                </div>
+
+                <!-- ADD / EDIT ADDRESS FORM -->
+                <div class="kc-address-form-wrap">
+
+                    <div class="kc-address-form-heading">
+                        <h4 id="kcAddressFormTitle">Add a new address</h4>
+                        <button type="button"
+                                id="kcAddressReset"
+                                class="kc-address-reset"
+                                onclick="kcResetAddressForm()">
+                            Clear form
+                        </button>
+                    </div>
+
+                    <form th:action="@{/customer/account/addresses}"
+                          method="post"
+                          id="kcAddressForm"
+                          class="kc-account-form">
+
+                        <input type="hidden"
+                               name="addressId"
+                               id="kcAddressId">
+
+                        <div class="kc-account-field-grid">
+
+                            <div class="kc-account-field">
+                                <label for="kcAddressLabel">Address label</label>
+                                <select name="addressLabel"
+                                        id="kcAddressLabel"
+                                        required>
+                                    <option value="">Choose label</option>
+                                    <option value="Home">Home</option>
+                                    <option value="Work">Work</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcAddressLine">House / building / street</label>
+                                <input type="text"
+                                       name="addressLine"
+                                       id="kcAddressLine"
+                                       maxlength="255"
+                                       required
+                                       placeholder="Flat, building, street">
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcLandmark">Landmark</label>
+                                <input type="text"
+                                       name="landmark"
+                                       id="kcLandmark"
+                                       maxlength="150"
+                                       placeholder="Nearby landmark (optional)">
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcLocality">Locality</label>
+                                <input type="text"
+                                       name="locality"
+                                       id="kcLocality"
+                                       maxlength="100"
+                                       required
+                                       placeholder="Locality">
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcCity">City</label>
+                                <input type="text"
+                                       name="city"
+                                       id="kcCity"
+                                       maxlength="100"
+                                       required
+                                       placeholder="City">
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcState">State</label>
+                                <input type="text"
+                                       name="state"
+                                       id="kcState"
+                                       maxlength="100"
+                                       required
+                                       placeholder="State">
+                            </div>
+
+                            <div class="kc-account-field">
+                                <label for="kcPincode">PIN code</label>
+                                <input type="text"
+                                       name="pincode"
+                                       id="kcPincode"
+                                       pattern="[0-9]{6}"
+                                       maxlength="6"
+                                       minlength="6"
+                                       required
+                                       placeholder="6-digit PIN code">
+                            </div>
+
+                            <input type="hidden" name="latitude" id="kcLatitude">
+                            <input type="hidden" name="longitude" id="kcLongitude">
+
+                        </div>
+
+                        <div class="kc-account-form-footer">
+                            <span>All fields except landmark are required.</span>
+                            <button type="submit"
+                                    class="kc-account-btn-primary"
+                                    id="kcAddressSubmit">
+                                <i class="bi bi-plus-circle"></i>
+                                Save address
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+           
+            <!-- NOTIFICATIONS -->
+            <section class="kc-account-card"
+                     id="kc-notification-section">
+
+                <div class="kc-account-card-heading">
+                    <div class="kc-account-card-icon">
+                        <i class="bi bi-bell"></i>
+                    </div>
+
+                    <div>
+                        <h3>Notification preferences</h3>
+                        <p>Choose which updates you want to receive.</p>
+                    </div>
+                </div>
+
+                <form th:action="@{/customer/account/notifications}"
+                      method="post">
+
+                    <div class="kc-notification-list">
+
+                        <label class="kc-notification-item">
+                            <span class="kc-notification-icon">
+                                <i class="bi bi-calendar-check"></i>
+                            </span>
+
+                            <span class="kc-notification-copy">
+                                <strong>Booking updates</strong>
+                                <small>Updates about bookings and service schedules.</small>
+                            </span>
+
+                            <input type="checkbox"
+                                   name="bookingUpdates"
+                                   value="true"
+                                   th:checked="${notificationPreferences != null
+                                                and notificationPreferences.bookingUpdates}">
+                            <span class="kc-toggle"></span>
+                        </label>
+
+                        <label class="kc-notification-item">
+                            <span class="kc-notification-icon">
+                                <i class="bi bi-receipt"></i>
+                            </span>
+
+                            <span class="kc-notification-copy">
+                                <strong>Quotation updates</strong>
+                                <small>New quotations and changes to estimates.</small>
+                            </span>
+
+                            <input type="checkbox"
+                                   name="quotationUpdates"
+                                   value="true"
+                                   th:checked="${notificationPreferences != null
+                                                and notificationPreferences.quotationUpdates}">
+                            <span class="kc-toggle"></span>
+                        </label>
+
+                        <label class="kc-notification-item">
+                            <span class="kc-notification-icon">
+                                <i class="bi bi-megaphone"></i>
+                            </span>
+
+                            <span class="kc-notification-copy">
+                                <strong>Promotional updates</strong>
+                                <small>Offers, announcements and platform news.</small>
+                            </span>
+
+                            <input type="checkbox"
+                                   name="promotionalUpdates"
+                                   value="true"
+                                   th:checked="${notificationPreferences != null
+                                                and notificationPreferences.promotionalUpdates}">
+                            <span class="kc-toggle"></span>
+                        </label>
+
+                    </div>
+
+                    <div class="kc-account-form-footer">
+                        <span>You can change these preferences anytime.</span>
+                        <button type="submit" class="kc-account-btn-primary">
+                            Save preferences
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ACCOUNT SECURITY -->
+            <section class="kc-account-card"
+                     id="kc-security-section">
+
+                <div class="kc-account-card-heading">
+                    <div class="kc-account-card-icon">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+
+                    <div>
+                        <h3>Account details</h3>
+                        <p>Review your account status and information.</p>
+                    </div>
+                </div>
+
+                <div class="kc-security-details">
+                    <div>
+                        <span>Account ID</span>
+                        <strong th:text="${customerAccount != null
+                                          ? customerAccount.userId : 'Unavailable'}">
+                            —
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Account status</span>
+                        <strong th:text="${customerAccount != null
+                                          ? customerAccount.accountStatus : 'Unavailable'}">
+                            ACTIVE
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Account type</span>
+                        <strong>Customer</strong>
+                    </div>
+                </div>
+
+                <div class="kc-danger-zone">
+                    <div>
+                        <h4>Deactivate account</h4>
+                        <p>
+                            This action requests deactivation of your KaamConnect
+                            customer account. You will need your password to continue.
+                        </p>
+                    </div>
+
+                    <form th:action="@{/customer/account/deactivate}"
+                          method="post"
+                          onsubmit="return kcConfirmDeactivation()">
+
+                        <input type="password"
+                               name="password"
+                               id="kcDeactivatePassword"
+                               required
+                               autocomplete="current-password"
+                               placeholder="Confirm your password">
+
+                        <button type="submit" class="kc-account-btn-danger">
+                            Deactivate account
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</section>

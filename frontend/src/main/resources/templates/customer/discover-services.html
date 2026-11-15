@@ -1,0 +1,455 @@
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+<section th:fragment="discoverServices"
+         class="kc-discover-page">
+
+    <!-- =================================================
+         1. HERO SECTION
+    ================================================== -->
+
+    <section class="kc-discover-hero kc-discover-hero-v2">
+
+        <div class="kc-discover-hero-content">
+
+            <span class="kc-discover-eyebrow">
+                YOUR HOME. OUR TRUSTED PROFESSIONALS.
+            </span>
+
+            <h1>
+                Your home deserves
+                <span>the right care.</span>
+            </h1>
+
+            <p>
+                Plumbing, electrical, cleaning and more.
+                Find skilled professionals for your everyday needs.
+            </p>
+
+            <!-- SEARCH -->
+
+            <div class="kc-discover-search">
+
+                <i class="bi bi-search"></i>
+
+                <input type="search"
+                       id="serviceSearchInput"
+                       placeholder="Search plumbing, cleaning, repairs..."
+                       aria-label="Search services">
+
+                <button type="button"
+                        id="serviceSearchButton">
+                    Search
+                </button>
+
+            </div>
+
+            <!-- HERO BENEFITS -->
+
+            <div class="kc-discover-hero-benefits">
+
+                <div>
+                    <i class="bi bi-shield-check"></i>
+                    <span>Verified professionals</span>
+                </div>
+
+                <div>
+                    <i class="bi bi-star"></i>
+                    <span>Customer reviews</span>
+                </div>
+
+                <div>
+                    <i class="bi bi-calendar-check"></i>
+                    <span>Flexible scheduling</span>
+                </div>
+
+            </div>
+
+            <!-- SERVICE LOCATION -->
+
+            <div class="kc-discover-location">
+
+                <i class="bi bi-geo-alt-fill"></i>
+
+                <div>
+
+                    <span>FIND SERVICES AT</span>
+
+                    <strong th:if="${serviceLocation != null}">
+                        Your selected service location
+                    </strong>
+
+                    <strong th:unless="${serviceLocation != null}">
+                        Select your service location
+                    </strong>
+
+                </div>
+
+                <a th:href="@{/customer/dashboard(tab='account')}"
+                   title="Change service location">
+                    Change
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <!-- HERO PHOTOGRAPH -->
+
+        <div class="kc-discover-hero-photo">
+
+            <img th:src="@{/images/services/discover-hero.webp}"
+                 alt="KaamConnect home service professionals">
+
+            <div class="kc-discover-photo-label">
+
+                <i class="bi bi-check-circle-fill"></i>
+
+                <div>
+                    <strong>One place. Every home need.</strong>
+                    <span>Discover services with KaamConnect</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         2. SERVICE CATEGORY CAROUSEL
+    ================================================== -->
+
+    <section class="kc-discover-section">
+
+        <!-- SECTION HEADING -->
+
+        <div class="kc-discover-section-heading kc-category-heading">
+
+            <div>
+
+                <span class="kc-discover-section-eyebrow">
+                    EXPLORE HOME SERVICES
+                </span>
+
+                <h2>Choose a service category</h2>
+
+                <p>
+                    Find the right service for your home.
+                </p>
+
+            </div>
+
+
+            <!-- CAROUSEL CONTROLS -->
+
+            <div class="kc-carousel-controls">
+
+                <button type="button"
+                        id="categoryCarouselPrev"
+                        aria-label="Previous categories">
+
+                    <i class="bi bi-arrow-left"></i>
+
+                </button>
+
+                <button type="button"
+                        id="categoryCarouselNext"
+                        aria-label="Next categories">
+
+                    <i class="bi bi-arrow-right"></i>
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- CATEGORY LOADING ERROR -->
+
+        <div class="kc-discover-alert"
+             th:if="${discoveryLoadError != null}">
+
+            <i class="bi bi-exclamation-circle"></i>
+
+            <div>
+
+                <strong>Unable to load services</strong>
+
+                <p th:text="${discoveryLoadError}">
+                    Please try again.
+                </p>
+
+            </div>
+
+            <button type="button"
+                    onclick="window.location.reload()">
+                Retry
+            </button>
+
+        </div>
+
+
+        <!-- CATEGORY CAROUSEL -->
+
+        <div class="kc-discover-carousel"
+             th:if="${discoveryLoadError == null
+                     and serviceCategories != null
+                     and !serviceCategories.isEmpty()}">
+
+            <div class="kc-discover-category-grid kc-discover-category-track"
+                 id="serviceCategoryGrid">
+
+                <!-- DYNAMIC BACKEND CATEGORIES -->
+
+                <button type="button"
+                        class="kc-discover-category-card"
+                        th:each="category : ${serviceCategories}"
+                        th:attr="
+                            data-category-id=${category.categoryId},
+                            data-category-name=${category.categoryName}">
+
+                    <!-- CATEGORY IMAGE -->
+
+                    <div class="kc-discover-category-image">
+
+                        <img class="kc-discover-category-photo"
+                             th:src="@{/images/services/handyman.webp}"
+                             th:alt="${category.categoryName}"
+                             th:attr="data-category-name=${category.categoryName}"
+                             loading="lazy">
+
+                        <span class="kc-discover-card-arrow">
+
+                            <i class="bi bi-arrow-up-right"></i>
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- CATEGORY INFORMATION -->
+
+                    <div class="kc-discover-category-info">
+
+                        <h3 th:text="${category.categoryName}">
+                            Plumbing
+                        </h3>
+
+                        <p th:text="${category.description != null
+                                     ? category.description
+                                     : 'Explore available services'}">
+
+                            Explore available services
+
+                        </p>
+
+                        <span class="kc-discover-explore-label">
+
+                            Explore services
+
+                            <i class="bi bi-arrow-right"></i>
+
+                        </span>
+
+                    </div>
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- EMPTY CATEGORY STATE -->
+
+        <div class="kc-discover-empty"
+             th:if="${discoveryLoadError == null
+                     and (serviceCategories == null
+                     or serviceCategories.isEmpty())}">
+
+            <div class="kc-discover-empty-icon">
+
+                <i class="bi bi-grid"></i>
+
+            </div>
+
+            <h3>No services available yet</h3>
+
+            <p>
+                We're working on bringing more services
+                to your neighbourhood. Please check again later.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         3. SPECIALISATION SECTION
+    ================================================== -->
+
+   
+
+
+    <!-- =================================================
+         4. HOW KAAMCONNECT WORKS
+    ================================================== -->
+
+    <section class="kc-discover-section kc-how-it-works">
+
+        <div class="kc-discover-section-heading">
+
+            <div>
+
+                <span class="kc-discover-section-eyebrow">
+                    SIMPLE. CONVENIENT. RELIABLE.
+                </span>
+
+                <h2>Getting help is easier than ever.</h2>
+
+                <p>
+                    Your next home service is just a few steps away.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-how-it-works-grid">
+
+            <!-- STEP 1 -->
+
+            <div class="kc-how-card">
+
+                <div class="kc-how-icon">
+                    <i class="bi bi-search"></i>
+                </div>
+
+                <span class="kc-how-number">01</span>
+
+                <h3>Discover</h3>
+
+                <p>
+                    Explore service categories and find
+                    the right service for your needs.
+                </p>
+
+            </div>
+
+
+            <!-- STEP 2 -->
+
+            <div class="kc-how-card">
+
+                <div class="kc-how-icon">
+                    <i class="bi bi-person-check"></i>
+                </div>
+
+                <span class="kc-how-number">02</span>
+
+                <h3>Choose</h3>
+
+                <p>
+                    Discover suitable professionals
+                    and explore their experience.
+                </p>
+
+            </div>
+
+
+            <!-- STEP 3 -->
+
+            <div class="kc-how-card">
+
+                <div class="kc-how-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+
+                <span class="kc-how-number">03</span>
+
+                <h3>Schedule</h3>
+
+                <p>
+                    Explore availability and continue
+                    with a convenient appointment.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         5. CUSTOMER TRUST SECTION
+    ================================================== -->
+
+    <section class="kc-discover-trust">
+
+        <div class="kc-discover-trust-item">
+
+            <i class="bi bi-shield-check"></i>
+
+            <div>
+
+                <strong>Verified professionals</strong>
+
+                <span>
+                    Verification-backed discovery
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-discover-trust-item">
+
+            <i class="bi bi-geo-alt"></i>
+
+            <div>
+
+                <strong>Local discovery</strong>
+
+                <span>
+                    Find professionals serving your area
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="kc-discover-trust-item">
+
+            <i class="bi bi-calendar-check"></i>
+
+            <div>
+
+                <strong>Convenient availability</strong>
+
+                <span>
+                    Explore professionals and their slots
+                </span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</section>
+
+</body>
+</html>
