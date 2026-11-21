@@ -1,5 +1,7 @@
 package com.example.demo.serviceimpl;
-
+import com.example.demo.service.WorkerTravelEligibilityService;
+import com.example.demo.service.BookingExpiryService;
+import java.math.RoundingMode;
 import com.example.demo.dto.BookingRescheduleRequest;
 import com.example.demo.dto.BookingRescheduleDecisionRequest;
 import com.example.demo.entity.RescheduleStatus;
@@ -60,7 +62,8 @@ import com.example.demo.dto.CustomerInspectionFeeQuoteRequest;
 import com.example.demo.dto.CustomerInspectionFeeQuoteResponse;
 
 import com.example.demo.dto.CustomerBookingCancellationRequest;
-
+import com.example.demo.dto.WorkerDailySlotsResponse;
+import com.example.demo.service.WorkerService;
 @Service
 @Transactional
 public class BookingServiceImpl implements BookingService {
@@ -78,7 +81,9 @@ public class BookingServiceImpl implements BookingService {
 	private final WorkerTravelOriginRepository workerTravelOriginRepository;
 	private final RoadDistanceService roadDistanceService;
 	private final InspectionFeeCalculationService inspectionFeeCalculationService;
-
+	private final WorkerTravelEligibilityService travelEligibilityService;
+	private final BookingExpiryService bookingExpiryService;
+	
 	public BookingServiceImpl(BookingRepository bookingRepository, UserRepository userRepository,
 			CustomerProfileRepository customerProfileRepository, WorkerProfileRepository workerProfileRepository,
 			ServiceSpecialisationRepository serviceSpecialisationRepository,
@@ -86,7 +91,8 @@ public class BookingServiceImpl implements BookingService {
 			WorkerServiceAreaRepository workerServiceAreaRepository,
 			WorkerAvailabilitySettingsRepository availabilitySettingsRepository,
 			WorkerTravelOriginRepository workerTravelOriginRepository, RoadDistanceService roadDistanceService,
-			InspectionFeeCalculationService inspectionFeeCalculationService) {
+			InspectionFeeCalculationService inspectionFeeCalculationService,WorkerTravelEligibilityService travelEligibilityService,
+			BookingExpiryService bookingExpiryService) {
 
 		this.bookingRepository = bookingRepository;
 		this.userRepository = userRepository;
@@ -99,6 +105,8 @@ public class BookingServiceImpl implements BookingService {
 		this.workerTravelOriginRepository = workerTravelOriginRepository;
 		this.roadDistanceService = roadDistanceService;
 		this.inspectionFeeCalculationService = inspectionFeeCalculationService;
+		this.travelEligibilityService = travelEligibilityService;
+		this.bookingExpiryService = bookingExpiryService;
 	}
 
 	@Override
@@ -168,28 +176,18 @@ public class BookingServiceImpl implements BookingService {
 		if (availabilitySettings != null && !Boolean.TRUE.equals(availabilitySettings.getAvailableForWork())) {
 			throw new BadRequestException("This worker is currently unavailable for work");
 		}
+		// 11. Calculate one-way OSRM distance and validate eligibility.
+		BigDecimal oneWayDistanceKm =
+		        travelEligibilityService.requireEligibleDistanceKm(
+		                workerProfile.getWorkerProfileId(),
+		                customerAddress);
 
-		// 11. Retrieve worker travel origin.
-		WorkerTravelOrigin travelOrigin = workerTravelOriginRepository
-				.findByWorkerProfile_WorkerProfileId(workerProfile.getWorkerProfileId())
-				.orElseThrow(() -> new BadRequestException("Worker has not configured a travel origin"));
-
-		if (travelOrigin.getLatitude() == null || travelOrigin.getLongitude() == null) {
-			throw new BadRequestException("Worker travel origin coordinates are incomplete");
-		}
-
-		System.out.println();
-		System.out.println("========== DISTANCE DEBUG ==========");
-		System.out.println("Worker Origin Latitude: " + travelOrigin.getLatitude());
-		System.out.println("Worker Origin Longitude: " + travelOrigin.getLongitude());
-		System.out.println("Customer Address Latitude: " + customerAddress.getLatitude());
-		System.out.println("Customer Address Longitude: " + customerAddress.getLongitude());
-		System.out.println("====================================");
-
-		// 12. Calculate round-trip road distance.
-		BigDecimal roundTripDistanceKm = roadDistanceService.calculateRoundTripDistanceKm(travelOrigin.getLatitude(),
-				travelOrigin.getLongitude(), customerAddress.getLatitude(), customerAddress.getLongitude());
-
+		// 12. Calculate round-trip road distance for inspection fee.
+		BigDecimal roundTripDistanceKm =
+		        oneWayDistanceKm
+		                .multiply(BigDecimal.valueOf(2))
+		                .setScale(3, RoundingMode.HALF_UP);
+		
 		// 13. Calculate category-specific inspection fee.
 		InspectionFeeCalculationResponse fee = inspectionFeeCalculationService
 				.calculateInspectionFeeBreakdown(roundTripDistanceKm, category.getCategoryId());
@@ -252,7 +250,13 @@ public class BookingServiceImpl implements BookingService {
 		// Appointment information.
 		booking.setAppointmentStartDateTime(request.getAppointmentStartDateTime());
 		booking.setAppointmentEndDateTime(request.getAppointmentEndDateTime());
-		booking.setProblemDescription(request.getProblemDescription().trim());
+		String problemDescription = request.getProblemDescription();
+
+		booking.setProblemDescription(
+		        problemDescription == null
+		                ? ""
+		                : problemDescription.trim()
+		);
 
 		// Preserve customer address details.
 		booking.setAddressLabelSnapshot(customerAddress.getAddressLabel());
@@ -362,18 +366,17 @@ public class BookingServiceImpl implements BookingService {
 			throw new BadRequestException("This worker is currently unavailable for work");
 		}
 
-		// 10. Retrieve worker travel origin.
-		WorkerTravelOrigin travelOrigin = workerTravelOriginRepository
-				.findByWorkerProfile_WorkerProfileId(workerProfile.getWorkerProfileId())
-				.orElseThrow(() -> new BadRequestException("Worker has not configured a travel origin"));
-
-		if (travelOrigin.getLatitude() == null || travelOrigin.getLongitude() == null) {
-			throw new BadRequestException("Worker travel origin coordinates are incomplete");
-		}
+		// 10. Calculate one-way OSRM distance and validate eligibility.
+		BigDecimal oneWayDistanceKm =
+		        travelEligibilityService.requireEligibleDistanceKm(
+		                workerProfile.getWorkerProfileId(),
+		                customerAddress);
 
 		// 11. Calculate round-trip road distance.
-		BigDecimal roundTripDistanceKm = roadDistanceService.calculateRoundTripDistanceKm(travelOrigin.getLatitude(),
-				travelOrigin.getLongitude(), customerAddress.getLatitude(), customerAddress.getLongitude());
+		BigDecimal roundTripDistanceKm =
+		        oneWayDistanceKm
+		                .multiply(BigDecimal.valueOf(2))
+		                .setScale(3, RoundingMode.HALF_UP);
 
 		// 12. Calculate category-specific inspection fee.
 		InspectionFeeCalculationResponse fee = inspectionFeeCalculationService
@@ -392,9 +395,11 @@ public class BookingServiceImpl implements BookingService {
 	// 1. GET PAGINATED CUSTOMER BOOKING HISTORY
 
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public Page<CustomerBookingResponse> getCustomerBookings(Long userId, int page, int size) {
 
+		
+		bookingExpiryService.expireOverdueRequestedBookings();
 		// Validate pagination inputs.
 		if (page < 0) {
 			throw new BadRequestException("Page number cannot be negative");
@@ -428,9 +433,10 @@ public class BookingServiceImpl implements BookingService {
 	// 2. GET INDIVIDUAL CUSTOMER BOOKING
 
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public CustomerBookingResponse getCustomerBookingById(Long userId, Long bookingId) {
 
+		bookingExpiryService.expireOverdueRequestedBookings();
 		if (bookingId == null || bookingId <= 0) {
 			throw new BadRequestException("Invalid booking ID");
 		}
@@ -563,12 +569,13 @@ public class BookingServiceImpl implements BookingService {
 	// 1. GET INCOMING BOOKING REQUESTS
 
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public Page<WorkerBookingResponse> getWorkerBookingRequests(
 			Long userId,
 			int page,
 			int size) {
 
+		bookingExpiryService.expireOverdueRequestedBookings();
 		if (page < 0) {
 			throw new BadRequestException("Page number cannot be negative");
 		}
@@ -596,11 +603,11 @@ public class BookingServiceImpl implements BookingService {
 	// 2. GET INDIVIDUAL WORKER BOOKING
 
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public WorkerBookingResponse getWorkerBookingById(
 			Long userId,
 			Long bookingId) {
-
+		bookingExpiryService.expireOverdueRequestedBookings();
 		validateBookingId(bookingId);
 
 		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
@@ -633,7 +640,9 @@ public class BookingServiceImpl implements BookingService {
 
 		// Only REQUESTED bookings can be accepted.
 		if (booking.getBookingStatus() != BookingStatus.REQUESTED) {
-			throw new BadRequestException("Only requested bookings can be accepted");
+		    throw new BadRequestException(
+		            "This booking can only be cancelled while awaiting worker acceptance."
+		    );
 		}
 
 		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
@@ -1032,9 +1041,7 @@ public class BookingServiceImpl implements BookingService {
 			throw new BadRequestException("Appointment end time must be after start time");
 		}
 
-		if (request.getProblemDescription() == null || request.getProblemDescription().isBlank()) {
-			throw new BadRequestException("Problem description is required");
-		}
+		
 
 		if (request.getWorkerProfileId() == null || request.getSpecialisationId() == null) {
 			throw new BadRequestException("Worker and service specialisation are required");
@@ -1069,22 +1076,27 @@ public class BookingServiceImpl implements BookingService {
 	// SERVICE AREA VALIDATION
 	// --------------------------------------------------
 
-	private void validateWorkerServiceArea(Long workerProfileId, CustomerAddress customerAddress) {
+	private void validateWorkerServiceArea(
+	        Long workerProfileId,
+	        CustomerAddress customerAddress) {
 
-		List<WorkerServiceArea> matchingAreas = workerServiceAreaRepository
-				.findByLocalityIgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndActiveTrue(
-						customerAddress.getLocality().trim(),
-						customerAddress.getCity().trim(),
-						customerAddress.getState().trim());
+	    if (customerAddress.getState() == null
+	            || customerAddress.getState().isBlank()) {
+	        throw new BadRequestException(
+	                "Customer address state is required");
+	    }
 
-		boolean workerServesArea = matchingAreas.stream().anyMatch(area -> area.getWorkerProfile() != null
-				&& area.getWorkerProfile().getWorkerProfileId().equals(workerProfileId));
+	    boolean workerServesState =
+	            workerServiceAreaRepository
+	                    .existsByWorkerProfile_WorkerProfileIdAndStateIgnoreCaseAndActiveTrue(
+	                            workerProfileId,
+	                            customerAddress.getState().trim());
 
-		if (!workerServesArea) {
-			throw new BadRequestException("This worker does not serve your selected locality");
-		}
+	    if (!workerServesState) {
+	        throw new BadRequestException(
+	                "This professional does not serve your selected region");
+	    }
 	}
-
 	// --------------------------------------------------
 	// CUSTOMER RESPONSE MAPPING
 	// --------------------------------------------------
@@ -1126,6 +1138,39 @@ public class BookingServiceImpl implements BookingService {
 		response.setRescheduleReason(booking.getRescheduleReason());
 		response.setRescheduleStatus(booking.getRescheduleStatus());
 
+		// --------------------------------------------------
+		// PROFESSIONAL DISPLAY INFORMATION
+		// --------------------------------------------------
+
+		WorkerProfile worker = booking.getWorkerProfile();
+
+		if (worker != null) {
+
+		    response.setWorkerProfession(worker.getProfession());
+		    response.setWorkerSpecialization(worker.getSpecialization());
+		    response.setWorkerExperienceYears(worker.getExperienceYears());
+		    response.setWorkerProfilePhoto(worker.getProfilePhoto());
+		    response.setWorkerCity(worker.getCity());
+		    response.setWorkerLocality(worker.getLocality());
+
+		    // Retrieve only the professional's display name.
+		    if (worker.getUser() != null) {
+		        response.setWorkerName(worker.getUser().getFullName());
+		    }
+		}
+
+		// --------------------------------------------------
+		// CUSTOMER SERVICE ADDRESS SNAPSHOTS
+		// --------------------------------------------------
+
+		response.setAddressLabel(booking.getAddressLabelSnapshot());
+		response.setAddressLine(booking.getAddressLineSnapshot());
+		response.setLandmark(booking.getLandmarkSnapshot());
+		response.setLocality(booking.getLocalitySnapshot());
+		response.setCity(booking.getCitySnapshot());
+		response.setState(booking.getStateSnapshot());
+		response.setPincode(booking.getPincodeSnapshot());
+		
 		return response;
 	}
 }

@@ -41,7 +41,9 @@ import com.example.demo.repository.WorkerServiceAreaRepository;
 import com.example.demo.repository.WorkerServiceMappingRepository;
 import com.example.demo.service.CustomerWorkerDiscoveryService;
 import com.example.demo.service.WorkerService;
-
+import java.math.BigDecimal;
+import java.util.Optional;
+import com.example.demo.service.WorkerTravelEligibilityService;
 @Service
 @Transactional(readOnly = true)
 public class CustomerWorkerDiscoveryServiceImpl
@@ -58,7 +60,7 @@ public class CustomerWorkerDiscoveryServiceImpl
     private final WorkerAvailabilitySettingsRepository availabilitySettingsRepository;
     private final WorkerService workerService;
     private final ServiceCategoryRepository serviceCategoryRepository;
-
+    private final WorkerTravelEligibilityService travelEligibilityService;
     public CustomerWorkerDiscoveryServiceImpl(
             UserRepository userRepository,
             CustomerProfileRepository customerProfileRepository,
@@ -67,7 +69,7 @@ public class CustomerWorkerDiscoveryServiceImpl
             ServiceSpecialisationRepository serviceSpecialisationRepository,
             WorkerAvailabilitySettingsRepository availabilitySettingsRepository,
             WorkerService workerService,
-            ServiceCategoryRepository serviceCategoryRepository) {
+            ServiceCategoryRepository serviceCategoryRepository,WorkerTravelEligibilityService travelEligibilityService) {
 
         this.userRepository = userRepository;
         this.customerProfileRepository = customerProfileRepository;
@@ -77,6 +79,7 @@ public class CustomerWorkerDiscoveryServiceImpl
         this.availabilitySettingsRepository = availabilitySettingsRepository;
         this.workerService = workerService;
         this.serviceCategoryRepository = serviceCategoryRepository;
+        this.travelEligibilityService = travelEligibilityService;
     }
 
     // --------------------------------------------------
@@ -243,192 +246,192 @@ public class CustomerWorkerDiscoveryServiceImpl
     // CORE DISCOVERY LOGIC
     // --------------------------------------------------
 
-    private List<CustomerWorkerDiscoveryResponse> discoverForSpecialisation(
-            CustomerProfile customerProfile,
-            ServiceSpecialisation specialisation,
-            LocalDate date,
-            Integer minExperience,
-            Integer maxExperience,
-            Boolean availableOnly) {
+private List<CustomerWorkerDiscoveryResponse> discoverForSpecialisation(
+        CustomerProfile customerProfile,
+        ServiceSpecialisation specialisation,
+        LocalDate date,
+        Integer minExperience,
+        Integer maxExperience,
+        Boolean availableOnly) {
 
-        CustomerAddress address =
-                customerProfile.getSelectedServiceAddress();
+    CustomerAddress address =
+            customerProfile.getSelectedServiceAddress();
 
-        String locality = address.getLocality().trim();
-        String city = address.getCity().trim();
-        String state = address.getState().trim();
-        String customerPincode = normalizePincode(address.getPincode());
+    if (address == null
+            || address.getLatitude() == null
+            || address.getLongitude() == null
+            || address.getState() == null
+            || address.getState().isBlank()) {
 
-        // Exact-pincode workers are retrieved first.
-        List<WorkerServiceArea> exactAreas =
-                workerServiceAreaRepository
-                        .findByLocalityIgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndPincodeAndActiveTrue(
-                                locality,
-                                city,
-                                state,
-                                address.getPincode().trim());
-
-        // Other workers in the same locality are retrieved afterward.
-        List<WorkerServiceArea> localityAreas =
-                workerServiceAreaRepository
-                        .findByLocalityIgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndActiveTrue(
-                                locality,
-                                city,
-                                state);
-
-        List<WorkerServiceArea> orderedAreas = new ArrayList<>();
-
-        exactAreas.sort(
-                Comparator.comparing(
-                        WorkerServiceArea::getServiceAreaId,
-                        Comparator.nullsLast(Long::compareTo)));
-
-        localityAreas.sort(
-                Comparator.comparing(
-                        WorkerServiceArea::getServiceAreaId,
-                        Comparator.nullsLast(Long::compareTo)));
-
-        orderedAreas.addAll(exactAreas);
-
-        Set<Long> addedAreaIds = new HashSet<>();
-
-        for (WorkerServiceArea area : exactAreas) {
-            if (area.getServiceAreaId() != null) {
-                addedAreaIds.add(area.getServiceAreaId());
-            }
-        }
-
-        for (WorkerServiceArea area : localityAreas) {
-            if (area.getServiceAreaId() == null
-                    || !addedAreaIds.contains(area.getServiceAreaId())) {
-                orderedAreas.add(area);
-            }
-        }
-
-        List<CustomerWorkerDiscoveryResponse> results =
-                new ArrayList<>();
-
-        Set<Long> includedWorkerIds = new HashSet<>();
-
-        for (WorkerServiceArea area : orderedAreas) {
-
-            WorkerProfile workerProfile = area.getWorkerProfile();
-
-            if (workerProfile == null) {
-                continue;
-            }
-
-            Long workerProfileId = workerProfile.getWorkerProfileId();
-
-            if (includedWorkerIds.contains(workerProfileId)) {
-                continue;
-            }
-
-            User workerUser = workerProfile.getUser();
-
-            if (workerUser == null
-                    || workerUser.getRole() != Role.WORKER
-                    || workerUser.getAccountStatus() != AccountStatus.ACTIVE) {
-                continue;
-            }
-
-            if (workerProfile.getIdentityVerificationStatus()
-                    != IdentityVerificationStatus.VERIFIED
-                    || workerProfile.getSkillVerificationStatus()
-                    != SkillVerificationStatus.VERIFIED) {
-                continue;
-            }
-
-            Integer experience = workerProfile.getExperienceYears();
-
-            if (minExperience != null
-                    && (experience == null || experience < minExperience)) {
-                continue;
-            }
-
-            if (maxExperience != null
-                    && (experience == null || experience > maxExperience)) {
-                continue;
-            }
-
-            WorkerServiceMapping mapping =
-                    workerServiceMappingRepository
-                            .findByWorkerProfile_WorkerProfileIdAndSpecialisation_SpecialisationId(
-                                    workerProfileId,
-                                    specialisation.getSpecialisationId())
-                            .orElse(null);
-
-            if (mapping == null
-                    || !Boolean.TRUE.equals(mapping.getActive())) {
-                continue;
-            }
-
-            ServiceSpecialisation mappedSpecialisation =
-                    mapping.getSpecialisation();
-
-            if (mappedSpecialisation == null
-                    || !Boolean.TRUE.equals(mappedSpecialisation.getActive())
-                    || mappedSpecialisation.getCategory() == null
-                    || !Boolean.TRUE.equals(
-                            mappedSpecialisation.getCategory().getActive())) {
-                continue;
-            }
-
-            WorkerAvailabilitySettings settings =
-                    availabilitySettingsRepository
-                            .findByWorkerProfile_WorkerProfileId(workerProfileId)
-                            .orElse(null);
-
-            if (settings != null
-                    && !Boolean.TRUE.equals(settings.getAvailableForWork())) {
-                continue;
-            }
-
-            WorkerDailySlotsResponse dailyAvailability =
-                    workerService.getMyDailySlots(
-                            workerUser.getUserId(),
-                            date);
-
-            if (Boolean.TRUE.equals(availableOnly)
-                    && (dailyAvailability == null
-                    || !Boolean.TRUE.equals(
-                            dailyAvailability.getAvailableForWork())
-                    || dailyAvailability.getSlots() == null
-                    || dailyAvailability.getSlots().isEmpty())) {
-                continue;
-            }
-
-            CustomerWorkerDiscoveryResponse response =
-                    new CustomerWorkerDiscoveryResponse(
-                            workerProfileId,
-                            workerUser.getFullName(),
-                            workerProfile.getProfession(),
-                            workerProfile.getSpecialization(),
-                            experience,
-                            workerProfile.getProfessionalDescription(),
-                            workerProfile.getProfilePhoto(),
-                            workerProfile.getIdentityVerificationStatus(),
-                            workerProfile.getSkillVerificationStatus(),
-                            mappedSpecialisation.getCategory().getCategoryId(),
-                            mappedSpecialisation.getCategory().getCategoryName(),
-                            mappedSpecialisation.getSpecialisationId(),
-                            mappedSpecialisation.getSpecialisationName(),
-                            area.getLocality(),
-                            area.getCity(),
-                            area.getState(),
-                            area.getPincode(),
-                            dailyAvailability);
-
-            results.add(response);
-
-            // Add only after all checks pass.
-            // Since exact areas are processed first, the best matching
-            // service area is retained for a worker.
-            includedWorkerIds.add(workerProfileId);
-        }
-
-        return results;
+        throw new BadRequestException(
+                "Please update your selected address with valid map coordinates and state");
     }
+
+    String state = address.getState().trim();
+
+    // Retrieve active service areas across the customer's state.
+    // OSRM will determine the actual eligible road distance.
+    List<WorkerServiceArea> orderedAreas =
+            workerServiceAreaRepository
+                    .findByStateIgnoreCaseAndActiveTrue(state);
+
+    orderedAreas.sort(
+            Comparator.comparing(
+                    WorkerServiceArea::getServiceAreaId,
+                    Comparator.nullsLast(Long::compareTo)));
+
+    List<CustomerWorkerDiscoveryResponse> results =
+            new ArrayList<>();
+
+    Set<Long> processedWorkerIds = new HashSet<>();
+
+    for (WorkerServiceArea area : orderedAreas) {
+
+        WorkerProfile workerProfile = area.getWorkerProfile();
+
+        if (workerProfile == null) {
+            continue;
+        }
+
+        Long workerProfileId =
+                workerProfile.getWorkerProfileId();
+
+        if (workerProfileId == null
+                || !processedWorkerIds.add(workerProfileId)) {
+            continue;
+        }
+
+        // Validate worker account.
+        User workerUser = workerProfile.getUser();
+
+        if (workerUser == null
+                || workerUser.getRole() != Role.WORKER
+                || workerUser.getAccountStatus() != AccountStatus.ACTIVE) {
+            continue;
+        }
+
+        // Validate identity and skill verification.
+        if (workerProfile.getIdentityVerificationStatus()
+                != IdentityVerificationStatus.VERIFIED
+                || workerProfile.getSkillVerificationStatus()
+                != SkillVerificationStatus.VERIFIED) {
+            continue;
+        }
+
+        // Experience filters.
+        Integer experience = workerProfile.getExperienceYears();
+
+        if (minExperience != null
+                && (experience == null || experience < minExperience)) {
+            continue;
+        }
+
+        if (maxExperience != null
+                && (experience == null || experience > maxExperience)) {
+            continue;
+        }
+
+        // Validate selected service mapping.
+        WorkerServiceMapping mapping =
+                workerServiceMappingRepository
+                        .findByWorkerProfile_WorkerProfileIdAndSpecialisation_SpecialisationId(
+                                workerProfileId,
+                                specialisation.getSpecialisationId())
+                        .orElse(null);
+
+        if (mapping == null
+                || !Boolean.TRUE.equals(mapping.getActive())) {
+            continue;
+        }
+
+        ServiceSpecialisation mappedSpecialisation =
+                mapping.getSpecialisation();
+
+        if (mappedSpecialisation == null
+                || !Boolean.TRUE.equals(mappedSpecialisation.getActive())
+                || mappedSpecialisation.getCategory() == null
+                || !Boolean.TRUE.equals(
+                        mappedSpecialisation.getCategory().getActive())) {
+            continue;
+        }
+
+        // Validate overall worker availability.
+        WorkerAvailabilitySettings settings =
+                availabilitySettingsRepository
+                        .findByWorkerProfile_WorkerProfileId(workerProfileId)
+                        .orElse(null);
+
+        if (settings != null
+                && !Boolean.TRUE.equals(settings.getAvailableForWork())) {
+            continue;
+        }
+
+        // Calculate actual one-way OSRM driving distance.
+        Optional<BigDecimal> optionalDistance =
+                travelEligibilityService.findOneWayDistanceKm(
+                        workerProfileId,
+                        address);
+
+        if (optionalDistance.isEmpty()) {
+            continue;
+        }
+
+        BigDecimal roadDistanceKm = optionalDistance.get();
+
+        // Exclude workers outside the 10 km road-distance limit.
+        if (!travelEligibilityService.isWithinServiceRadius(
+                roadDistanceKm)) {
+            continue;
+        }
+
+        String distanceCategory =
+                travelEligibilityService.getDistanceCategory(
+                        roadDistanceKm);
+
+        // Retrieve daily appointment slots.
+        WorkerDailySlotsResponse dailyAvailability =
+                workerService.getMyDailySlots(
+                        workerUser.getUserId(),
+                        date);
+
+        if (Boolean.TRUE.equals(availableOnly)
+                && (dailyAvailability == null
+                || !Boolean.TRUE.equals(
+                        dailyAvailability.getAvailableForWork())
+                || dailyAvailability.getSlots() == null
+                || dailyAvailability.getSlots().isEmpty())) {
+            continue;
+        }
+
+        // Build professional response.
+        CustomerWorkerDiscoveryResponse response =
+                new CustomerWorkerDiscoveryResponse(
+                        workerProfileId,
+                        workerUser.getFullName(),
+                        workerProfile.getProfession(),
+                        workerProfile.getSpecialization(),
+                        experience,
+                        workerProfile.getProfessionalDescription(),
+                        workerProfile.getProfilePhoto(),
+                        workerProfile.getIdentityVerificationStatus(),
+                        workerProfile.getSkillVerificationStatus(),
+                        mappedSpecialisation.getCategory().getCategoryId(),
+                        mappedSpecialisation.getCategory().getCategoryName(),
+                        mappedSpecialisation.getSpecialisationId(),
+                        mappedSpecialisation.getSpecialisationName(),
+                        area.getLocality(),
+                        area.getCity(),
+                        area.getState(),
+                        area.getPincode(),
+                        dailyAvailability,
+                        roadDistanceKm,
+                        distanceCategory);
+
+        results.add(response);
+    }
+
+    return results;
+}
 
     // --------------------------------------------------
     // CUSTOMER VALIDATION
@@ -518,12 +521,13 @@ public class CustomerWorkerDiscoveryServiceImpl
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 
         Comparator<CustomerWorkerDiscoveryResponse> locationComparator =
-                Comparator.comparingInt(
+                Comparator.comparing(
+                        CustomerWorkerDiscoveryResponse::getRoadDistanceKm,
+                        Comparator.nullsLast(BigDecimal::compareTo))
+                .thenComparingInt(
                         worker -> normalizePincode(customerPincode)
-                                .equals(normalizePincode(
-                                        worker.getMatchedPincode()))
+                                .equals(normalizePincode(worker.getMatchedPincode()))
                                 ? 0 : 1);
-
         Comparator<CustomerWorkerDiscoveryResponse> experienceAscending =
                 Comparator.comparing(
                         CustomerWorkerDiscoveryResponse::getExperienceYears,

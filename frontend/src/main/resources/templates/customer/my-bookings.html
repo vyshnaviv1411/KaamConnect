@@ -1,0 +1,156 @@
+
+<section class="kc-bookings-page" th:fragment="myBookings">
+
+    <div class="kc-bookings-heading">
+        <div>
+            <span class="kc-bookings-eyebrow">YOUR SERVICE ACTIVITY</span>
+            <h1>My Bookings</h1>
+            <p>Manage your appointments, track professional responses and review your inspection details.</p>
+        </div>
+        <a th:href="@{/customer/dashboard(tab='discover')}" class="kc-bookings-discover-btn">
+            <i class="bi bi-plus-lg"></i>
+            Book a service
+        </a>
+    </div>
+
+	
+	<div class="kc-bookings-stats">
+
+	    <!-- TOTAL BOOKINGS -->
+	    <article class="kc-booking-stat">
+	        <span class="kc-booking-stat-icon kc-stat-total">
+	            <i class="bi bi-calendar2-week"></i>
+	        </span>
+	        <div>
+	            <strong id="kcBookingTotal">—</strong>
+	            <span>Total bookings</span>
+	        </div>
+	    </article>
+
+	    <!-- REQUESTED BOOKINGS -->
+	    <article class="kc-booking-stat">
+	        <span class="kc-booking-stat-icon kc-stat-requested">
+	            <i class="bi bi-hourglass-split"></i>
+	        </span>
+	        <div>
+	            <strong id="kcBookingRequested">—</strong>
+	            <span>Requested on this page</span>
+	        </div>
+	    </article>
+
+	    <!-- ACCEPTED BOOKINGS -->
+	    <article class="kc-booking-stat">
+	        <span class="kc-booking-stat-icon kc-stat-accepted">
+	            <i class="bi bi-check2-circle"></i>
+	        </span>
+	        <div>
+	            <strong id="kcBookingAccepted">—</strong>
+	            <span>Accepted on this page</span>
+	        </div>
+	    </article>
+
+	    <!-- COMPLETED BOOKINGS -->
+	    <article class="kc-booking-stat">
+	        <span class="kc-booking-stat-icon kc-stat-completed">
+	            <i class="bi bi-clipboard-check"></i>
+	        </span>
+	        <div>
+	            <strong id="kcBookingCompleted">—</strong>
+	            <span>Completed on this page</span>
+	        </div>
+	    </article>
+
+	</div>
+
+
+    <div class="kc-bookings-toolbar">
+        <div class="kc-bookings-toolbar-title">
+            <h2>Your appointments</h2>
+            <span id="kcBookingResultCount">Loading bookings...</span>
+        </div>
+
+        <div class="kc-bookings-controls">
+            <label class="kc-booking-search">
+                <i class="bi bi-search"></i>
+                <input type="search" id="kcBookingSearch"
+                       placeholder="Search service or professional..."
+                       aria-label="Search bookings">
+            </label>
+
+            <select id="kcBookingStatusFilter" aria-label="Filter bookings by status">
+                <option value="ALL">All statuses</option>
+                <option value="REQUESTED">Requested</option>
+                <option value="ACCEPTED">Accepted</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="CANCELLED">Cancelled</option>
+                <option value="COMPLETED">Completed</option>
+			    <option value="EXPIRED">Expired</option>
+            </select>
+
+            <button type="button" id="kcBookingRefresh" class="kc-booking-refresh">
+                <i class="bi bi-arrow-clockwise"></i>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <div id="kcBookingsAlert" class="kc-bookings-alert" role="alert" hidden></div>
+
+    <div id="kcBookingsLoading" class="kc-bookings-loading">
+        <span class="kc-booking-spinner"></span>
+        <p>Loading your bookings...</p>
+    </div>
+
+    <div id="kcBookingsList" class="kc-bookings-list" aria-live="polite"></div>
+
+    <div id="kcBookingsEmpty" class="kc-bookings-empty" hidden>
+        <div class="kc-bookings-empty-icon"><i class="bi bi-calendar2-x"></i></div>
+        <h3 id="kcBookingsEmptyTitle">No bookings yet</h3>
+        <p id="kcBookingsEmptyText">Your service bookings will appear here once you book a professional.</p>
+        <a th:href="@{/customer/dashboard(tab='discover')}" class="kc-bookings-discover-btn">
+            <i class="bi bi-search"></i> Discover professionals
+        </a>
+    </div>
+
+    <div class="kc-bookings-pagination" id="kcBookingsPagination" hidden>
+        <button type="button" id="kcBookingPrevious" disabled>
+            <i class="bi bi-chevron-left"></i> Previous
+        </button>
+        <span id="kcBookingPageInfo">Page 1</span>
+        <button type="button" id="kcBookingNext" disabled>
+            Next <i class="bi bi-chevron-right"></i>
+        </button>
+    </div>
+
+    
+    <!-- CANCELLATION MODAL -->
+    <div class="kc-booking-modal" id="kcBookingCancelModal"
+         role="dialog" aria-modal="true" aria-labelledby="kcBookingCancelTitle" hidden>
+        <div class="kc-booking-modal-backdrop" data-cancel-close></div>
+        <div class="kc-booking-modal-panel kc-booking-cancel-panel">
+            <div class="kc-booking-modal-header">
+                <div>
+                    <span class="kc-bookings-eyebrow">CANCELLATION</span>
+                    <h2 id="kcBookingCancelTitle">Cancel this booking?</h2>
+                </div>
+                <button type="button" class="kc-booking-modal-close" data-cancel-close aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p class="kc-booking-cancel-note">
+                Please tell us why you want to cancel. Your request will be sent to KaamConnect.
+            </p>
+            <label class="kc-booking-cancel-label" for="kcBookingCancelReason">Cancellation reason</label>
+            <textarea id="kcBookingCancelReason" maxlength="1000"
+                      placeholder="Please explain why you are cancelling..." rows="4"></textarea>
+            <div class="kc-booking-cancel-actions">
+                <button type="button" class="kc-booking-secondary-btn" data-cancel-close>Keep booking</button>
+                <button type="button" id="kcBookingConfirmCancel" class="kc-booking-danger-btn">
+                    Cancel booking
+                </button>
+            </div>
+            <p id="kcBookingCancelError" class="kc-booking-inline-error" hidden></p>
+        </div>
+    </div>
+
+</section>

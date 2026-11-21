@@ -114,14 +114,14 @@
 
         <span class="kc-nav-group-label">OPPORTUNITIES</span>
 
-        <a th:href="@{/customer/dashboard(tab='post-job')}"
-           th:classappend="${activeNav == 'post-job'} ? ' is-active' : ''"
-           class="kc-sidebar-link">
+		<a th:href="@{/customer/post-job}"
+		   th:classappend="${activeNav == 'post-job'} ? ' is-active' : ''"
+		   class="kc-sidebar-link">
 
-            <i class="bi bi-plus-square"></i>
-            <span>Post a Job</span>
+		    <i class="bi bi-plus-square"></i>
+		    <span>Post a Job</span>
 
-        </a>
+		</a>
 
         <a th:href="@{/customer/dashboard(tab='responses')}"
            th:classappend="${activeNav == 'responses'} ? ' is-active' : ''"

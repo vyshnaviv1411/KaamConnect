@@ -1,5 +1,5 @@
 package com.example.demo.controller;
-
+import com.example.demo.dto.OpportunityRepostRequest;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -112,5 +112,22 @@ public class CustomerOpportunityController {
                 opportunityService.closeOpportunity(
                         getLoggedInCustomerId(authentication),
                         opportunityId));
+    }
+    
+    @PostMapping("/{opportunityId}/repost")
+    public ResponseEntity<OpportunityResponse> repostExpiredOpportunity(
+            Authentication authentication,
+            @PathVariable Long opportunityId,
+            @Valid @RequestBody OpportunityRepostRequest request) {
+
+        OpportunityResponse response =
+                opportunityService.repostExpiredOpportunity(
+                        getLoggedInCustomerId(authentication),
+                        opportunityId,
+                        request
+                );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
     }
 }

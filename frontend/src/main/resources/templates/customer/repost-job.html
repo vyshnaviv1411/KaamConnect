@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Repost Job')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/post-job.css}">
+    <link rel="stylesheet" th:href="@{/css/my-jobs.css}">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content">
+
+            <a th:href="@{/customer/jobs/{id}(id=${job.opportunityId})}"
+               class="kc-job-back-link">
+                <i class="bi bi-arrow-left"></i>
+                Back to expired job
+            </a>
+
+            <section class="kc-post-job-hero">
+                <span>CREATE A FRESH OPPORTUNITY</span>
+                <h1>Repost your job</h1>
+                <p>
+                    Your original job will remain in your history.
+                    A new opportunity will be created with a fresh schedule.
+                </p>
+            </section>
+
+            <section class="kc-post-job-card kc-edit-job-card">
+
+                <div class="kc-repost-original">
+                    <span>ORIGINAL JOB</span>
+                    <h2 th:text="${job.title}">Job title</h2>
+                    <p th:text="${job.description}">Description</p>
+                    <small>
+                        Previous job ID:
+                        <strong th:text="${job.opportunityId}"></strong>
+                    </small>
+                </div>
+
+                <form id="kcRepostJobForm"
+                      th:attr="data-job-id=${job.opportunityId}">
+
+                    <div class="kc-form-group">
+                        <label for="repostPreferredDate">New preferred date *</label>
+
+                        <input type="date"
+                               id="repostPreferredDate"
+                               required>
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="repostPreferredTimeSlot">New preferred time</label>
+
+                        <select id="repostPreferredTimeSlot">
+                            <option value="">Flexible</option>
+                            <option value="08:00-10:00">8 AM – 10 AM</option>
+                            <option value="10:00-12:00">10 AM – 12 PM</option>
+                            <option value="12:00-14:00">12 PM – 2 PM</option>
+                            <option value="14:00-16:00">2 PM – 4 PM</option>
+                            <option value="16:00-18:00">4 PM – 6 PM</option>
+                            <option value="18:00-20:00">6 PM – 8 PM</option>
+                        </select>
+                    </div>
+
+                    <div class="kc-repost-note">
+                        <i class="bi bi-info-circle"></i>
+                        <p>
+                            The new opportunity will have a new ID and no inherited
+                            worker interests. Your original photos will remain on
+                            the expired job; upload photos to the new opportunity
+                            separately if needed.
+                        </p>
+                    </div>
+
+                    <div id="kcRepostMessage"
+                         class="kc-post-job-message"
+                         role="status"
+                         aria-live="polite"></div>
+
+                    <button type="submit"
+                            id="kcRepostSubmit"
+                            class="kc-post-job-submit">
+                        <span>Repost opportunity</span>
+                        <i class="bi bi-arrow-repeat"></i>
+                    </button>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/customer-job-management.js}"></script>
+
+</body>
+</html>

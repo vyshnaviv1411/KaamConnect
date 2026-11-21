@@ -6,8 +6,6 @@ import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.NotBlank;
-
 import jakarta.validation.constraints.Size;
 
 public class CustomerBookingRequest {
@@ -24,15 +22,16 @@ public class CustomerBookingRequest {
     @NotNull(message = "Appointment end time is required")
     private LocalDateTime appointmentEndDateTime;
 
-    @NotBlank(message = "Problem description is required")
-    @Size(max = 2000, message = "Problem description cannot exceed 2000 characters")
+    @Size(max = 2000,
+            message = "Problem description cannot exceed 2000 characters")
     private String problemDescription;
 
     @NotNull(message = "Inspection fee acceptance is required")
     private Boolean inspectionFeeAccepted;
 
     @NotNull(message = "Accepted inspection fee is required")
-    @DecimalMin(value = "0.00", message = "Accepted inspection fee cannot be negative")
+    @DecimalMin(value = "0.00",
+            message = "Accepted inspection fee cannot be negative")
     private BigDecimal acceptedInspectionFee;
 
     public Long getWorkerProfileId() {
@@ -55,7 +54,8 @@ public class CustomerBookingRequest {
         return appointmentStartDateTime;
     }
 
-    public void setAppointmentStartDateTime(LocalDateTime appointmentStartDateTime) {
+    public void setAppointmentStartDateTime(
+            LocalDateTime appointmentStartDateTime) {
         this.appointmentStartDateTime = appointmentStartDateTime;
     }
 
@@ -63,7 +63,8 @@ public class CustomerBookingRequest {
         return appointmentEndDateTime;
     }
 
-    public void setAppointmentEndDateTime(LocalDateTime appointmentEndDateTime) {
+    public void setAppointmentEndDateTime(
+            LocalDateTime appointmentEndDateTime) {
         this.appointmentEndDateTime = appointmentEndDateTime;
     }
 
@@ -87,7 +88,8 @@ public class CustomerBookingRequest {
         return acceptedInspectionFee;
     }
 
-    public void setAcceptedInspectionFee(BigDecimal acceptedInspectionFee) {
+    public void setAcceptedInspectionFee(
+            BigDecimal acceptedInspectionFee) {
         this.acceptedInspectionFee = acceptedInspectionFee;
     }
 }

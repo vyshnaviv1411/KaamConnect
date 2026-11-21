@@ -88,6 +88,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         form.reset();
 
+		document.getElementById("kcLatitude").value = "";
+		document.getElementById("kcLongitude").value = "";
+
+		if (window.kcClearAddressMap) {
+		    window.kcClearAddressMap();
+		}
         document.getElementById("kcAddressId").value = "";
 
         document.getElementById("kcAddressFormTitle").textContent =
@@ -134,7 +140,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         document.getElementById("kcPincode").value =
             data.pincode || "";
+			const latitude = button.dataset.lat || "";
+			const longitude = button.dataset.lng || "";
 
+			document.getElementById("kcLatitude").value = latitude;
+			document.getElementById("kcLongitude").value = longitude;
+
+			if (window.kcLoadAddressMap) {
+			    window.kcLoadAddressMap(latitude, longitude);
+			}
+			
         document.getElementById("kcAddressFormTitle").textContent =
             "Edit saved address";
 
@@ -147,6 +162,339 @@ document.addEventListener("DOMContentLoaded", function () {
                 block: "center"
             });
     };
+	
+	// -----------------------------------------------------
+	// CUSTOMER ADDRESS MAP
+	// -----------------------------------------------------
+
+	const mapElement = document.getElementById("kcAddressMap");
+
+	if (mapElement && typeof L !== "undefined") {
+
+	    const latitudeInput = document.getElementById("kcLatitude");
+	    const longitudeInput = document.getElementById("kcLongitude");
+	    const searchButton = document.getElementById("kcFindLocation");
+	    const searchInput = document.getElementById("kcMapSearch");
+	    const confirmButton = document.getElementById("kcConfirmLocation");
+	    const mapStatus = document.getElementById("kcMapStatus");
+	    const addressForm = document.getElementById("kcAddressForm");
+
+	    let selectedMarker = null;
+	    let selectedLatitude = null;
+	    let selectedLongitude = null;
+	    let locationConfirmed = false;
+
+	    // Initial map view: India
+	    const addressMap = L.map("kcAddressMap").setView(
+	        [20.5937, 78.9629],
+	        5
+	    );
+
+	    // OpenStreetMap map tiles
+	    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+	        maxZoom: 19,
+	        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+	    }).addTo(addressMap);
+
+	    // Keep the map dimensions correct when displayed
+	    requestAnimationFrame(function () {
+	        addressMap.invalidateSize();
+	    });
+
+	    function updateMapStatus(message) {
+	        mapStatus.textContent = message;
+	    }
+
+	    function placeAddressMarker(latitude, longitude, zoom) {
+
+	        selectedLatitude = Number(latitude);
+	        selectedLongitude = Number(longitude);
+
+	        if (selectedMarker) {
+	            addressMap.removeLayer(selectedMarker);
+	        }
+
+	        selectedMarker = L.marker(
+	            [selectedLatitude, selectedLongitude],
+	            { draggable: true }
+	        ).addTo(addressMap);
+
+	        addressMap.setView(
+	            [selectedLatitude, selectedLongitude],
+	            zoom || 17
+	        );
+
+	        locationConfirmed = false;
+	        confirmButton.disabled = false;
+
+	        latitudeInput.value = "";
+	        longitudeInput.value = "";
+
+	        updateMapStatus(
+	            "Location found. Adjust the pin if needed, then confirm it."
+	        );
+
+	        selectedMarker.on("dragend", function (event) {
+
+	            const position = event.target.getLatLng();
+
+	            selectedLatitude = position.lat;
+	            selectedLongitude = position.lng;
+
+	            locationConfirmed = false;
+	            latitudeInput.value = "";
+	            longitudeInput.value = "";
+
+	            updateMapStatus(
+	                "Pin moved. Please confirm your updated location."
+	            );
+	        });
+	    }
+
+		
+		let searchTimer = null;
+		let latestSearchId = 0;
+
+		const suggestionsBox = document.getElementById("kcMapSuggestions");
+
+		// Search automatically while the customer types
+		async function searchAddressSuggestions() {
+
+		    const typedAddress = searchInput.value.trim();
+
+		    if (typedAddress.length < 3) {
+		        suggestionsBox.innerHTML = "";
+		        suggestionsBox.style.display = "none";
+		        return;
+		    }
+
+		    const searchId = ++latestSearchId;
+
+		    const locality = document.getElementById("kcLocality").value;
+		    const city = document.getElementById("kcCity").value;
+		    const state = document.getElementById("kcState").value;
+		    const pincode = document.getElementById("kcPincode").value;
+
+		    const query = [
+		        typedAddress,
+		        locality,
+		        city,
+		        state,
+		        pincode,
+		        "India"
+		    ].filter(Boolean).join(", ");
+
+		    updateMapStatus("Finding matching addresses...");
+
+		    try {
+
+		        const url =
+		            "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" +
+		            encodeURIComponent(query);
+
+		        const response = await fetch(url);
+
+		        if (!response.ok) {
+		            throw new Error("Address search failed.");
+		        }
+
+		        const results = await response.json();
+
+		        // Ignore old responses if a newer search has started
+		        if (searchId !== latestSearchId) {
+		            return;
+		        }
+
+		        suggestionsBox.innerHTML = "";
+
+		        if (!results.length) {
+
+		            suggestionsBox.style.display = "none";
+
+		            updateMapStatus(
+		                "No matching address found. Try adding your city or PIN code."
+		            );
+
+		            return;
+		        }
+
+		        results.forEach(function (result) {
+
+		            const suggestion = document.createElement("button");
+
+		            suggestion.type = "button";
+		            suggestion.className = "kc-map-suggestion";
+		            suggestion.textContent = result.display_name;
+
+		            suggestion.addEventListener("click", function () {
+
+		                placeAddressMarker(
+		                    parseFloat(result.lat),
+		                    parseFloat(result.lon),
+		                    17
+		                );
+
+		                suggestionsBox.style.display = "none";
+		                suggestionsBox.innerHTML = "";
+
+		                updateMapStatus(
+		                    "Location found. Adjust the pin if necessary and confirm it."
+		                );
+		            });
+
+		            suggestionsBox.appendChild(suggestion);
+		        });
+
+		        suggestionsBox.style.display = "block";
+
+		        updateMapStatus("Select your address from the suggestions.");
+
+		    } catch (error) {
+
+		        console.error("Address autocomplete error:", error);
+
+		        suggestionsBox.style.display = "none";
+
+		        updateMapStatus(
+		            "Unable to search addresses right now. Please try again."
+		        );
+		    }
+		}
+
+		// Wait until typing pauses before searching
+		searchInput.addEventListener("input", function () {
+
+		    clearTimeout(searchTimer);
+
+		    searchTimer = setTimeout(
+		        searchAddressSuggestions,
+		        1000
+		    );
+		});
+
+		// Keep the existing button as an optional way to trigger suggestions
+		searchButton.addEventListener("click", function () {
+
+		    clearTimeout(searchTimer);
+		    searchAddressSuggestions();
+		});
+
+
+	    // Clicking directly on the map places the pin
+	    addressMap.on("click", function (event) {
+
+	        placeAddressMarker(
+	            event.latlng.lat,
+	            event.latlng.lng,
+	            17
+	        );
+	    });
+
+	    // Confirm the selected coordinates
+	    confirmButton.addEventListener("click", function () {
+
+	        if (
+	            selectedLatitude === null ||
+	            selectedLongitude === null
+	        ) {
+	            updateMapStatus("Please search for your address or place a map pin first.");
+	            return;
+	        }
+
+	        latitudeInput.value = selectedLatitude;
+	        longitudeInput.value = selectedLongitude;
+
+	        locationConfirmed = true;
+
+	        updateMapStatus(
+	            "Location confirmed successfully. You can now save your address."
+	        );
+	    });
+
+	    // Clear map when adding a new address
+	    window.kcClearAddressMap = function () {
+
+	        if (selectedMarker) {
+	            addressMap.removeLayer(selectedMarker);
+	            selectedMarker = null;
+	        }
+
+	        selectedLatitude = null;
+	        selectedLongitude = null;
+	        locationConfirmed = false;
+
+	        latitudeInput.value = "";
+	        longitudeInput.value = "";
+
+	        confirmButton.disabled = true;
+
+	        addressMap.setView([20.5937, 78.9629], 5);
+
+	        updateMapStatus(
+	            "Search for your address to place the map pin."
+	        );
+
+	        requestAnimationFrame(function () {
+	            addressMap.invalidateSize();
+	        });
+	    };
+
+	    // Load previously saved coordinates when editing an address
+	    window.kcLoadAddressMap = function (latitude, longitude) {
+
+	        if (
+	            latitude === "" ||
+	            longitude === "" ||
+	            latitude === null ||
+	            longitude === null
+	        ) {
+
+	            window.kcClearAddressMap();
+	            return;
+	        }
+
+	        placeAddressMarker(
+	            parseFloat(latitude),
+	            parseFloat(longitude),
+	            17
+	        );
+
+	        latitudeInput.value = selectedLatitude;
+	        longitudeInput.value = selectedLongitude;
+
+	        locationConfirmed = true;
+
+	        updateMapStatus(
+	            "Saved location loaded. Drag the pin if you want to change it."
+	        );
+
+	        requestAnimationFrame(function () {
+	            addressMap.invalidateSize();
+	        });
+	    };
+
+	    // Do not save an address without confirming its map location
+	    addressForm.addEventListener("submit", function (event) {
+
+	        if (
+	            !locationConfirmed ||
+	            !latitudeInput.value ||
+	            !longitudeInput.value
+	        ) {
+
+	            event.preventDefault();
+
+	            alert(
+	                "Please search for your address, place the map pin and confirm your exact location before saving."
+	            );
+
+	            document.getElementById("kcAddressMap").scrollIntoView({
+	                behavior: "smooth",
+	                block: "center"
+	            });
+	        }
+	    });
+	}
 
     // -----------------------------------------------------
     // ACCOUNT DEACTIVATION

@@ -343,7 +343,9 @@
                                         data-locality=${address.locality},
                                         data-city=${address.city},
                                         data-state=${address.state},
-                                        data-pincode=${address.pincode}"
+										data-pincode=${address.pincode},
+										data-lat=${address.latitude},
+										data-lng=${address.longitude}"
                                     onclick="kcEditAddress(this)">
                                 <i class="bi bi-pencil"></i>
                                 Edit
@@ -483,6 +485,45 @@
 
                         </div>
 
+						
+						<div class="kc-location-picker">
+
+						    <div class="kc-location-picker-heading">
+						        <strong>Confirm your exact service location</strong>
+						        <small>
+						            Search your address and adjust the map pin to your house.
+						        </small>
+						    </div>
+							<input type="text"
+							id="kcMapSearch"
+							placeholder="Search your house, street or area"
+							autocomplete="off">
+							<div id="kcMapSuggestions"
+							class="kc-map-suggestions"></div>
+						    <button type="button"
+						            id="kcFindLocation"
+						            class="kc-account-btn-secondary">
+						        <i class="bi bi-search"></i>
+						        Find location on map
+						    </button>
+
+						    <div id="kcAddressMap"></div>
+
+						    <p id="kcMapStatus" class="kc-map-status">
+						        Search for your address to place the map pin.
+						    </p>
+
+						    <button type="button"
+						            id="kcConfirmLocation"
+						            class="kc-account-btn-primary"
+						            disabled>
+						        <i class="bi bi-check-circle"></i>
+						        Confirm map location
+						    </button>
+
+						</div>
+
+						
                         <div class="kc-account-form-footer">
                             <span>All fields except landmark are required.</span>
                             <button type="submit"

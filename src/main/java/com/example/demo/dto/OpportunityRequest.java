@@ -1,9 +1,14 @@
+
 package com.example.demo.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public record OpportunityRequest(
 
@@ -27,7 +32,12 @@ public record OpportunityRequest(
         @DecimalMin("0.00")
         BigDecimal maximumBudget,
 
-        @FutureOrPresent
-        LocalDate preferredDate
+        LocalDate preferredDate,
+
+        @Pattern(
+            regexp = "^(08:00-10:00|10:00-12:00|12:00-14:00|14:00-16:00|16:00-18:00|18:00-20:00)$",
+            message = "Please select a valid preferred time slot"
+        )
+        String preferredTimeSlot
 
 ) {}

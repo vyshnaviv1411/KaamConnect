@@ -1,5 +1,6 @@
 
 package com.example.demo.dto;
+
 import java.time.LocalDateTime;
 import com.example.demo.entity.RescheduleStatus;
 import java.math.BigDecimal;
@@ -13,224 +14,344 @@ public class CustomerBookingResponse {
 	private String rescheduleRequestedBy;
 	private String rescheduleReason;
 	private RescheduleStatus rescheduleStatus;
-    private Long bookingId;
-    private Long customerProfileId;
-    private Long workerProfileId;
-    private Long categoryId;
-    private String categoryName;
-    private Long specialisationId;
-    private String specialisationName;
+	private Long bookingId;
+	private Long customerProfileId;
+	private Long workerProfileId;
+	private Long categoryId;
+	private String categoryName;
+	private Long specialisationId;
+	private String specialisationName;
 
-    private LocalDateTime appointmentStartDateTime;
-    private LocalDateTime appointmentEndDateTime;
+	private LocalDateTime appointmentStartDateTime;
+	private LocalDateTime appointmentEndDateTime;
 
-    private String problemDescription;
-    private BookingStatus bookingStatus;
+	private String problemDescription;
+	private BookingStatus bookingStatus;
 
-    private BigDecimal roundTripDistanceKm;
-    private BigDecimal baseInspectionFee;
-    private BigDecimal travelChargePerKm;
-    private BigDecimal travelCharge;
-    private BigDecimal rawInspectionFee;
-    private BigDecimal minimumInspectionFee;
-    private BigDecimal maximumInspectionFee;
-    private BigDecimal inspectionFee;
+	private BigDecimal roundTripDistanceKm;
+	private BigDecimal baseInspectionFee;
+	private BigDecimal travelChargePerKm;
+	private BigDecimal travelCharge;
+	private BigDecimal rawInspectionFee;
+	private BigDecimal minimumInspectionFee;
+	private BigDecimal maximumInspectionFee;
+	private BigDecimal inspectionFee;
 
-    private String currencyCode;
-    private Boolean inspectionFeeAccepted;
-    private LocalDateTime inspectionFeeAcceptedAt;
+	private String currencyCode;
+	private Boolean inspectionFeeAccepted;
+	private LocalDateTime inspectionFeeAcceptedAt;
 
-    private LocalDateTime createdAt;
-    private String cancellationReason;
-    public CustomerBookingResponse(
-            Long bookingId,
-            Long customerProfileId,
-            Long workerProfileId,
-            Long categoryId,
-            String categoryName,
-            Long specialisationId,
-            String specialisationName,
-            LocalDateTime appointmentStartDateTime,
-            LocalDateTime appointmentEndDateTime,
-            String problemDescription,
-            BookingStatus bookingStatus,
-            BigDecimal roundTripDistanceKm,
-            BigDecimal baseInspectionFee,
-            BigDecimal travelChargePerKm,
-            BigDecimal travelCharge,
-            BigDecimal rawInspectionFee,
-            BigDecimal minimumInspectionFee,
-            BigDecimal maximumInspectionFee,
-            BigDecimal inspectionFee,
-            String currencyCode,
-            Boolean inspectionFeeAccepted,
-            LocalDateTime inspectionFeeAcceptedAt,
-            LocalDateTime createdAt) {
+	private LocalDateTime createdAt;
+	private String cancellationReason;
+	// Professional display information
+	private String workerName;
+	private String workerProfession;
+	private String workerSpecialization;
+	private Integer workerExperienceYears;
+	private String workerProfilePhoto;
+	private String workerCity;
+	private String workerLocality;
 
-        this.bookingId = bookingId;
-        this.customerProfileId = customerProfileId;
-        this.workerProfileId = workerProfileId;
-        this.categoryId = categoryId;
-        this.categoryName = categoryName;
-        this.specialisationId = specialisationId;
-        this.specialisationName = specialisationName;
-        this.appointmentStartDateTime = appointmentStartDateTime;
-        this.appointmentEndDateTime = appointmentEndDateTime;
-        this.problemDescription = problemDescription;
-        this.bookingStatus = bookingStatus;
-        this.roundTripDistanceKm = roundTripDistanceKm;
-        this.baseInspectionFee = baseInspectionFee;
-        this.travelChargePerKm = travelChargePerKm;
-        this.travelCharge = travelCharge;
-        this.rawInspectionFee = rawInspectionFee;
-        this.minimumInspectionFee = minimumInspectionFee;
-        this.maximumInspectionFee = maximumInspectionFee;
-        this.inspectionFee = inspectionFee;
-        this.currencyCode = currencyCode;
-        this.inspectionFeeAccepted = inspectionFeeAccepted;
-        this.inspectionFeeAcceptedAt = inspectionFeeAcceptedAt;
-        this.createdAt = createdAt;
-    }
+	// Customer service address snapshots
+	private String addressLabel;
+	private String addressLine;
+	private String landmark;
+	private String locality;
+	private String city;
+	private String state;
+	private String pincode;
 
-    public Long getBookingId() {
-        return bookingId;
-    }
+	public CustomerBookingResponse(Long bookingId, Long customerProfileId, Long workerProfileId, Long categoryId,
+			String categoryName, Long specialisationId, String specialisationName,
+			LocalDateTime appointmentStartDateTime, LocalDateTime appointmentEndDateTime, String problemDescription,
+			BookingStatus bookingStatus, BigDecimal roundTripDistanceKm, BigDecimal baseInspectionFee,
+			BigDecimal travelChargePerKm, BigDecimal travelCharge, BigDecimal rawInspectionFee,
+			BigDecimal minimumInspectionFee, BigDecimal maximumInspectionFee, BigDecimal inspectionFee,
+			String currencyCode, Boolean inspectionFeeAccepted, LocalDateTime inspectionFeeAcceptedAt,
+			LocalDateTime createdAt) {
 
-    public Long getCustomerProfileId() {
-        return customerProfileId;
-    }
+		this.bookingId = bookingId;
+		this.customerProfileId = customerProfileId;
+		this.workerProfileId = workerProfileId;
+		this.categoryId = categoryId;
+		this.categoryName = categoryName;
+		this.specialisationId = specialisationId;
+		this.specialisationName = specialisationName;
+		this.appointmentStartDateTime = appointmentStartDateTime;
+		this.appointmentEndDateTime = appointmentEndDateTime;
+		this.problemDescription = problemDescription;
+		this.bookingStatus = bookingStatus;
+		this.roundTripDistanceKm = roundTripDistanceKm;
+		this.baseInspectionFee = baseInspectionFee;
+		this.travelChargePerKm = travelChargePerKm;
+		this.travelCharge = travelCharge;
+		this.rawInspectionFee = rawInspectionFee;
+		this.minimumInspectionFee = minimumInspectionFee;
+		this.maximumInspectionFee = maximumInspectionFee;
+		this.inspectionFee = inspectionFee;
+		this.currencyCode = currencyCode;
+		this.inspectionFeeAccepted = inspectionFeeAccepted;
+		this.inspectionFeeAcceptedAt = inspectionFeeAcceptedAt;
+		this.createdAt = createdAt;
+	}
 
-    public Long getWorkerProfileId() {
-        return workerProfileId;
-    }
+	public Long getBookingId() {
+		return bookingId;
+	}
 
-    public Long getCategoryId() {
-        return categoryId;
-    }
+	public Long getCustomerProfileId() {
+		return customerProfileId;
+	}
 
-    public String getCategoryName() {
-        return categoryName;
-    }
+	public Long getWorkerProfileId() {
+		return workerProfileId;
+	}
 
-    public Long getSpecialisationId() {
-        return specialisationId;
-    }
+	public Long getCategoryId() {
+		return categoryId;
+	}
 
-    public String getSpecialisationName() {
-        return specialisationName;
-    }
+	public String getCategoryName() {
+		return categoryName;
+	}
 
-    public LocalDateTime getAppointmentStartDateTime() {
-        return appointmentStartDateTime;
-    }
+	public Long getSpecialisationId() {
+		return specialisationId;
+	}
 
-    public LocalDateTime getAppointmentEndDateTime() {
-        return appointmentEndDateTime;
-    }
+	public String getSpecialisationName() {
+		return specialisationName;
+	}
 
-    public String getProblemDescription() {
-        return problemDescription;
-    }
+	public LocalDateTime getAppointmentStartDateTime() {
+		return appointmentStartDateTime;
+	}
 
-    public BookingStatus getBookingStatus() {
-        return bookingStatus;
-    }
+	public LocalDateTime getAppointmentEndDateTime() {
+		return appointmentEndDateTime;
+	}
 
-    public BigDecimal getRoundTripDistanceKm() {
-        return roundTripDistanceKm;
-    }
+	public String getProblemDescription() {
+		return problemDescription;
+	}
 
-    public BigDecimal getBaseInspectionFee() {
-        return baseInspectionFee;
-    }
+	public BookingStatus getBookingStatus() {
+		return bookingStatus;
+	}
 
-    public BigDecimal getTravelChargePerKm() {
-        return travelChargePerKm;
-    }
+	public BigDecimal getRoundTripDistanceKm() {
+		return roundTripDistanceKm;
+	}
 
-    public BigDecimal getTravelCharge() {
-        return travelCharge;
-    }
+	public BigDecimal getBaseInspectionFee() {
+		return baseInspectionFee;
+	}
 
-    public BigDecimal getRawInspectionFee() {
-        return rawInspectionFee;
-    }
+	public BigDecimal getTravelChargePerKm() {
+		return travelChargePerKm;
+	}
 
-    public BigDecimal getMinimumInspectionFee() {
-        return minimumInspectionFee;
-    }
+	public BigDecimal getTravelCharge() {
+		return travelCharge;
+	}
 
-    public BigDecimal getMaximumInspectionFee() {
-        return maximumInspectionFee;
-    }
+	public BigDecimal getRawInspectionFee() {
+		return rawInspectionFee;
+	}
 
-    public BigDecimal getInspectionFee() {
-        return inspectionFee;
-    }
+	public BigDecimal getMinimumInspectionFee() {
+		return minimumInspectionFee;
+	}
 
-    public String getCurrencyCode() {
-        return currencyCode;
-    }
+	public BigDecimal getMaximumInspectionFee() {
+		return maximumInspectionFee;
+	}
 
-    public Boolean getInspectionFeeAccepted() {
-        return inspectionFeeAccepted;
-    }
+	public BigDecimal getInspectionFee() {
+		return inspectionFee;
+	}
 
-    public LocalDateTime getInspectionFeeAcceptedAt() {
-        return inspectionFeeAcceptedAt;
-    }
+	public String getCurrencyCode() {
+		return currencyCode;
+	}
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-    
-    public String getCancellationReason() {
-        return cancellationReason;
-    }
+	public Boolean getInspectionFeeAccepted() {
+		return inspectionFeeAccepted;
+	}
 
-    public void setCancellationReason(String cancellationReason) {
-        this.cancellationReason = cancellationReason;
-    }
-    public LocalDateTime getProposedAppointmentStartDateTime() {
-        return proposedAppointmentStartDateTime;
-    }
+	public LocalDateTime getInspectionFeeAcceptedAt() {
+		return inspectionFeeAcceptedAt;
+	}
 
-    public void setProposedAppointmentStartDateTime(
-            LocalDateTime proposedAppointmentStartDateTime) {
-        this.proposedAppointmentStartDateTime = proposedAppointmentStartDateTime;
-    }
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
 
-    public LocalDateTime getProposedAppointmentEndDateTime() {
-        return proposedAppointmentEndDateTime;
-    }
+	public String getCancellationReason() {
+		return cancellationReason;
+	}
 
-    public void setProposedAppointmentEndDateTime(
-            LocalDateTime proposedAppointmentEndDateTime) {
-        this.proposedAppointmentEndDateTime = proposedAppointmentEndDateTime;
-    }
+	public void setCancellationReason(String cancellationReason) {
+		this.cancellationReason = cancellationReason;
+	}
 
-    public String getRescheduleRequestedBy() {
-        return rescheduleRequestedBy;
-    }
+	public LocalDateTime getProposedAppointmentStartDateTime() {
+		return proposedAppointmentStartDateTime;
+	}
 
-    public void setRescheduleRequestedBy(String rescheduleRequestedBy) {
-        this.rescheduleRequestedBy = rescheduleRequestedBy;
-    }
+	public void setProposedAppointmentStartDateTime(LocalDateTime proposedAppointmentStartDateTime) {
+		this.proposedAppointmentStartDateTime = proposedAppointmentStartDateTime;
+	}
 
-    public String getRescheduleReason() {
-        return rescheduleReason;
-    }
+	public LocalDateTime getProposedAppointmentEndDateTime() {
+		return proposedAppointmentEndDateTime;
+	}
 
-    public void setRescheduleReason(String rescheduleReason) {
-        this.rescheduleReason = rescheduleReason;
-    }
+	public void setProposedAppointmentEndDateTime(LocalDateTime proposedAppointmentEndDateTime) {
+		this.proposedAppointmentEndDateTime = proposedAppointmentEndDateTime;
+	}
 
-    public RescheduleStatus getRescheduleStatus() {
-        return rescheduleStatus;
-    }
+	public String getRescheduleRequestedBy() {
+		return rescheduleRequestedBy;
+	}
 
-    public void setRescheduleStatus(RescheduleStatus rescheduleStatus) {
-        this.rescheduleStatus = rescheduleStatus;
-    }
+	public void setRescheduleRequestedBy(String rescheduleRequestedBy) {
+		this.rescheduleRequestedBy = rescheduleRequestedBy;
+	}
+
+	public String getRescheduleReason() {
+		return rescheduleReason;
+	}
+
+	public void setRescheduleReason(String rescheduleReason) {
+		this.rescheduleReason = rescheduleReason;
+	}
+
+	public RescheduleStatus getRescheduleStatus() {
+		return rescheduleStatus;
+	}
+
+	public void setRescheduleStatus(RescheduleStatus rescheduleStatus) {
+		this.rescheduleStatus = rescheduleStatus;
+	}
+
+	// --------------------------------------------------
+	// PROFESSIONAL DISPLAY INFORMATION
+	// --------------------------------------------------
+
+	public String getWorkerName() {
+		return workerName;
+	}
+
+	public void setWorkerName(String workerName) {
+		this.workerName = workerName;
+	}
+
+	public String getWorkerProfession() {
+		return workerProfession;
+	}
+
+	public void setWorkerProfession(String workerProfession) {
+		this.workerProfession = workerProfession;
+	}
+
+	public String getWorkerSpecialization() {
+		return workerSpecialization;
+	}
+
+	public void setWorkerSpecialization(String workerSpecialization) {
+		this.workerSpecialization = workerSpecialization;
+	}
+
+	public Integer getWorkerExperienceYears() {
+		return workerExperienceYears;
+	}
+
+	public void setWorkerExperienceYears(Integer workerExperienceYears) {
+		this.workerExperienceYears = workerExperienceYears;
+	}
+
+	public String getWorkerProfilePhoto() {
+		return workerProfilePhoto;
+	}
+
+	public void setWorkerProfilePhoto(String workerProfilePhoto) {
+		this.workerProfilePhoto = workerProfilePhoto;
+	}
+
+	public String getWorkerCity() {
+		return workerCity;
+	}
+
+	public void setWorkerCity(String workerCity) {
+		this.workerCity = workerCity;
+	}
+
+	public String getWorkerLocality() {
+		return workerLocality;
+	}
+
+	public void setWorkerLocality(String workerLocality) {
+		this.workerLocality = workerLocality;
+	}
+
+	// --------------------------------------------------
+	// CUSTOMER SERVICE ADDRESS SNAPSHOTS
+	// --------------------------------------------------
+
+	public String getAddressLabel() {
+		return addressLabel;
+	}
+
+	public void setAddressLabel(String addressLabel) {
+		this.addressLabel = addressLabel;
+	}
+
+	public String getAddressLine() {
+		return addressLine;
+	}
+
+	public void setAddressLine(String addressLine) {
+		this.addressLine = addressLine;
+	}
+
+	public String getLandmark() {
+		return landmark;
+	}
+
+	public void setLandmark(String landmark) {
+		this.landmark = landmark;
+	}
+
+	public String getLocality() {
+		return locality;
+	}
+
+	public void setLocality(String locality) {
+		this.locality = locality;
+	}
+
+	public String getCity() {
+		return city;
+	}
+
+	public void setCity(String city) {
+		this.city = city;
+	}
+
+	public String getState() {
+		return state;
+	}
+
+	public void setState(String state) {
+		this.state = state;
+	}
+
+	public String getPincode() {
+		return pincode;
+	}
+
+	public void setPincode(String pincode) {
+		this.pincode = pincode;
+	}
 }
-

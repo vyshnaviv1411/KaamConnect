@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Job Details')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/my-jobs.css}">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content kc-job-details-page">
+
+            <a th:href="@{/customer/dashboard(tab='jobs')}"
+               class="kc-job-back-link">
+                <i class="bi bi-arrow-left"></i>
+                Back to My Jobs
+            </a>
+
+            <div class="kc-my-jobs-alert"
+                 th:if="${pageError != null}"
+                 th:text="${pageError}">
+            </div>
+
+            <th:block th:if="${job != null}">
+
+                <div class="kc-job-details-heading">
+
+                    <div>
+                        <span class="kc-my-jobs-eyebrow">JOB MANAGEMENT</span>
+
+                        <h1 th:text="${job.title}">Job title</h1>
+
+                        <p>
+                            Job ID:
+                            <strong th:text="${job.opportunityId}"></strong>
+                        </p>
+                    </div>
+
+                    <span class="kc-my-job-status"
+                          th:text="${job.status}"
+                          th:classappend="${job.status == 'OPEN'} ? ' status-open' :
+                                          (${job.status == 'FILLED'} ? ' status-filled' :
+                                          (${job.status == 'CLOSED'} ? ' status-closed' : ' status-expired'))">
+                        OPEN
+                    </span>
+
+                </div>
+
+				<div class="kc-job-action-bar"
+				     th:if="${job.status == 'OPEN'}">
+
+				    <a th:href="@{/customer/jobs/{id}/edit(id=${job.opportunityId})}"
+				       class="kc-job-action kc-job-edit">
+				        <i class="bi bi-pencil-square"></i>
+				        Edit job
+				    </a>
+
+				    <button type="button"
+				            class="kc-job-action kc-job-close"
+				            th:attr="data-job-id=${job.opportunityId}"
+				            onclick="closeCustomerJob(this)">
+				        <i class="bi bi-x-circle"></i>
+				        Close job
+				    </button>
+
+				</div>
+
+				<div class="kc-job-action-bar"
+				     th:if="${job.status == 'EXPIRED'}">
+
+				    <a th:href="@{/customer/jobs/{id}/repost(id=${job.opportunityId})}"
+				       class="kc-job-action kc-job-edit">
+				        <i class="bi bi-arrow-repeat"></i>
+				        Repost this job
+				    </a>
+
+				</div>
+
+				<section class="kc-job-panel kc-job-timeline">
+
+				    <div class="kc-job-panel-heading">
+				        <div>
+				            <span>JOB HISTORY</span>
+				            <h2>Activity and timestamps</h2>
+				        </div>
+				        <i class="bi bi-clock-history"></i>
+				    </div>
+
+				    <div class="kc-job-timeline-item">
+				        <span class="kc-job-timeline-dot"></span>
+				        <div>
+				            <strong>Opportunity created</strong>
+				            <p th:text="${job.createdAt != null ? job.createdAt : 'Not available'}">
+				                Created date
+				            </p>
+				        </div>
+				    </div>
+
+				    <div class="kc-job-timeline-item"
+				         th:if="${job.updatedAt != null and job.updatedAt != job.createdAt}">
+				        <span class="kc-job-timeline-dot"></span>
+				        <div>
+				            <strong>Last updated</strong>
+				            <p th:text="${job.updatedAt}">Updated date</p>
+				        </div>
+				    </div>
+
+				    <p class="kc-job-timeline-note">
+				        These are the creation and last-update timestamps. A full event-by-event
+				        activity log is not currently stored by the backend.
+				    </p>
+
+				</section>
+
+                <div class="kc-job-details-grid">
+
+                    <section class="kc-job-panel kc-job-description-panel">
+
+                        <div class="kc-job-panel-heading">
+                            <div>
+                                <span>OVERVIEW</span>
+                                <h2>About this job</h2>
+                            </div>
+                            <i class="bi bi-card-text"></i>
+                        </div>
+
+                        <p class="kc-job-full-description"
+                           th:text="${job.description}">
+                        </p>
+
+                        <div class="kc-job-information-grid">
+
+                            <div>
+                                <i class="bi bi-grid"></i>
+                                <span>Category</span>
+                                <strong th:text="${job.categoryName}">Category</strong>
+                            </div>
+
+                            <div>
+                                <i class="bi bi-calendar-event"></i>
+                                <span>Preferred date</span>
+                                <strong th:text="${job.preferredDate != null ? job.preferredDate : 'Flexible'}">
+                                    Flexible
+                                </strong>
+                            </div>
+
+                            <div>
+                                <i class="bi bi-clock"></i>
+                                <span>Preferred time</span>
+                                <strong th:text="${job.preferredTimeSlot != null ? job.preferredTimeSlot : 'Flexible'}">
+                                    Flexible
+                                </strong>
+                            </div>
+
+                            <div>
+                                <i class="bi bi-currency-rupee"></i>
+                                <span>Budget</span>
+                                <strong>
+                                    <span th:if="${job.minimumBudget != null}"
+                                          th:text="${job.minimumBudget}"></span>
+
+                                    <span th:if="${job.minimumBudget != null and job.maximumBudget != null}">
+                                        –
+                                    </span>
+
+                                    <span th:if="${job.maximumBudget != null}"
+                                          th:text="${job.maximumBudget}"></span>
+
+                                    <span th:if="${job.minimumBudget == null and job.maximumBudget == null}">
+                                        Not specified
+                                    </span>
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <section class="kc-job-panel">
+
+                        <div class="kc-job-panel-heading">
+                            <div>
+                                <span>SERVICE LOCATION</span>
+                                <h2>Where the work is needed</h2>
+                            </div>
+                            <i class="bi bi-geo-alt"></i>
+                        </div>
+
+                        <div class="kc-job-address">
+                            <strong th:text="${job.addressLine}">Address</strong>
+
+                            <p th:if="${job.landmark != null}"
+                               th:text="${job.landmark}">
+                            </p>
+
+                            <p>
+                                <span th:text="${job.locality}"></span>,
+                                <span th:text="${job.city}"></span>
+                            </p>
+
+                            <p>
+                                <span th:text="${job.state}"></span>
+                                -
+                                <span th:text="${job.pincode}"></span>
+                            </p>
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- PHOTO GALLERY -->
+
+                <section class="kc-job-panel kc-job-gallery-panel">
+
+                    <div class="kc-job-panel-heading">
+                        <div>
+                            <span>VISUAL DETAILS</span>
+                            <h2>Job photos</h2>
+                        </div>
+
+                        <span class="kc-job-photo-count"
+                              th:text="${#lists.size(jobPhotos)} + ' photos'">
+                            0 photos
+                        </span>
+                    </div>
+
+                    <div class="kc-job-gallery"
+                         th:if="${!#lists.isEmpty(jobPhotos)}">
+
+                        <a th:each="photo : ${jobPhotos}"
+                           th:href="@{/customer/jobs/{jobId}/photos/{photoId}
+                                     (jobId=${job.opportunityId},photoId=${photo.photoId})}"
+                           target="_blank"
+                           class="kc-job-gallery-item">
+
+                            <img th:src="@{/customer/jobs/{jobId}/photos/{photoId}
+                                           (jobId=${job.opportunityId},photoId=${photo.photoId})}"
+                                 alt="Job photo"
+                                 loading="lazy">
+                        </a>
+
+                    </div>
+
+                    <div class="kc-job-no-photos"
+                         th:if="${#lists.isEmpty(jobPhotos)}">
+
+                        <i class="bi bi-images"></i>
+                        <p>No photos were uploaded for this job.</p>
+
+                    </div>
+
+                </section>
+
+                <!-- WORKER INTERESTS -->
+
+                <section class="kc-job-panel kc-job-interests-panel">
+
+                    <div class="kc-job-panel-heading">
+                        <div>
+                            <span>PROFESSIONAL RESPONSES</span>
+                            <h2>Interested workers</h2>
+                        </div>
+
+                        <span class="kc-job-interest-count"
+                              th:text="${#lists.size(jobInterests)}">
+                            0
+                        </span>
+                    </div>
+
+                    <div class="kc-job-no-interests"
+                         th:if="${#lists.isEmpty(jobInterests)}">
+
+                        <i class="bi bi-people"></i>
+
+                        <h3>No worker interest yet</h3>
+
+                        <p>
+                            When a professional expresses interest,
+                            their details and message will appear here.
+                        </p>
+
+                    </div>
+
+                    <div class="kc-job-worker-list"
+                         th:if="${!#lists.isEmpty(jobInterests)}">
+
+                        <article class="kc-job-worker-card"
+                                 th:each="interest : ${jobInterests}">
+
+                            <div class="kc-job-worker-avatar">
+                                <i class="bi bi-person"></i>
+                            </div>
+
+                            <div class="kc-job-worker-main">
+
+                                <div class="kc-job-worker-heading">
+
+                                    <div>
+                                        <h3 th:text="${interest.workerName}">
+                                            Worker name
+                                        </h3>
+
+                                        <span th:text="${interest.workerProfession}">
+                                            Profession
+                                        </span>
+                                    </div>
+
+                                    <span class="kc-job-interest-status"
+                                          th:text="${interest.status}">
+                                        PENDING
+                                    </span>
+
+                                </div>
+
+                                <p class="kc-job-worker-message"
+                                   th:text="${interest.message != null ? interest.message : 'No message provided.'}">
+                                </p>
+
+                                <small th:text="${interest.createdAt}">
+                                    Date
+                                </small>
+
+                                <div class="kc-job-worker-actions"
+                                     th:if="${job.status == 'OPEN' and interest.status == 'PENDING'}">
+
+                                    <button type="button"
+                                            class="kc-job-accept-button"
+                                            th:attr="data-job-id=${job.opportunityId},
+                                                     data-interest-id=${interest.interestId}"
+                                            onclick="processCustomerInterest(this, 'accept')">
+                                        <i class="bi bi-check-lg"></i>
+                                        Select worker
+                                    </button>
+
+                                    <button type="button"
+                                            class="kc-job-reject-button"
+                                            th:attr="data-job-id=${job.opportunityId},
+                                                     data-interest-id=${interest.interestId}"
+                                            onclick="processCustomerInterest(this, 'reject')">
+                                        <i class="bi bi-x-lg"></i>
+                                        Reject
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                    <div class="kc-job-selection-note"
+                         th:if="${job.status == 'OPEN' and !#lists.isEmpty(jobInterests)}">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        <p>
+                            Selecting a worker marks this opportunity as FILLED
+                            and rejects the other pending interests.
+                            It does not create a confirmed booking. Continue
+                            through the booking workflow separately.
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </th:block>
+
+        </div>
+
+    </main>
+
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+<script th:src="@{/js/customer-job-management.js}"></script>
+
+</body>
+</html>

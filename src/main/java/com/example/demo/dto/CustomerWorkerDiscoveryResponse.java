@@ -2,7 +2,7 @@ package com.example.demo.dto;
 
 import com.example.demo.entity.IdentityVerificationStatus;
 import com.example.demo.entity.SkillVerificationStatus;
-
+import java.math.BigDecimal;
 public class CustomerWorkerDiscoveryResponse {
 
     private Long workerProfileId;
@@ -40,7 +40,9 @@ public class CustomerWorkerDiscoveryResponse {
     private String matchedPincode;
 
     private WorkerDailySlotsResponse dailyAvailability;
+    private BigDecimal roadDistanceKm;
 
+    private String distanceCategory;
     public CustomerWorkerDiscoveryResponse(
             Long workerProfileId,
             String workerName,
@@ -59,7 +61,9 @@ public class CustomerWorkerDiscoveryResponse {
             String matchedCity,
             String matchedState,
             String matchedPincode,
-            WorkerDailySlotsResponse dailyAvailability) {
+            WorkerDailySlotsResponse dailyAvailability,
+            BigDecimal roadDistanceKm,
+            String distanceCategory) {
 
         this.workerProfileId = workerProfileId;
         this.workerName = workerName;
@@ -79,8 +83,17 @@ public class CustomerWorkerDiscoveryResponse {
         this.matchedState = matchedState;
         this.matchedPincode = matchedPincode;
         this.dailyAvailability = dailyAvailability;
+        this.roadDistanceKm = roadDistanceKm;
+        this.distanceCategory = distanceCategory;}
+
+    public BigDecimal getRoadDistanceKm() {
+        return roadDistanceKm;
     }
 
+    public String getDistanceCategory() {
+        return distanceCategory;
+    }
+    
     public Long getWorkerProfileId() {
         return workerProfileId;
     }

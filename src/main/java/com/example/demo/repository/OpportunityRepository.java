@@ -51,4 +51,8 @@ public interface OpportunityRepository
             @Param("customerProfileId") Long customerProfileId,
             @Param("worker") WorkerProfile worker
     );
+    
+    List<Opportunity> findByStatusAndPreferredDateIsNotNull(
+            OpportunityStatus status
+    );
 }

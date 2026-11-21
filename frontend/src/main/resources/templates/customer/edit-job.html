@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Edit Job')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/post-job.css}">
+    <link rel="stylesheet" th:href="@{/css/my-jobs.css}">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content">
+
+            <a th:href="@{/customer/jobs/{id}(id=${job.opportunityId})}"
+               class="kc-job-back-link">
+                <i class="bi bi-arrow-left"></i>
+                Back to job details
+            </a>
+
+            <section class="kc-post-job-hero">
+                <span>UPDATE YOUR REQUIREMENT</span>
+                <h1>Edit your job</h1>
+                <p>Update the details so professionals have the latest information.</p>
+            </section>
+
+            <section class="kc-post-job-card kc-edit-job-card">
+
+                <form id="kcEditJobForm"
+                      th:attr="data-job-id=${job.opportunityId}">
+
+                    <div class="kc-form-group">
+                        <label for="editJobTitle">Job title *</label>
+
+                        <input id="editJobTitle"
+                               type="text"
+                               maxlength="150"
+                               required
+                               th:value="${job.title}">
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="editJobCategory">Service category *</label>
+
+                        <select id="editJobCategory" required>
+                            <option value="">Choose a category</option>
+
+                            <option th:each="category : ${categories}"
+                                    th:value="${category.categoryId}"
+                                    th:text="${category.categoryName}"
+                                    th:selected="${category.categoryId == job.categoryId}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="editJobDescription">Description *</label>
+
+                        <textarea id="editJobDescription"
+                                  rows="6"
+                                  maxlength="2000"
+                                  required
+                                  th:text="${job.description}">
+                        </textarea>
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="editJobAddress">Service address *</label>
+
+                        <select id="editJobAddress" required>
+                            <option value="">Choose a saved address</option>
+
+                            <option th:each="address : ${addresses}"
+                                    th:value="${address.addressId}"
+                                    th:text="${address.addressLabel + ' — ' + address.addressLine + ', ' + address.locality}"
+                                    th:selected="${address.addressId == job.addressId}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="kc-post-job-two-columns">
+
+                        <div class="kc-form-group">
+                            <label for="editMinimumBudget">Minimum budget (₹)</label>
+
+                            <input id="editMinimumBudget"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   th:value="${job.minimumBudget}">
+                        </div>
+
+                        <div class="kc-form-group">
+                            <label for="editMaximumBudget">Maximum budget (₹)</label>
+
+                            <input id="editMaximumBudget"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   th:value="${job.maximumBudget}">
+                        </div>
+
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="editPreferredDate">Preferred date</label>
+
+                        <input id="editPreferredDate"
+                               type="date"
+                               th:value="${job.preferredDate}">
+                    </div>
+
+                    <div class="kc-form-group">
+                        <label for="editPreferredTimeSlot">Preferred time</label>
+
+                        <select id="editPreferredTimeSlot">
+                            <option value="">Flexible</option>
+
+                            <option value="08:00-10:00"
+                                    th:selected="${job.preferredTimeSlot == '08:00-10:00'}">
+                                8 AM – 10 AM
+                            </option>
+
+                            <option value="10:00-12:00"
+                                    th:selected="${job.preferredTimeSlot == '10:00-12:00'}">
+                                10 AM – 12 PM
+                            </option>
+
+                            <option value="12:00-14:00"
+                                    th:selected="${job.preferredTimeSlot == '12:00-14:00'}">
+                                12 PM – 2 PM
+                            </option>
+
+                            <option value="14:00-16:00"
+                                    th:selected="${job.preferredTimeSlot == '14:00-16:00'}">
+                                2 PM – 4 PM
+                            </option>
+
+                            <option value="16:00-18:00"
+                                    th:selected="${job.preferredTimeSlot == '16:00-18:00'}">
+                                4 PM – 6 PM
+                            </option>
+
+                            <option value="18:00-20:00"
+                                    th:selected="${job.preferredTimeSlot == '18:00-20:00'}">
+                                6 PM – 8 PM
+                            </option>
+                        </select>
+                    </div>
+
+                    <div id="kcEditJobMessage"
+                         class="kc-post-job-message"
+                         role="status"
+                         aria-live="polite">
+                    </div>
+
+                    <button type="submit"
+                            class="kc-post-job-submit"
+                            id="kcEditJobSubmit">
+                        <span>Save changes</span>
+                        <i class="bi bi-check2"></i>
+                    </button>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+<script th:src="@{/js/customer-job-management.js}"></script>
+
+</body>
+</html>

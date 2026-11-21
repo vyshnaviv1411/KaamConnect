@@ -44,6 +44,17 @@ public class Opportunity {
 
     @Column(precision = 12, scale = 2)
     private BigDecimal maximumBudget;
+    
+    @Column(length = 20)
+    private String preferredTimeSlot;
+
+    public String getPreferredTimeSlot() {
+        return preferredTimeSlot;
+    }
+
+    public void setPreferredTimeSlot(String preferredTimeSlot) {
+        this.preferredTimeSlot = preferredTimeSlot;
+    }
 
     private LocalDate preferredDate;
 

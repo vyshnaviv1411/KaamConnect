@@ -6,9 +6,11 @@
     <th:block th:replace="~{fragments/head :: head('Customer Dashboard')}"></th:block>
 
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+		<link rel="stylesheet" th:href="@{/css/my-bookings.css}">
     <link rel="stylesheet" th:href="@{/css/customer.css}">
     <link rel="stylesheet" th:href="@{/css/customer-account.css}">
 		<link rel="stylesheet" th:href="@{/css/customer-discover.css}">
+				<link rel="stylesheet" th:href="@{/css/my-jobs.css}">
 </head>
 
 <body class="kc-dashboard-body">
@@ -57,11 +59,10 @@
                                 Find a Professional
                             </a>
 
-                            <a th:href="@{/customer/dashboard(tab='post-job')}"
-                               class="kc-btn-secondary">
-                                <i class="bi bi-plus-circle"></i>
-                                Post a Job
-                            </a>
+							<a th:href="@{/customer/post-job}" class="kc-btn-secondary">
+							    <i class="bi bi-plus-circle"></i>
+							    Post a Job
+							</a>
 
                         </div>
                     </div>
@@ -312,12 +313,28 @@
 
                 </th:block>
 
+				<!-- CUSTOMER MY BOOKINGS WORKSPACE -->
+				<th:block th:if="${activeTab == 'bookings'}">
+
+				    <section th:replace="~{customer/my-bookings :: myBookings}">
+				    </section>
+
+				</th:block>
+				<!-- CUSTOMER MY JOBS WORKSPACE -->
+				<th:block th:if="${activeTab == 'jobs'}">
+
+				    <section th:replace="~{customer/my-jobs :: myJobs}">
+				    </section>
+
+				</th:block>
+				
                 <!-- OTHER CUSTOMER TABS -->
 				<section class="kc-section-placeholder"
 				th:if="${!isOverview
 				        and activeTab != 'account'
-				        and activeTab != 'discover'}">
-
+				        and activeTab != 'discover'
+				        and activeTab != 'bookings'
+				        and activeTab != 'jobs'}">
                     <div class="kc-placeholder-icon">
                         <i class="bi bi-stars"></i>
                     </div>
@@ -366,5 +383,9 @@
     <script th:src="@{/js/customer-account.js}"></script>
 	<!-- Customer Discover Services -->
 	<script th:src="@{/js/customer-discover.js}"></script>
+	
+	<!-- Customer My Bookings -->
+	<script th:src="@{/js/my-bookings.js}"></script>
+		<script th:src="@{/js/customer-job-management.js}"></script>
 </body>
 </html>

@@ -612,6 +612,213 @@
 
 					</section>
 
+					
+					<!-- =========================================
+					     CUSTOMER BOOKING PANEL
+					========================================= -->
+
+					<section id="customerBookingPanel"
+					         class="kc-booking-panel"
+					         hidden>
+
+					    <div class="kc-booking-panel-heading">
+
+					        <span class="kc-service-section-eyebrow">
+					            YOUR APPOINTMENT
+					        </span>
+
+					        <h2>Complete your inspection booking</h2>
+
+					        <p>
+					            Review your selected professional and appointment,
+					            describe your requirement, and check the inspection fee.
+					        </p>
+
+					    </div>
+
+					    <!-- SELECTED PROFESSIONAL AND SLOT -->
+
+					    <div class="kc-booking-selection">
+
+					        <div class="kc-booking-selection-icon">
+					            <i class="bi bi-person-check"></i>
+					        </div>
+
+							<div>
+							    <span>SELECTED PROFESSIONAL</span>
+
+							    <h3 id="bookingProfessionalName">
+							        Professional
+							    </h3>
+
+							    <p id="bookingProfessionalDetails">
+							        Professional details
+							    </p>
+
+							    <p id="bookingAppointmentTime">
+							        Appointment details
+							    </p>
+							</div>
+
+					    </div>
+
+					    <!-- PROBLEM DESCRIPTION -->
+
+					    <div class="kc-booking-form-group">
+
+					        <label for="bookingProblemDescription">
+					            Describe your problem
+					        </label>
+
+					        <textarea id="bookingProblemDescription"
+					                  maxlength="2000"
+					                  rows="5"
+					                  placeholder="Explain what service you need, what happened, and any important details..."
+					                  required></textarea>
+
+					        <small>
+					            Maximum 2,000 characters.
+					            Please provide enough detail for the professional.
+					        </small>
+
+					    </div>
+
+					    <!-- QUOTATION ACTION -->
+
+					    <button type="button"
+					            id="getInspectionFeeBtn"
+					            class="kc-booking-primary-btn">
+
+					        <i class="bi bi-receipt"></i>
+					        Calculate inspection fee
+
+					    </button>
+
+					    <p id="bookingQuoteMessage"
+					       class="kc-booking-message"
+					       role="status"
+					       aria-live="polite"></p>
+
+					    <!-- QUOTATION RESULT -->
+
+					    <div id="bookingQuoteSection"
+					         class="kc-booking-quote"
+					         hidden>
+
+					        <div class="kc-booking-quote-heading">
+					            <div>
+					                <span>INSPECTION FEE</span>
+					                <h3>Review your fee</h3>
+					            </div>
+
+					            <i class="bi bi-receipt-cutoff"></i>
+					        </div>
+
+							<div class="kc-booking-fee-row">
+							    <span>Round-trip road distance</span>
+							    <strong id="bookingRoundTripDistance">—</strong>
+							</div>
+
+							<div class="kc-booking-fee-row">
+							    <span>Travel rate</span>
+							    <strong id="bookingTravelRate">—</strong>
+							</div>
+
+							<div class="kc-booking-fee-row">
+							    <span>Base inspection fee</span>
+							    <strong id="bookingBaseFee">—</strong>
+							</div>
+
+							<div class="kc-booking-fee-row">
+							    <span>Travel charge</span>
+							    <strong id="bookingTravelFee">—</strong>
+							</div>
+
+					        <div class="kc-booking-fee-row kc-booking-total">
+					            <span>Final inspection fee</span>
+					            <strong id="bookingFinalFee">—</strong>
+					        </div>
+
+					        <p class="kc-booking-fee-note">
+					            This is the inspection fee calculated by KaamConnect.
+					            It is not the final service quotation.
+					        </p>
+
+					        <label class="kc-booking-acceptance">
+
+					            <input type="checkbox"
+					                   id="acceptInspectionFee">
+
+					            <span>
+					                I have reviewed and accept the inspection fee
+					                displayed above.
+					            </span>
+
+					        </label>
+
+					        <button type="button"
+					                id="confirmCustomerBookingBtn"
+					                class="kc-booking-primary-btn"
+					                disabled>
+
+					            <i class="bi bi-calendar-check"></i>
+					            Confirm inspection booking
+
+					        </button>
+
+					    </div>
+
+					</section>
+
+					<!-- BOOKING CONFIRMATION -->
+
+					<section id="bookingSuccessPanel"
+					         class="kc-booking-success"
+					         hidden>
+
+					    <div class="kc-booking-success-icon">
+					        <i class="bi bi-check-lg"></i>
+					    </div>
+
+					    <span>BOOKING REQUEST SUBMITTED</span>
+
+					    <h2>Your inspection request is placed!</h2>
+
+					    <p>
+					        Your booking request has been submitted successfully.
+					        You can view its status in your customer dashboard.
+					    </p>
+
+					    <div class="kc-booking-success-details">
+
+					        <div>
+					            <span>Booking ID</span>
+					            <strong id="confirmedBookingId">—</strong>
+					        </div>
+
+					        <div>
+					            <span>Booking status</span>
+					            <strong id="confirmedBookingStatus">—</strong>
+					        </div>
+
+					        <div>
+					            <span>Inspection fee</span>
+					            <strong id="confirmedBookingFee">—</strong>
+					        </div>
+
+					    </div>
+
+					    <a th:href="@{/customer/dashboard}"
+					       class="kc-booking-primary-btn">
+
+					        Go to customer dashboard
+					        <i class="bi bi-arrow-right"></i>
+
+					    </a>
+
+					</section>
+
+					
                     <!-- =====================================
                          FINAL CALL TO ACTION
                     ====================================== -->

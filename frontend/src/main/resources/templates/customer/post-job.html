@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Post a Job')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/post-job.css}">
+	<meta name="_csrf" th:content="${_csrf.token}">
+	<meta name="_csrf_header" th:content="${_csrf.headerName}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content">
+
+            <section class="kc-post-job-hero">
+                <span>YOUR PROJECT, YOUR WAY</span>
+                <h1>Tell us what you need help with.</h1>
+                <p>
+                    Describe your requirement, share a few photos
+                    and let suitable local professionals find your job.
+                </p>
+            </section>
+
+            <div class="kc-post-job-layout">
+
+                <section class="kc-post-job-card">
+
+                    <div class="kc-post-job-heading">
+                        <span>NEW OPPORTUNITY</span>
+                        <h2>Job details</h2>
+                        <p>Fields marked with * are required.</p>
+                    </div>
+
+                    <div class="alert alert-danger"
+                         th:if="${pageError != null}"
+                         th:text="${pageError}">
+                    </div>
+
+                    <form id="kcPostJobForm">
+
+                        <div class="kc-form-group">
+                            <label for="jobTitle">Job title *</label>
+                            <input id="jobTitle"
+                                   name="title"
+                                   type="text"
+                                   maxlength="150"
+                                   placeholder="Example: Complete bathroom plumbing repair"
+                                   required>
+                        </div>
+
+                        <div class="kc-form-group">
+                            <label for="jobCategory">Service category *</label>
+                            <select id="jobCategory" required>
+                                <option value="">Choose a category</option>
+                                <option th:each="category : ${categories}"
+                                        th:value="${category.categoryId}"
+                                        th:text="${category.categoryName}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="kc-form-group">
+                            <label for="jobDescription">Describe your requirement *</label>
+                            <textarea id="jobDescription"
+                                      maxlength="2000"
+                                      rows="6"
+                                      placeholder="Explain the problem, what needs to be done and any important details..."
+                                      required></textarea>
+                            <small>Maximum 2,000 characters.</small>
+                        </div>
+
+                        <div class="kc-form-group">
+                            <label for="jobAddress">Service address *</label>
+                            <select id="jobAddress" required>
+                                <option value="">Choose a saved address</option>
+                                <option th:each="address : ${addresses}"
+                                        th:value="${address.addressId}"
+                                        th:text="${address.addressLabel + ' — ' + address.addressLine + ', ' + address.locality}">
+                                </option>
+                            </select>
+
+                            <a th:href="@{/customer/dashboard(tab='account')}"
+                               class="kc-post-job-subtle-link">
+                                Manage saved addresses
+                            </a>
+                        </div>
+
+                        <div class="kc-post-job-two-columns">
+
+                            <div class="kc-form-group">
+                                <label for="minimumBudget">Minimum budget (₹)</label>
+                                <input id="minimumBudget"
+                                       type="number"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Optional">
+                            </div>
+
+                            <div class="kc-form-group">
+                                <label for="maximumBudget">Maximum budget (₹)</label>
+                                <input id="maximumBudget"
+                                       type="number"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Optional">
+                            </div>
+
+                        </div>
+
+						
+						<div class="kc-form-group">
+						    <label for="preferredDate">Preferred service date</label>
+						    <input id="preferredDate"
+						           type="date">
+						</div>
+
+						<div class="kc-form-group">
+						    <label for="preferredTimeSlot">Preferred time slot</label>
+
+						    <select id="preferredTimeSlot">
+						        <option value="">Choose a preferred time slot</option>
+						        <option value="08:00-10:00">8 AM – 10 AM</option>
+						        <option value="10:00-12:00">10 AM – 12 PM</option>
+						        <option value="12:00-14:00">12 PM – 2 PM</option>
+						        <option value="14:00-16:00">2 PM – 4 PM</option>
+						        <option value="16:00-18:00">4 PM – 6 PM</option>
+						        <option value="18:00-20:00">6 PM – 8 PM</option>
+						    </select>
+
+						    <small>Select the time that works best for you.</small>
+						</div>
+						
+						<small id="preferredTimeSlotHint">
+						    Select a date to see available time slots.
+						</small>
+
+                        <div class="kc-form-group">
+
+                            <label>Upload job photos</label>
+
+                            <div class="kc-photo-dropzone"
+                                 id="kcPhotoDropzone">
+
+                                <i class="bi bi-cloud-arrow-up"></i>
+
+                                <strong>Choose photos to upload</strong>
+
+                                <span>
+                                    JPEG or PNG · Up to 5 photos · 5 MB each
+                                </span>
+
+                                <input id="jobPhotos"
+                                       type="file"
+                                       accept="image/jpeg,image/png"
+                                       multiple>
+                            </div>
+
+                            <div id="kcPhotoPreview"
+                                 class="kc-photo-preview"></div>
+
+                        </div>
+
+                        <div id="kcPostJobMessage"
+                             class="kc-post-job-message"
+                             role="status"
+                             aria-live="polite">
+                        </div>
+
+                        <button type="submit"
+                                id="kcPostJobSubmit"
+                                class="kc-post-job-submit">
+                            <span>Post my job</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <aside class="kc-post-job-aside">
+
+                    <div class="kc-post-job-tip-card">
+                        <i class="bi bi-lightbulb"></i>
+                        <h3>Tips for a better response</h3>
+                        <ul>
+                            <li>Use a clear and specific job title.</li>
+                            <li>Explain the problem in detail.</li>
+                            <li>Choose the correct service category.</li>
+                            <li>Add photos to help professionals understand the work.</li>
+                            <li>Choose the address where the service is required.</li>
+                        </ul>
+                    </div>
+
+                    <div class="kc-post-job-note">
+                        <i class="bi bi-shield-check"></i>
+                        <div>
+                            <strong>Your job is not a confirmed booking.</strong>
+                            <p>
+                                Posting a job lets professionals discover
+                                your requirement. A booking or job agreement
+                                happens later through the relevant workflow.
+                            </p>
+                        </div>
+                    </div>
+
+                </aside>
+
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+
+<script th:src="@{/js/post-job.js}"></script>
+
+</body>
+</html>

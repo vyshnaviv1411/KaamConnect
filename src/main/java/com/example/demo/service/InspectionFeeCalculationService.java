@@ -215,8 +215,8 @@ public class InspectionFeeCalculationService {
         BigDecimal finalFee = rawFee
                 .max(minimumFee)
                 .min(maximumFee)
-                .setScale(2, RoundingMode.HALF_UP);
-
+                .setScale(0, RoundingMode.HALF_UP);
+        
         // Return complete fee breakdown
         return new InspectionFeeCalculationResponse(
                 roundedDistance,

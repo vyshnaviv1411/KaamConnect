@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import com.example.demo.entity.OpportunityStatus;
 
 public record OpportunityResponse(
+
         Long opportunityId,
         Long customerProfileId,
         Long categoryId,
@@ -17,6 +18,7 @@ public record OpportunityResponse(
         BigDecimal minimumBudget,
         BigDecimal maximumBudget,
         LocalDate preferredDate,
+        String preferredTimeSlot,
         String addressLine,
         String landmark,
         String locality,
@@ -27,5 +29,8 @@ public record OpportunityResponse(
         Double longitude,
         OpportunityStatus status,
         long interestCount,
-        LocalDateTime createdAt
-) {}
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
+
+) {
+}

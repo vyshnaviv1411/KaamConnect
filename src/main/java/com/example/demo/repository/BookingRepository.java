@@ -81,4 +81,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LocalDateTime requestedStart,
             Long excludedBookingId
     );
+    
+
+List<Booking> findByBookingStatusAndAppointmentStartDateTimeLessThanEqual(
+        BookingStatus bookingStatus,
+        LocalDateTime appointmentStartDateTime
+);
+
 }

@@ -20,6 +20,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
     "use strict";
 
+	// ---------------------------------------------------------
+	// SPRING SECURITY CSRF TOKEN
+	// Required for POST/PUT/PATCH/DELETE AJAX requests.
+	// ---------------------------------------------------------
+
+	function getCsrfHeaders() {
+
+	    const csrfToken = document.querySelector(
+	        'meta[name="_csrf"]'
+	    )?.getAttribute("content");
+
+	    const csrfHeader = document.querySelector(
+	        'meta[name="_csrf_header"]'
+	    )?.getAttribute("content");
+
+	    if (!csrfToken || !csrfHeader) {
+	        console.error("KaamConnect: CSRF token not found.");
+	        return {};
+	    }
+
+	    return {
+	        [csrfHeader]: csrfToken
+	    };
+	}
+	
     const page = document.getElementById(
         "serviceDetailsContent"
     );
@@ -55,6 +80,66 @@ document.addEventListener("DOMContentLoaded", function () {
     const pageInfo = document.getElementById(
         "professionalPageInfo"
     );
+	
+	
+	// BOOKING INTERFACE ELEMENTS
+
+	const bookingPanel = document.getElementById(
+	    "customerBookingPanel"
+	);
+
+	const bookingSuccessPanel = document.getElementById(
+	    "bookingSuccessPanel"
+	);
+
+	const bookingProfessionalName = document.getElementById(
+	    "bookingProfessionalName"
+	);
+
+	const bookingProfessionalDetails = document.getElementById(
+	    "bookingProfessionalDetails"
+	);	
+	
+	const bookingAppointmentTime = document.getElementById(
+	    "bookingAppointmentTime"
+	);
+
+	const bookingProblemDescription = document.getElementById(
+	    "bookingProblemDescription"
+	);
+
+	const bookingRoundTripDistance = document.getElementById(
+	    "bookingRoundTripDistance"
+	);
+
+	const bookingTravelRate = document.getElementById(
+	    "bookingTravelRate"
+	);	
+	
+	const getInspectionFeeBtn = document.getElementById(
+	    "getInspectionFeeBtn"
+	);
+
+	const bookingQuoteMessage = document.getElementById(
+	    "bookingQuoteMessage"
+	);
+
+	const bookingQuoteSection = document.getElementById(
+	    "bookingQuoteSection"
+	);
+
+	const acceptInspectionFee = document.getElementById(
+	    "acceptInspectionFee"
+	);
+
+	const confirmCustomerBookingBtn = document.getElementById(
+	    "confirmCustomerBookingBtn"
+	);
+
+	let selectedBookingSlot = null;
+	let currentInspectionQuote = null;
+	let bookingSubmissionInProgress = false;
+
 
     if (!page || !container || !dateInput) {
         return;
@@ -68,7 +153,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const specialisationId = page.dataset.serviceId;
 
     const PAGE_SIZE = 6;
+	// Customers cannot select dates before today.
+	dateInput.min = getToday();
 
+	// Default to today when no date has been selected.
+	if (!dateInput.value || dateInput.value < getToday()) {
+	    dateInput.value = getToday();
+	}
     let currentPage = 0;
     let totalPages = 0;
     let currentRequestController = null;
@@ -519,136 +610,662 @@ document.addEventListener("DOMContentLoaded", function () {
        9. APPOINTMENT SLOT RENDERING
     ===================================================== */
 
-    function createSlotsSection(worker) {
+	
+	/* =====================================================
+	   BOOKING — SELECT AN ACTUAL AVAILABILITY SLOT
+	===================================================== */
 
-        const section = createElement(
-            "div",
-            "kc-professional-slots"
-        );
+	function selectBookingSlot(worker, slot) {
 
-        const availability = worker.dailyAvailability;
+	    if (!worker || !slot) {
+	        return;
+	    }
 
-        const heading = createElement(
-            "div",
-            "kc-professional-slots-heading"
-        );
+		const slotStart = new Date(
+		    slot.startDateTime
+		);
 
-        heading.appendChild(
-            createElement(
-                "strong",
-                "",
-                "Appointment slots"
-            )
-        );
+		if (
+		    isNaN(slotStart.getTime()) ||
+		    slotStart.getTime() <= Date.now()
+		) {
+		    alert(
+		        "This appointment time has already passed. Please select another slot."
+		    );
 
-        if (availability && availability.date) {
+		    return;
+		}
+		
+	    if (!worker.workerProfileId) {
 
-            heading.appendChild(
-                createElement(
-                    "span",
-                    "",
-                    formatDate(availability.date)
-                )
-            );
+	        alert(
+	            "The professional profile ID is missing. Please refresh the professionals."
+	        );
 
-        }
+	        return;
+	    }
 
-        section.appendChild(heading);
+	    if (!slot.startDateTime || !slot.endDateTime) {
 
-        const slots = availability &&
-            Array.isArray(availability.slots)
-                ? availability.slots
-                : [];
+	        alert(
+	            "The selected appointment slot is invalid."
+	        );
 
-        if (
-            !availability ||
-            availability.availableForWork !== true ||
-            slots.length === 0
-        ) {
+	        return;
+	    }
 
-            section.appendChild(
-                createElement(
-                    "p",
-                    "kc-professional-no-slots",
-                    "No appointment slots are available for this date."
-                )
-            );
+	    if (!bookingPanel) {
+	        console.error("Customer booking panel was not found.");
+	        return;
+	    }
 
-            return section;
+	    selectedBookingSlot = {
+	        workerProfileId: Number(worker.workerProfileId),
+	        specialisationId: Number(specialisationId),
+	        workerName: worker.workerName || "Professional",
+	        appointmentStartDateTime: slot.startDateTime,
+	        appointmentEndDateTime: slot.endDateTime
+	    };
 
-        }
+	    currentInspectionQuote = null;
 
-        const slotList = createElement(
-            "div",
-            "kc-professional-slot-list"
-        );
+	    bookingPanel.hidden = false;
 
-        slots.forEach(function (slot) {
+	    if (bookingSuccessPanel) {
+	        bookingSuccessPanel.hidden = true;
+	    }
 
-            const start = formatTime(
-                slot.startDateTime
-            );
+	    bookingProfessionalName.textContent =
+	        selectedBookingSlot.workerName;
 
-            const end = formatTime(
-                slot.endDateTime
-            );
+			// Display the actual professional information.
 
-            if (!start || !end) {
-                return;
-            }
+			const professionalDetails = [
 
-            const slotChip = createElement(
-                "span",
-                "kc-professional-slot-chip"
-            );
+			    worker.profession ||
+			    worker.specialization ||
+			    worker.specialisationName,
 
-            slotChip.appendChild(
-                createIcon("bi bi-clock")
-            );
+			    worker.experienceYears !== null &&
+			    worker.experienceYears !== undefined
+			        ? worker.experienceYears + " years experience"
+			        : null,
 
-            slotChip.appendChild(
-                document.createTextNode(
-                    start + " – " + end
-                )
-            );
+			    getProfessionalLocation(worker)
 
-            slotList.appendChild(slotChip);
+			].filter(Boolean);
 
-        });
+			bookingProfessionalDetails.textContent =
+			    professionalDetails.join(" • ");
+			
+	    bookingAppointmentTime.textContent =
+	        formatDate(slot.startDateTime.split("T")[0]) +
+	        " • " +
+	        formatTime(slot.startDateTime) +
+	        " – " +
+	        formatTime(slot.endDateTime);
 
-        if (slotList.children.length === 0) {
+	    bookingProblemDescription.value = "";
 
-            section.appendChild(
-                createElement(
-                    "p",
-                    "kc-professional-no-slots",
-                    "No valid appointment times were returned."
-                )
-            );
+	    bookingQuoteSection.hidden = true;
 
-        } else {
+	    bookingQuoteMessage.textContent = "";
 
-            section.appendChild(slotList);
+	    acceptInspectionFee.checked = false;
 
-        }
+	    confirmCustomerBookingBtn.disabled = true;
 
-        if (availability.appointmentDurationMinutes) {
+	    getInspectionFeeBtn.disabled = false;
 
-            section.appendChild(
-                createElement(
-                    "small",
-                    "kc-professional-duration",
-                    "Appointment duration: " +
-                    availability.appointmentDurationMinutes +
-                    " minutes"
-                )
-            );
+	    getInspectionFeeBtn.innerHTML =
+	        '<i class="bi bi-receipt"></i> Calculate inspection fee';
 
-        }
+	    bookingPanel.scrollIntoView({
+	        behavior: "smooth",
+	        block: "start"
+	    });
 
-        return section;
+	}
 
-    }
+	
+	/* =====================================================
+	   BOOKING — FORMAT CURRENCY
+	===================================================== */
+
+	function formatBookingMoney(amount, currencyCode) {
+
+	    const value = Number(amount);
+
+	    if (!Number.isFinite(value)) {
+	        return "Not available";
+	    }
+
+	    const currency = currencyCode || "INR";
+
+	    try {
+
+	        return new Intl.NumberFormat("en-IN", {
+	            style: "currency",
+	            currency: currency
+	        }).format(value);
+
+	    } catch (error) {
+
+	        return currency + " " + value.toFixed(2);
+
+	    }
+
+	}
+
+
+	/* =====================================================
+	   BOOKING — FETCH INSPECTION FEE QUOTATION
+	===================================================== */
+
+	async function fetchInspectionFeeQuote() {
+
+	    if (!selectedBookingSlot) {
+
+	        bookingQuoteMessage.textContent =
+	            "Please select a professional and appointment slot first.";
+
+	        return;
+
+	    }
+
+	   
+		// Problem description is optional.
+		const problem = bookingProblemDescription.value.trim();
+
+		// But the maximum length still applies.
+		if (problem.length > 2000) {
+		    bookingQuoteMessage.textContent =
+		        "Your description cannot exceed 2,000 characters.";
+
+		    bookingProblemDescription.focus();
+		    return;
+		}
+	    getInspectionFeeBtn.disabled = true;
+
+	    getInspectionFeeBtn.textContent =
+	        "Calculating inspection fee...";
+
+	    bookingQuoteMessage.textContent =
+	        "Calculating your inspection fee. Please wait.";
+
+	    bookingQuoteSection.hidden = true;
+
+	    currentInspectionQuote = null;
+
+	    try {
+
+	        const response = await fetch(
+	            "/customer/api/bookings/inspection-fee",
+	            {
+	                method: "POST",
+
+	                credentials: "same-origin",
+
+					
+					headers: {
+					    "Content-Type": "application/json",
+					    "Accept": "application/json",
+					    ...getCsrfHeaders()
+					},
+
+	                body: JSON.stringify({
+	                    workerProfileId:
+	                        selectedBookingSlot.workerProfileId,
+
+	                    specialisationId:
+	                        selectedBookingSlot.specialisationId
+	                })
+	            }
+	        );
+
+	        const data = await response.json();
+
+	        if (!response.ok) {
+
+	            throw new Error(
+	                data.message ||
+	                "Unable to calculate the inspection fee."
+	            );
+
+	        }
+
+	        if (
+	            data.finalInspectionFee === null ||
+	            data.finalInspectionFee === undefined ||
+	            !data.currencyCode
+	        ) {
+
+	            throw new Error(
+	                "The server returned an incomplete inspection fee quotation."
+	            );
+
+	        }
+
+	        currentInspectionQuote = data;
+
+			// Display the actual round-trip road distance.
+
+			const roundTripDistance = Number(
+			    data.roundTripDistanceKm
+			);
+
+			bookingRoundTripDistance.textContent =
+			    Number.isFinite(roundTripDistance)
+			        ? roundTripDistance.toFixed(2) + " km"
+			        : "Not available";
+
+
+			// Display the actual configured category travel rate.
+
+			bookingTravelRate.textContent =
+			    formatBookingMoney(
+			        data.travelChargePerKm,
+			        data.currencyCode
+			    ) + " / km";
+			
+	        document.getElementById(
+	            "bookingBaseFee"
+	        ).textContent = formatBookingMoney(
+	            data.baseInspectionFee,
+	            data.currencyCode
+	        );
+
+	        document.getElementById(
+	            "bookingTravelFee"
+	        ).textContent = formatBookingMoney(
+	            data.travelCharge,
+	            data.currencyCode
+	        );
+
+	        document.getElementById(
+	            "bookingFinalFee"
+	        ).textContent = formatBookingMoney(
+	            data.finalInspectionFee,
+	            data.currencyCode
+	        );
+
+	        bookingQuoteSection.hidden = false;
+
+	        acceptInspectionFee.checked = false;
+
+	        confirmCustomerBookingBtn.disabled = true;
+
+	        bookingQuoteMessage.textContent =
+	            "Your inspection fee has been calculated. Review and accept it to continue.";
+
+	        bookingQuoteSection.scrollIntoView({
+	            behavior: "smooth",
+	            block: "nearest"
+	        });
+
+	    } catch (error) {
+
+	        console.error(
+	            "KaamConnect inspection fee error:",
+	            error
+	        );
+
+	        bookingQuoteMessage.textContent =
+	            error.message;
+
+	    } finally {
+
+	        getInspectionFeeBtn.disabled = false;
+
+	        getInspectionFeeBtn.innerHTML =
+	            '<i class="bi bi-receipt"></i> Recalculate inspection fee';
+
+	    }
+
+	}
+
+
+	/* =====================================================
+	   BOOKING — CREATE CUSTOMER BOOKING
+	===================================================== */
+
+	async function submitCustomerBooking() {
+	    if (bookingSubmissionInProgress) {
+	        return;
+	    }
+
+	    if (!selectedBookingSlot || !currentInspectionQuote) {
+
+	        bookingQuoteMessage.textContent =
+	            "Please select a slot and calculate the inspection fee first.";
+
+	        return;
+
+	    }
+
+	    if (!acceptInspectionFee.checked) {
+
+	        bookingQuoteMessage.textContent =
+	            "Please accept the inspection fee before confirming.";
+
+	        return;
+
+	    }
+
+	    const problem = bookingProblemDescription.value.trim();
+
+	    if (problem.length > 2000) {
+
+	        bookingQuoteMessage.textContent =
+	            "Your problem description is too long.";
+
+	        return;
+
+	    }
+
+	    const bookingRequest = {
+
+	        workerProfileId:
+	            selectedBookingSlot.workerProfileId,
+
+	        specialisationId:
+	            selectedBookingSlot.specialisationId,
+
+	        appointmentStartDateTime:
+	            selectedBookingSlot.appointmentStartDateTime,
+
+	        appointmentEndDateTime:
+	            selectedBookingSlot.appointmentEndDateTime,
+
+	        problemDescription: problem,
+
+	        inspectionFeeAccepted: true,
+
+	        acceptedInspectionFee:
+	            currentInspectionQuote.finalInspectionFee
+
+	    };
+
+	    bookingSubmissionInProgress = true;
+
+	    confirmCustomerBookingBtn.disabled = true;
+
+	    confirmCustomerBookingBtn.textContent =
+	        "Submitting your booking...";
+
+	    try {
+
+	        const response = await fetch(
+	            "/customer/api/bookings",
+	            {
+	                method: "POST",
+
+	                credentials: "same-origin",
+
+					
+					headers: {
+					    "Content-Type": "application/json",
+					    "Accept": "application/json",
+					    ...getCsrfHeaders()
+					},
+
+	                body: JSON.stringify(bookingRequest)
+	            }
+	        );
+
+	        const data = await response.json();
+
+	        if (!response.ok) {
+
+	            throw new Error(
+	                data.message ||
+	                "Your booking could not be submitted."
+	            );
+
+	        }
+
+	        if (!data.bookingId) {
+
+	            throw new Error(
+	                "The server did not return a booking ID. Please check your booking history before trying again."
+	            );
+
+	        }
+
+	        document.getElementById(
+	            "confirmedBookingId"
+	        ).textContent = data.bookingId;
+
+	        document.getElementById(
+	            "confirmedBookingStatus"
+	        ).textContent =
+	            data.bookingStatus || "REQUESTED";
+
+	        document.getElementById(
+	            "confirmedBookingFee"
+	        ).textContent = formatBookingMoney(
+	            data.inspectionFee,
+	            data.currencyCode
+	        );
+
+	        bookingPanel.hidden = true;
+
+	        bookingSuccessPanel.hidden = false;
+
+	        bookingSuccessPanel.scrollIntoView({
+	            behavior: "smooth",
+	            block: "center"
+	        });
+
+	    } catch (error) {
+
+	        console.error(
+	            "KaamConnect booking submission error:",
+	            error
+	        );
+
+	        bookingQuoteMessage.textContent =
+	            error.message;
+
+	        confirmCustomerBookingBtn.disabled = false;
+
+	        confirmCustomerBookingBtn.innerHTML =
+	            '<i class="bi bi-calendar-check"></i> Try booking again';
+
+	    } finally {
+
+	        bookingSubmissionInProgress = false;
+
+	    }
+
+	}
+
+	
+	
+	function createSlotsSection(worker) {
+
+	    const section = createElement(
+	        "div",
+	        "kc-professional-slots"
+	    );
+
+	    const availability = worker.dailyAvailability;
+
+	    const heading = createElement(
+	        "div",
+	        "kc-professional-slots-heading"
+	    );
+
+	    heading.appendChild(
+	        createElement(
+	            "strong",
+	            "",
+	            "Available appointment slots"
+	        )
+	    );
+
+	    if (availability && availability.date) {
+
+	        heading.appendChild(
+	            createElement(
+	                "span",
+	                "",
+	                formatDate(availability.date)
+	            )
+	        );
+
+	    }
+
+	    section.appendChild(heading);
+
+		const allSlots = availability &&
+		    Array.isArray(availability.slots)
+		        ? availability.slots
+		        : [];
+
+		// Only show slots whose start time is still in the future.
+		const slots = allSlots.filter(function (slot) {
+
+		    if (!slot.startDateTime) {
+		        return false;
+		    }
+
+		    const parts = slot.startDateTime.split("T");
+
+		    if (parts.length !== 2) {
+		        return false;
+		    }
+
+		    const dateParts = parts[0].split("-");
+		    const timeParts = parts[1].split(":");
+
+		    const slotStart = new Date(
+		        Number(dateParts[0]),
+		        Number(dateParts[1]) - 1,
+		        Number(dateParts[2]),
+		        Number(timeParts[0]),
+		        Number(timeParts[1]),
+		        Number(timeParts[2] || 0)
+		    );
+
+		    return !isNaN(slotStart.getTime()) &&
+		        slotStart.getTime() > Date.now();
+		});
+
+	    if (
+	        !availability ||
+	        availability.availableForWork !== true ||
+	        slots.length === 0
+	    ) {
+
+	        section.appendChild(
+	            createElement(
+	                "p",
+	                "kc-professional-no-slots",
+	                "No appointment slots are available for this date."
+	            )
+	        );
+
+	        return section;
+
+	    }
+
+	    const slotList = createElement(
+	        "div",
+	        "kc-professional-slot-list"
+	    );
+
+	    slots.forEach(function (slot) {
+
+	        const start = formatTime(
+	            slot.startDateTime
+	        );
+
+	        const end = formatTime(
+	            slot.endDateTime
+	        );
+
+	        if (!start || !end) {
+	            return;
+	        }
+
+	        const slotButton = createElement(
+	            "button",
+	            "kc-professional-slot-chip"
+	        );
+
+	        slotButton.type = "button";
+
+	        slotButton.appendChild(
+	            createIcon("bi bi-clock")
+	        );
+
+	        slotButton.appendChild(
+	            document.createTextNode(
+	                start + " – " + end
+	            )
+	        );
+
+	        slotButton.setAttribute(
+	            "aria-label",
+	            "Book " + start + " to " + end
+	        );
+
+	        slotButton.addEventListener(
+	            "click",
+	            function () {
+
+	                selectBookingSlot(worker, slot);
+
+	            }
+	        );
+
+	        slotList.appendChild(slotButton);
+
+	    });
+
+	    if (slotList.children.length === 0) {
+
+	        section.appendChild(
+	            createElement(
+	                "p",
+	                "kc-professional-no-slots",
+	                "No valid appointment times were returned."
+	            )
+	        );
+
+	    } else {
+
+	        section.appendChild(slotList);
+
+	        section.appendChild(
+	            createElement(
+	                "small",
+	                "kc-professional-duration",
+	                "Select an available time to continue booking."
+	            )
+	        );
+
+	    }
+
+	    if (availability.appointmentDurationMinutes) {
+
+	        section.appendChild(
+	            createElement(
+	                "small",
+	                "kc-professional-duration",
+	                "Appointment duration: " +
+	                availability.appointmentDurationMinutes +
+	                " minutes"
+	            )
+	        );
+
+	    }
+
+	    return section;
+
+	}
+
 
 
     /* =====================================================
@@ -752,6 +1369,25 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
         }
+		
+		
+		if (
+		    worker.roadDistanceKm !== null &&
+		    worker.roadDistanceKm !== undefined
+		) {
+		    const distance = Number(worker.roadDistanceKm);
+		    const categoryLabel =
+		        worker.distanceCategory === "PREFERRED"
+		            ? "Preferred"
+		            : "Extended";
+
+		    appendIconText(
+		        highlights,
+		        "bi bi-signpost-2",
+		        distance.toFixed(1) + " km away · " + categoryLabel
+		    );
+		}
+
 
         card.appendChild(highlights);
 
@@ -1112,16 +1748,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
         dateInput.value = getTomorrow();
 
-        dateInput.addEventListener(
-            "change",
-            function () {
+		dateInput.addEventListener(
+		    "change",
+		    function () {
 
-                currentPage = 0;
-                loadProfessionals();
+		        currentPage = 0;
 
-            }
-        );
+		        selectedBookingSlot = null;
+		        currentInspectionQuote = null;
 
+		        if (bookingPanel) {
+		            bookingPanel.hidden = true;
+		        }
+
+		        if (bookingSuccessPanel) {
+		            bookingSuccessPanel.hidden = true;
+		        }
+
+		        loadProfessionals();
+
+		    }
+		);
     }
 
 
@@ -1188,6 +1835,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
+	
+	/* =====================================================
+	   BOOKING EVENT LISTENERS
+	===================================================== */
+
+	if (getInspectionFeeBtn) {
+
+	    getInspectionFeeBtn.addEventListener(
+	        "click",
+	        fetchInspectionFeeQuote
+	    );
+
+	}
+
+	if (acceptInspectionFee) {
+
+	    acceptInspectionFee.addEventListener(
+	        "change",
+	        function () {
+
+	            confirmCustomerBookingBtn.disabled =
+	                !acceptInspectionFee.checked ||
+	                !currentInspectionQuote;
+
+	        }
+	    );
+
+	}
+
+	if (confirmCustomerBookingBtn) {
+
+	    confirmCustomerBookingBtn.addEventListener(
+	        "click",
+	        submitCustomerBooking
+	    );
+
+	}
 
     /* =====================================================
        15. INITIALIZE

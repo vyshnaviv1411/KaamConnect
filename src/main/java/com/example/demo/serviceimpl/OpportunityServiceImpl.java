@@ -1,5 +1,11 @@
+
 package com.example.demo.serviceimpl;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -10,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.demo.dto.*;
 import com.example.demo.entity.*;
 import com.example.demo.repository.*;
+import com.example.demo.service.OpportunityExpiryService;
 import com.example.demo.service.OpportunityService;
 
 @Service
@@ -23,6 +30,7 @@ public class OpportunityServiceImpl implements OpportunityService {
     private final WorkerProfileRepository workerProfileRepository;
     private final WorkerServiceMappingRepository mappingRepository;
     private final UserRepository userRepository;
+    private final OpportunityExpiryService opportunityExpiryService;
 
     public OpportunityServiceImpl(
             OpportunityRepository opportunityRepository,
@@ -32,7 +40,8 @@ public class OpportunityServiceImpl implements OpportunityService {
             ServiceCategoryRepository categoryRepository,
             WorkerProfileRepository workerProfileRepository,
             WorkerServiceMappingRepository mappingRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            OpportunityExpiryService opportunityExpiryService) {
 
         this.opportunityRepository = opportunityRepository;
         this.interestRepository = interestRepository;
@@ -42,9 +51,12 @@ public class OpportunityServiceImpl implements OpportunityService {
         this.workerProfileRepository = workerProfileRepository;
         this.mappingRepository = mappingRepository;
         this.userRepository = userRepository;
+        this.opportunityExpiryService = opportunityExpiryService;
     }
 
+    // =====================================================
     // CUSTOMER VALIDATION
+    // =====================================================
 
     private CustomerProfile getCustomer(Long userId) {
 
@@ -53,6 +65,7 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (user.getRole() != Role.CUSTOMER
                 || user.getAccountStatus() != AccountStatus.ACTIVE) {
+
             throw forbidden("Active customer account required");
         }
 
@@ -60,7 +73,9 @@ public class OpportunityServiceImpl implements OpportunityService {
                 .orElseThrow(() -> notFound("Customer profile not found"));
     }
 
+    // =====================================================
     // WORKER VALIDATION
+    // =====================================================
 
     private WorkerProfile getWorker(Long userId) {
 
@@ -69,6 +84,7 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (user.getRole() != Role.WORKER
                 || user.getAccountStatus() != AccountStatus.ACTIVE) {
+
             throw forbidden("Active worker account required");
         }
 
@@ -80,24 +96,29 @@ public class OpportunityServiceImpl implements OpportunityService {
                     != IdentityVerificationStatus.VERIFIED
                 || worker.getSkillVerificationStatus()
                     != SkillVerificationStatus.VERIFIED) {
+
             throw forbidden("Worker verification is required");
         }
 
         return worker;
     }
 
+    // =====================================================
     // CREATE OPPORTUNITY
+    // =====================================================
 
     @Override
     @Transactional
     public OpportunityResponse createOpportunity(
-            Long userId, OpportunityRequest request) {
+            Long userId,
+            OpportunityRequest request) {
 
         CustomerProfile customer = getCustomer(userId);
 
         CustomerAddress address = addressRepository
                 .findByAddressIdAndCustomerProfileProfileId(
-                        request.addressId(), customer.getProfileId())
+                        request.addressId(),
+                        customer.getProfileId())
                 .orElseThrow(() -> notFound("Customer address not found"));
 
         ServiceCategory category = categoryRepository
@@ -109,6 +130,7 @@ public class OpportunityServiceImpl implements OpportunityService {
         }
 
         validateBudget(request);
+        validatePreferredSchedule(request);
 
         Opportunity opportunity = new Opportunity();
 
@@ -123,6 +145,10 @@ public class OpportunityServiceImpl implements OpportunityService {
         opportunity.setMaximumBudget(request.maximumBudget());
         opportunity.setPreferredDate(request.preferredDate());
 
+        opportunity.setPreferredTimeSlot(
+                request.preferredTimeSlot()
+        );
+
         copyAddress(opportunity, address);
 
         opportunity.setStatus(OpportunityStatus.OPEN);
@@ -131,11 +157,15 @@ public class OpportunityServiceImpl implements OpportunityService {
                 opportunityRepository.save(opportunity));
     }
 
+    // =====================================================
     // CUSTOMER: LIST OPPORTUNITIES
+    // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<OpportunityResponse> getCustomerOpportunities(Long userId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
@@ -147,22 +177,30 @@ public class OpportunityServiceImpl implements OpportunityService {
                 .toList();
     }
 
+    // =====================================================
     // CUSTOMER: VIEW SINGLE OPPORTUNITY
+    // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public OpportunityResponse getCustomerOpportunity(
-            Long userId, Long opportunityId) {
+            Long userId,
+            Long opportunityId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
         Opportunity opportunity = getCustomerOwnedOpportunity(
-                opportunityId, customer.getProfileId());
+                opportunityId,
+                customer.getProfileId());
 
         return toOpportunityResponse(opportunity);
     }
 
+    // =====================================================
     // CUSTOMER: UPDATE OPPORTUNITY
+    // =====================================================
 
     @Override
     @Transactional
@@ -171,10 +209,13 @@ public class OpportunityServiceImpl implements OpportunityService {
             Long opportunityId,
             OpportunityRequest request) {
 
+        opportunityExpiryService.expireOverdueOpenOpportunities();
+
         CustomerProfile customer = getCustomer(userId);
 
         Opportunity opportunity = getCustomerOwnedOpportunity(
-                opportunityId, customer.getProfileId());
+                opportunityId,
+                customer.getProfileId());
 
         if (opportunity.getStatus() != OpportunityStatus.OPEN) {
             throw conflict("Only open opportunities can be updated");
@@ -182,7 +223,8 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         CustomerAddress address = addressRepository
                 .findByAddressIdAndCustomerProfileProfileId(
-                        request.addressId(), customer.getProfileId())
+                        request.addressId(),
+                        customer.getProfileId())
                 .orElseThrow(() -> notFound("Customer address not found"));
 
         ServiceCategory category = categoryRepository
@@ -194,15 +236,22 @@ public class OpportunityServiceImpl implements OpportunityService {
         }
 
         validateBudget(request);
+        validatePreferredSchedule(request);
 
         opportunity.setTitle(request.title().trim());
         opportunity.setDescription(request.description().trim());
+
         opportunity.setServiceCategory(category);
         opportunity.setCustomerAddress(address);
 
         opportunity.setMinimumBudget(request.minimumBudget());
         opportunity.setMaximumBudget(request.maximumBudget());
+
         opportunity.setPreferredDate(request.preferredDate());
+
+        opportunity.setPreferredTimeSlot(
+                request.preferredTimeSlot()
+        );
 
         copyAddress(opportunity, address);
 
@@ -210,17 +259,23 @@ public class OpportunityServiceImpl implements OpportunityService {
                 opportunityRepository.save(opportunity));
     }
 
+    // =====================================================
     // CUSTOMER: CLOSE OPPORTUNITY
+    // =====================================================
 
     @Override
     @Transactional
     public OpportunityResponse closeOpportunity(
-            Long userId, Long opportunityId) {
+            Long userId,
+            Long opportunityId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
         Opportunity opportunity = getCustomerOwnedOpportunity(
-                opportunityId, customer.getProfileId());
+                opportunityId,
+                customer.getProfileId());
 
         if (opportunity.getStatus() != OpportunityStatus.OPEN) {
             throw conflict("Only open opportunities can be closed");
@@ -231,12 +286,97 @@ public class OpportunityServiceImpl implements OpportunityService {
         return toOpportunityResponse(
                 opportunityRepository.save(opportunity));
     }
+    
+ // =====================================================
+ // CUSTOMER: REPOST EXPIRED OPPORTUNITY
+ // =====================================================
 
+ @Override
+ @Transactional
+ public OpportunityResponse repostExpiredOpportunity(
+         Long userId,
+         Long opportunityId,
+         OpportunityRepostRequest request) {
+
+     opportunityExpiryService.expireOverdueOpenOpportunities();
+
+     CustomerProfile customer = getCustomer(userId);
+
+     Opportunity original = getCustomerOwnedOpportunity(
+             opportunityId,
+             customer.getProfileId()
+     );
+
+     if (original.getStatus() != OpportunityStatus.EXPIRED) {
+         throw conflict("Only expired opportunities can be reposted");
+     }
+
+     /*
+      * Reuse the existing schedule validation.
+      * The original job details remain unchanged.
+      */
+     OpportunityRequest validationRequest = new OpportunityRequest(
+             original.getServiceCategory().getCategoryId(),
+             original.getCustomerAddress().getAddressId(),
+             original.getTitle(),
+             original.getDescription(),
+             original.getMinimumBudget(),
+             original.getMaximumBudget(),
+             request.preferredDate(),
+             request.preferredTimeSlot()
+     );
+
+     validatePreferredSchedule(validationRequest);
+
+     Opportunity reposted = new Opportunity();
+
+     reposted.setCustomerProfile(customer);
+     reposted.setServiceCategory(original.getServiceCategory());
+     reposted.setCustomerAddress(original.getCustomerAddress());
+
+     reposted.setTitle(original.getTitle());
+     reposted.setDescription(original.getDescription());
+
+     reposted.setMinimumBudget(original.getMinimumBudget());
+     reposted.setMaximumBudget(original.getMaximumBudget());
+
+     reposted.setPreferredDate(request.preferredDate());
+     reposted.setPreferredTimeSlot(request.preferredTimeSlot());
+
+     /*
+      * Preserve the original location snapshot.
+      * Do not silently replace it with a subsequently
+      * edited saved address.
+      */
+     reposted.setAddressLine(original.getAddressLine());
+     reposted.setLandmark(original.getLandmark());
+     reposted.setLocality(original.getLocality());
+     reposted.setCity(original.getCity());
+     reposted.setState(original.getState());
+     reposted.setPincode(original.getPincode());
+     reposted.setLatitude(original.getLatitude());
+     reposted.setLongitude(original.getLongitude());
+
+     /*
+      * This is a new opportunity.
+      * It has no selected worker and no inherited interests.
+      */
+     reposted.setStatus(OpportunityStatus.OPEN);
+
+     return toOpportunityResponse(
+             opportunityRepository.save(reposted)
+     );
+ }
+
+    // =====================================================
     // WORKER: LOCAL OPPORTUNITY FEED
+    // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<OpportunityResponse> getWorkerOpportunityFeed(Long userId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         WorkerProfile worker = getWorker(userId);
 
@@ -262,22 +402,30 @@ public class OpportunityServiceImpl implements OpportunityService {
                 .toList();
     }
 
+    // =====================================================
     // WORKER: VIEW OPPORTUNITY DETAILS
+    // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public OpportunityResponse getWorkerOpportunity(
-            Long userId, Long opportunityId) {
+            Long userId,
+            Long opportunityId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         WorkerProfile worker = getWorker(userId);
 
         Opportunity opportunity = getWorkerEligibleOpportunity(
-                worker, opportunityId);
+                worker,
+                opportunityId);
 
         return toOpportunityResponse(opportunity);
     }
 
+    // =====================================================
     // WORKER: EXPRESS INTEREST
+    // =====================================================
 
     @Override
     @Transactional
@@ -286,10 +434,13 @@ public class OpportunityServiceImpl implements OpportunityService {
             Long opportunityId,
             OpportunityInterestRequest request) {
 
+        opportunityExpiryService.expireOverdueOpenOpportunities();
+
         WorkerProfile worker = getWorker(userId);
 
         Opportunity opportunity = getWorkerEligibleOpportunity(
-                worker, opportunityId);
+                worker,
+                opportunityId);
 
         if (opportunity.getStatus() != OpportunityStatus.OPEN) {
             throw conflict("This opportunity is no longer open");
@@ -297,8 +448,10 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (interestRepository
                 .findByOpportunity_OpportunityIdAndWorkerProfile_WorkerProfileId(
-                        opportunityId, worker.getWorkerProfileId())
+                        opportunityId,
+                        worker.getWorkerProfileId())
                 .isPresent()) {
+
             throw conflict("You have already expressed interest");
         }
 
@@ -306,9 +459,11 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         interest.setOpportunity(opportunity);
         interest.setWorkerProfile(worker);
+
         interest.setMessage(
                 request == null || request.message() == null
-                        ? null : request.message().trim());
+                        ? null
+                        : request.message().trim());
 
         interest.setStatus(OpportunityInterestStatus.PENDING);
 
@@ -316,7 +471,9 @@ public class OpportunityServiceImpl implements OpportunityService {
                 interestRepository.save(interest));
     }
 
+    // =====================================================
     // WORKER: VIEW OWN INTERESTS
+    // =====================================================
 
     @Override
     @Transactional(readOnly = true)
@@ -332,21 +489,28 @@ public class OpportunityServiceImpl implements OpportunityService {
                 .toList();
     }
 
+    // =====================================================
     // OWNERSHIP CHECK
+    // =====================================================
 
     private Opportunity getCustomerOwnedOpportunity(
-            Long opportunityId, Long profileId) {
+            Long opportunityId,
+            Long profileId) {
 
         return opportunityRepository
                 .findByOpportunityIdAndCustomerProfile_ProfileId(
-                        opportunityId, profileId)
+                        opportunityId,
+                        profileId)
                 .orElseThrow(() -> notFound("Opportunity not found"));
     }
 
+    // =====================================================
     // WORKER ELIGIBILITY CHECK
+    // =====================================================
 
     private Opportunity getWorkerEligibleOpportunity(
-            WorkerProfile worker, Long opportunityId) {
+            WorkerProfile worker,
+            Long opportunityId) {
 
         Opportunity opportunity = opportunityRepository
                 .findById(opportunityId)
@@ -356,6 +520,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                 || worker.getCity() == null
                 || !worker.getCity().equalsIgnoreCase(
                         opportunity.getCity())) {
+
             throw notFound("Opportunity not found");
         }
 
@@ -365,16 +530,20 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (!categoryIds.contains(
                 opportunity.getServiceCategory().getCategoryId())) {
+
             throw notFound("Opportunity not found");
         }
 
         return opportunity;
     }
 
+    // =====================================================
     // ADDRESS SNAPSHOT
+    // =====================================================
 
     private void copyAddress(
-            Opportunity opportunity, CustomerAddress address) {
+            Opportunity opportunity,
+            CustomerAddress address) {
 
         opportunity.setAddressLine(address.getAddressLine());
         opportunity.setLandmark(address.getLandmark());
@@ -386,7 +555,9 @@ public class OpportunityServiceImpl implements OpportunityService {
         opportunity.setLongitude(address.getLongitude());
     }
 
+    // =====================================================
     // BUDGET VALIDATION
+    // =====================================================
 
     private void validateBudget(OpportunityRequest request) {
 
@@ -394,13 +565,16 @@ public class OpportunityServiceImpl implements OpportunityService {
                 && request.maximumBudget() != null
                 && request.minimumBudget()
                         .compareTo(request.maximumBudget()) > 0) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Minimum budget cannot exceed maximum budget");
         }
     }
 
+    // =====================================================
     // RESPONSE MAPPING
+    // =====================================================
 
     private OpportunityResponse toOpportunityResponse(
             Opportunity opportunity) {
@@ -416,6 +590,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                 opportunity.getMinimumBudget(),
                 opportunity.getMaximumBudget(),
                 opportunity.getPreferredDate(),
+                opportunity.getPreferredTimeSlot(),
                 opportunity.getAddressLine(),
                 opportunity.getLandmark(),
                 opportunity.getLocality(),
@@ -427,9 +602,14 @@ public class OpportunityServiceImpl implements OpportunityService {
                 opportunity.getStatus(),
                 interestRepository.countByOpportunity_OpportunityId(
                         opportunity.getOpportunityId()),
-                opportunity.getCreatedAt()
+                opportunity.getCreatedAt(),
+                opportunity.getUpdatedAt()
         );
     }
+
+    // =====================================================
+    // INTEREST RESPONSE MAPPING
+    // =====================================================
 
     private OpportunityInterestResponse toInterestResponse(
             OpportunityInterest interest) {
@@ -449,28 +629,42 @@ public class OpportunityServiceImpl implements OpportunityService {
         );
     }
 
+    // =====================================================
+    // COMMON EXCEPTION HELPERS
+    // =====================================================
+
     private ResponseStatusException notFound(String message) {
+
         return new ResponseStatusException(
-                HttpStatus.NOT_FOUND, message);
+                HttpStatus.NOT_FOUND,
+                message);
     }
 
     private ResponseStatusException forbidden(String message) {
+
         return new ResponseStatusException(
-                HttpStatus.FORBIDDEN, message);
+                HttpStatus.FORBIDDEN,
+                message);
     }
 
     private ResponseStatusException conflict(String message) {
+
         return new ResponseStatusException(
-                HttpStatus.CONFLICT, message);
+                HttpStatus.CONFLICT,
+                message);
     }
-    
- // CUSTOMER: VIEW INTERESTED WORKERS
+
+    // =====================================================
+    // CUSTOMER: VIEW INTERESTED WORKERS
+    // =====================================================
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<OpportunityInterestResponse> getCustomerOpportunityInterests(
             Long userId,
             Long opportunityId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
@@ -486,8 +680,9 @@ public class OpportunityServiceImpl implements OpportunityService {
                 .toList();
     }
 
-
+    // =====================================================
     // CUSTOMER: ACCEPT WORKER INTEREST
+    // =====================================================
 
     @Override
     @Transactional
@@ -495,6 +690,8 @@ public class OpportunityServiceImpl implements OpportunityService {
             Long userId,
             Long opportunityId,
             Long interestId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
@@ -512,6 +709,7 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (!interest.getOpportunity().getOpportunityId()
                 .equals(opportunityId)) {
+
             throw notFound("Interest not found for this opportunity");
         }
 
@@ -542,6 +740,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                                 OpportunityInterestStatus.PENDING);
 
         for (OpportunityInterest other : remainingInterests) {
+
             if (!other.getInterestId().equals(interestId)) {
                 other.setStatus(OpportunityInterestStatus.REJECTED);
             }
@@ -552,8 +751,9 @@ public class OpportunityServiceImpl implements OpportunityService {
         return toInterestResponse(interest);
     }
 
-
+    // =====================================================
     // CUSTOMER: REJECT WORKER INTEREST
+    // =====================================================
 
     @Override
     @Transactional
@@ -561,6 +761,8 @@ public class OpportunityServiceImpl implements OpportunityService {
             Long userId,
             Long opportunityId,
             Long interestId) {
+
+        opportunityExpiryService.expireOverdueOpenOpportunities();
 
         CustomerProfile customer = getCustomer(userId);
 
@@ -574,6 +776,7 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         if (!interest.getOpportunity().getOpportunityId()
                 .equals(opportunityId)) {
+
             throw notFound("Interest not found for this opportunity");
         }
 
@@ -589,5 +792,85 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         return toInterestResponse(
                 interestRepository.save(interest));
+    }
+
+    // =====================================================
+    // PREFERRED DATE AND TIME VALIDATION
+    // =====================================================
+
+    private static final ZoneId BUSINESS_ZONE =
+            ZoneId.of("Asia/Kolkata");
+
+    private void validatePreferredSchedule(
+            OpportunityRequest request) {
+
+        LocalDate preferredDate = request.preferredDate();
+
+        String timeSlot = request.preferredTimeSlot();
+
+        // No date means flexible scheduling.
+        if (preferredDate == null) {
+
+            if (timeSlot != null && !timeSlot.isBlank()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Select a preferred date before choosing a time slot"
+                );
+            }
+
+            return;
+        }
+
+        LocalDateTime now =
+                LocalDateTime.now(BUSINESS_ZONE);
+
+        LocalDate today = now.toLocalDate();
+
+        // Reject dates in the past.
+        if (preferredDate.isBefore(today)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Preferred service date cannot be in the past"
+            );
+        }
+
+        // Reject time slots that have already started.
+        if (preferredDate.equals(today)
+                && timeSlot != null
+                && !timeSlot.isBlank()) {
+
+            try {
+
+                String[] times = timeSlot.split("-", 2);
+
+                if (times.length != 2) {
+                    throw new IllegalArgumentException();
+                }
+
+                LocalTime slotStart =
+                        LocalTime.parse(times[0]);
+
+                LocalDateTime slotStartDateTime =
+                        preferredDate.atTime(slotStart);
+
+                if (!slotStartDateTime.isAfter(now)) {
+
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Please select a future time slot"
+                    );
+                }
+
+            } catch (DateTimeParseException
+                    | IllegalArgumentException exception) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid preferred time slot"
+                );
+            }
+        }
     }
 }

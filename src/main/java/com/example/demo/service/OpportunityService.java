@@ -6,7 +6,7 @@ import com.example.demo.dto.OpportunityRequest;
 import com.example.demo.dto.OpportunityResponse;
 import com.example.demo.dto.OpportunityInterestRequest;
 import com.example.demo.dto.OpportunityInterestResponse;
-
+import com.example.demo.dto.OpportunityRepostRequest;
 public interface OpportunityService {
 
     OpportunityResponse createOpportunity(
@@ -50,5 +50,11 @@ public interface OpportunityService {
             Long userId,
             Long opportunityId,
             Long interestId
+    );
+    
+    OpportunityResponse repostExpiredOpportunity(
+            Long userId,
+            Long opportunityId,
+            OpportunityRepostRequest request
     );
 }

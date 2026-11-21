@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Booking Details')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+	<link rel="stylesheet"
+	th:href="@{/css/booking-details.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content kc-booking-details-page">
+
+            <a th:href="@{/customer/dashboard(tab='bookings')}"
+               class="kc-details-back">
+                <i class="bi bi-arrow-left"></i>
+                Back to My Bookings
+            </a>
+
+            <section class="kc-details-error"
+                     th:if="${bookingLoadError != null}">
+                <div class="kc-details-error-icon">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+                <h2>Booking details unavailable</h2>
+                <p th:text="${bookingLoadError}">Unable to load booking.</p>
+                <a th:href="@{/customer/dashboard(tab='bookings')}">
+                    Return to My Bookings
+                </a>
+            </section>
+
+            <div th:if="${booking != null}">
+
+                <section class="kc-details-hero">
+                    <div>
+                        <span class="kc-details-eyebrow">CUSTOMER WORKSPACE</span>
+                        <h1>Booking Details</h1>
+                        <p>
+                            Review your service request, professional,
+                            appointment and inspection fee information.
+                        </p>
+                    </div>
+
+                    <div class="kc-details-booking-number">
+                        <span>BOOKING REFERENCE</span>
+                        <strong th:text="'#' + ${booking['bookingId']}">#4</strong>
+                    </div>
+                </section>
+
+                <section class="kc-details-status-card">
+                    <div>
+                        <span class="kc-details-label">BOOKING STATUS</span>
+                        <h2 th:text="${booking['bookingStatus']}">REQUESTED</h2>
+                        <p>Current status of this service booking</p>
+                    </div>
+
+                    <span class="kc-details-status"
+                          th:classappend="${' status-' + #strings.toLowerCase(booking['bookingStatus'])}"
+                          th:text="${booking['bookingStatus']}">
+                        REQUESTED
+                    </span>
+                </section>
+
+                <div class="kc-details-grid">
+
+                    <section class="kc-details-card">
+                        <h3><i class="bi bi-tools"></i> Service information</h3>
+
+                        <div class="kc-details-fields">
+                            <div>
+                                <span>Service category</span>
+                                <strong th:text="${booking['categoryName'] ?: 'Not available'}">Electrical Services</strong>
+                            </div>
+
+                            <div>
+                                <span>Specialisation</span>
+                                <strong th:text="${booking['specialisationName'] ?: 'Not available'}">Fan Installation</strong>
+                            </div>
+
+                            <div class="kc-details-full">
+                                <span>Problem description</span>
+                                <strong th:text="${#strings.isEmpty(booking['problemDescription']) ? 'No description provided' : booking['problemDescription']}">Problem details</strong>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="kc-details-card">
+                        <h3><i class="bi bi-person-badge"></i> Your professional</h3>
+
+                        <div class="kc-details-professional">
+                            <div class="kc-details-avatar"
+							     th:text="${#strings.isEmpty(booking['workerName']) ? 'P' : #strings.substring(booking['workerName'], 0, 1)}">
+							    P
+							</div>
+
+                            <div>
+                                <strong th:text="${booking['workerName'] ?: 'Professional details unavailable'}">Arjun Kumar</strong>
+                                <span th:text="${booking['workerProfession'] ?: 'Service professional'}">Electrician</span>
+                            </div>
+                        </div>
+
+                        <div class="kc-details-fields">
+                            <div>
+                                <span>Specialisation</span>
+                                <strong th:text="${booking['workerSpecialization'] ?: 'Not available'}">Electrical</strong>
+                            </div>
+
+                            <div>
+                                <span>Experience</span>
+                                <strong th:text="${booking['workerExperienceYears'] != null ? booking['workerExperienceYears'] + ' years' : 'Not available'}">5 years</strong>
+                            </div>
+
+                            <div class="kc-details-full">
+                                <span>Professional location</span>
+                                <strong th:text="${(booking['workerLocality'] ?: '') + (booking['workerCity'] != null ? ', ' + booking['workerCity'] : '')}">Hanamkonda, Warangal</strong>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="kc-details-card">
+                        <h3><i class="bi bi-calendar-event"></i> Appointment information</h3>
+
+                        <div class="kc-details-fields">
+                            <div class="kc-details-full">
+                                <span>Appointment start</span>
+                                <strong th:text="${booking['appointmentStartDateTime'] ?: 'Not available'}">Date and time</strong>
+                            </div>
+
+                            <div class="kc-details-full">
+                                <span>Appointment end</span>
+                                <strong th:text="${booking['appointmentEndDateTime'] ?: 'Not available'}">Date and time</strong>
+                            </div>
+
+                            <div>
+                                <span>Reschedule status</span>
+                                <strong th:text="${booking['rescheduleStatus'] ?: 'No reschedule recorded'}">—</strong>
+                            </div>
+
+                            <div>
+                                <span>Reschedule requested by</span>
+                                <strong th:text="${booking['rescheduleRequestedBy'] ?: '—'}">—</strong>
+                            </div>
+
+                            <div class="kc-details-full"
+                                 th:if="${booking['rescheduleReason'] != null}">
+                                <span>Reschedule reason</span>
+                                <strong th:text="${booking['rescheduleReason']}">Reason</strong>
+                            </div>
+                        </div>
+                    </section>
+
+					
+					<!-- RESCHEDULING INFORMATION -->
+					<section class="kc-details-card kc-reschedule-card"
+					         id="kcReschedulePanel"
+					         th:attr="
+					            data-booking-id=${booking['bookingId']},
+					            data-booking-status=${booking['bookingStatus']},
+					            data-appointment-start=${booking['appointmentStartDateTime']},
+					            data-reschedule-status=${booking['rescheduleStatus']},
+					            data-requested-by=${booking['rescheduleRequestedBy']},
+					            data-proposed-start=${booking['proposedAppointmentStartDateTime']},
+					            data-proposed-end=${booking['proposedAppointmentEndDateTime']},
+					            data-reschedule-reason=${booking['rescheduleReason']}">
+
+					    <h3>
+					        <i class="bi bi-calendar2-range"></i>
+					        Appointment rescheduling
+					    </h3>
+
+					    <p class="kc-reschedule-intro">
+					        If you or your professional cannot attend at the confirmed time,
+					        you can propose a different appointment.
+					    </p>
+
+					    <div id="kcRescheduleCurrentInfo" class="kc-reschedule-current">
+					        <span>Currently confirmed appointment</span>
+					        <strong id="kcRescheduleConfirmedTime">Loading appointment...</strong>
+					        <small>
+					            The confirmed appointment changes only after both parties agree.
+					        </small>
+					    </div>
+
+					    <div id="kcRescheduleProposalInfo" class="kc-reschedule-proposal" hidden>
+					        <div class="kc-reschedule-proposal-heading">
+					            <span class="kc-reschedule-proposal-icon">
+					                <i class="bi bi-hourglass-split"></i>
+					            </span>
+					            <div>
+					                <strong id="kcRescheduleProposalTitle">
+					                    Rescheduling proposal
+					                </strong>
+					                <small id="kcRescheduleProposalSubtitle"></small>
+					            </div>
+					        </div>
+
+					        <div class="kc-reschedule-proposal-time">
+					            <span>Proposed appointment</span>
+					            <strong id="kcRescheduleProposedTime"></strong>
+					        </div>
+
+					        <div class="kc-reschedule-proposal-reason">
+					            <span>Reason</span>
+					            <p id="kcRescheduleProposalReason"></p>
+					        </div>
+
+					        <div id="kcRescheduleDecisionActions"
+					             class="kc-reschedule-decision-actions"
+					             hidden>
+					            <button type="button"
+					                    id="kcRescheduleApprove"
+					                    class="kc-reschedule-approve">
+					                <i class="bi bi-check2-circle"></i>
+					                Approve new time
+					            </button>
+
+					            <button type="button"
+					                    id="kcRescheduleReject"
+					                    class="kc-reschedule-reject">
+					                <i class="bi bi-x-circle"></i>
+					                Reject proposal
+					            </button>
+					        </div>
+					    </div>
+
+					    <div id="kcRescheduleOutcome" class="kc-reschedule-outcome" hidden></div>
+
+					    <div id="kcRescheduleRequestArea" class="kc-reschedule-request-area" hidden>
+					        <div class="kc-reschedule-divider"></div>
+
+					        <h4>Request a different appointment</h4>
+
+					        <p>
+					            Choose a future date and time. Your professional must approve
+					            the proposed change before it becomes the confirmed appointment.
+					        </p>
+
+					        <form id="kcRescheduleForm">
+
+					            <div class="kc-reschedule-form-grid">
+					                <div>
+					                    <label for="kcRescheduleStart">New start date and time</label>
+					                    <input type="datetime-local"
+					                           id="kcRescheduleStart"
+					                           required>
+					                </div>
+
+					                <div>
+					                    <label for="kcRescheduleEnd">New end date and time</label>
+					                    <input type="datetime-local"
+					                           id="kcRescheduleEnd"
+					                           required>
+					                </div>
+					            </div>
+
+					            <div class="kc-reschedule-reason-field">
+					                <label for="kcRescheduleReason">Reason for rescheduling</label>
+					                <textarea id="kcRescheduleReason"
+					                          rows="3"
+					                          maxlength="1000"
+					                          required
+					                          placeholder="Tell your professional why you need to reschedule..."></textarea>
+					                <small>Maximum 1000 characters.</small>
+					            </div>
+
+					            <div id="kcRescheduleFormError"
+					                 class="kc-reschedule-error"
+					                 role="alert"
+					                 hidden></div>
+
+					            <button type="submit"
+					                    id="kcRescheduleSubmit"
+					                    class="kc-reschedule-submit">
+					                <i class="bi bi-calendar2-plus"></i>
+					                Send rescheduling request
+					            </button>
+					        </form>
+					    </div>
+
+					    <div id="kcRescheduleGeneralMessage"
+					         class="kc-reschedule-general-message"
+					         role="status"
+					         hidden></div>
+					</section>
+
+					
+                    <section class="kc-details-card">
+                        <h3><i class="bi bi-geo-alt"></i> Service address</h3>
+
+                        <div class="kc-details-address">
+                            <strong th:text="${booking['addressLabel'] ?: 'Saved address'}">Work</strong>
+                            <p th:text="${booking['addressLine'] ?: 'Address line unavailable'}">Address line</p>
+							<p th:if="${booking['landmark'] != null}"
+							th:text="${'Landmark: ' + booking['landmark']}">Landmark</p>
+                            <p th:text="${(booking['locality'] ?: '') + (booking['city'] != null ? ', ' + booking['city'] : '')}">Locality, city</p>
+                            <p th:text="${(booking['state'] ?: '') + (booking['pincode'] != null ? ' - ' + booking['pincode'] : '')}">State - PIN</p>
+                        </div>
+                    </section>
+
+                </div>
+
+                <section class="kc-details-card kc-details-fee-card">
+                    <h3><i class="bi bi-receipt"></i> Inspection fee breakdown</h3>
+
+                    <div class="kc-details-fee-rows">
+                        <div>
+                            <span>Base inspection fee</span>
+                            <strong th:text="${booking['baseInspectionFee'] != null ? '₹' + booking['baseInspectionFee'] : 'Not available'}">₹39</strong>
+                        </div>
+
+                        <div>
+                            <span>Round-trip road distance</span>
+                            <strong th:text="${booking['roundTripDistanceKm'] != null ? booking['roundTripDistanceKm'] + ' km' : 'Not available'}">11.626 km</strong>
+                        </div>
+
+                        <div>
+                            <span>Travel charge per km</span>
+                            <strong th:text="${booking['travelChargePerKm'] != null ? '₹' + booking['travelChargePerKm'] : 'Not available'}">₹5</strong>
+                        </div>
+
+                        <div>
+                            <span>Travel charge</span>
+                            <strong th:text="${booking['travelCharge'] != null ? '₹' + booking['travelCharge'] : 'Not available'}">₹58.13</strong>
+                        </div>
+
+                        <div>
+                            <span>Raw inspection fee</span>
+                            <strong th:text="${booking['rawInspectionFee'] != null ? '₹' + booking['rawInspectionFee'] : 'Not available'}">₹97.13</strong>
+                        </div>
+                    </div>
+
+                    <div class="kc-details-fee-total">
+                        <span>Final inspection fee</span>
+                        <strong th:text="${booking['inspectionFee'] != null ? '₹' + booking['inspectionFee'] : 'Not available'}">₹97</strong>
+                    </div>
+
+                    <p class="kc-details-fee-note"
+                       th:text="${booking['inspectionFeeAccepted'] == true ? 'You accepted this inspection fee.' : 'Inspection fee acceptance is not recorded.'}">
+                        You accepted this inspection fee.
+                    </p>
+                </section>
+
+                <section class="kc-details-card">
+                    <h3><i class="bi bi-clock-history"></i> Booking record</h3>
+
+                    <div class="kc-details-fields">
+                        <div>
+                            <span>Booking created</span>
+                            <strong th:text="${booking['createdAt'] ?: 'Not available'}">Date</strong>
+                        </div>
+
+                        <div>
+                            <span>Fee accepted at</span>
+                            <strong th:text="${booking['inspectionFeeAcceptedAt'] ?: 'Not available'}">Date</strong>
+                        </div>
+
+                        <div>
+                            <span>Currency</span>
+                            <strong th:text="${booking['currencyCode'] ?: 'INR'}">INR</strong>
+                        </div>
+
+                        <div>
+                            <span>Cancellation reason</span>
+                            <strong th:text="${booking['cancellationReason'] ?: '—'}">—</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="kc-details-footer">
+                    <a th:href="@{/customer/dashboard(tab='bookings')}">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to My Bookings
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/booking-reschedule.js}"></script>
+
+</body>
+</html>

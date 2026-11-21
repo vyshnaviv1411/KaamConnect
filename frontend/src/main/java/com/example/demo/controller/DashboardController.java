@@ -1,5 +1,8 @@
 
 package com.example.demo.controller;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -401,6 +404,627 @@ return ResponseEntity.ok(responseData);
  }
 }
 
+
+/*
+ * CUSTOMER BOOKING DETAILS PAGE
+ *
+ * Loads one booking through the existing backend service.
+ * The backend validates that the booking belongs to the logged-in customer.
+ */
+@GetMapping("/customer/bookings/{bookingId}")
+public String customerBookingDetails(
+        @PathVariable Long bookingId,
+        HttpSession session,
+        Model model) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return "redirect:/login";
+    }
+
+    String userName = (String) session.getAttribute("KC_FULL_NAME");
+    String userEmail = (String) session.getAttribute("KC_EMAIL");
+
+    if (userName == null || userName.isBlank()) {
+        userName = "KaamConnect User";
+    }
+
+    if (userEmail == null) {
+        userEmail = "";
+    }
+
+    model.addAttribute("role", "CUSTOMER");
+    model.addAttribute("activeNav", "bookings");
+    model.addAttribute("pageTitle", "Booking Details");
+    model.addAttribute("userName", userName);
+    model.addAttribute("userEmail", userEmail);
+
+    if (bookingId <= 0) {
+        model.addAttribute("booking", null);
+        model.addAttribute(
+                "bookingLoadError",
+                "The booking ID is invalid."
+        );
+        return "customer/booking-details";
+    }
+
+    try {
+        var response = customerWorkspaceApiService
+                .getCustomerBookingById(jwt, bookingId);
+
+        Map<String, Object> booking = objectMapper.convertValue(
+                response,
+                new TypeReference<Map<String, Object>>() {}
+        );
+
+        if (booking == null || booking.get("bookingId") == null) {
+            model.addAttribute("booking", null);
+            model.addAttribute(
+                    "bookingLoadError",
+                    "This booking could not be found."
+            );
+        } else {
+            model.addAttribute("booking", booking);
+            model.addAttribute("bookingLoadError", null);
+        }
+
+    } catch (RestClientException exception) {
+        model.addAttribute("booking", null);
+        model.addAttribute(
+                "bookingLoadError",
+                "We couldn't load this booking. It may not exist or may not be accessible."
+        );
+    } catch (Exception exception) {
+        model.addAttribute("booking", null);
+        model.addAttribute(
+                "bookingLoadError",
+                "Something went wrong while loading this booking."
+        );
+    }
+
+    return "customer/booking-details";
+}
+
+
+// ---------------------------------------------------------
+// CUSTOMER BOOKING API PROXY
+//
+// Browser -> Frontend Controller -> REST API
+// JWT remains inside the server-side session.
+// ---------------------------------------------------------
+
+/**
+ * 1. Get inspection fee quotation.
+ *
+ * Frontend:
+ * POST /customer/api/bookings/inspection-fee
+ *
+ * Backend:
+ * POST /api/customer/bookings/inspection-fee
+ */
+@PostMapping("/customer/api/bookings/inspection-fee")
+@ResponseBody
+public ResponseEntity<?> getCustomerInspectionFeeQuote(
+        @RequestBody Map<String, Object> request,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    try {
+        Long workerProfileId = Long.valueOf(
+                request.get("workerProfileId").toString()
+        );
+
+        Long specialisationId = Long.valueOf(
+                request.get("specialisationId").toString()
+        );
+
+        if (workerProfileId <= 0 || specialisationId <= 0) {
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of(
+                            "message",
+                            "Please select a valid professional and service."
+                    ));
+        }
+
+        var response = customerWorkspaceApiService
+                .getInspectionFeeQuote(
+                        jwt,
+                        workerProfileId,
+                        specialisationId
+                );
+
+        Map<String, Object> responseData = objectMapper.convertValue(
+                response,
+                new TypeReference<Map<String, Object>>() {}
+        );
+
+        return ResponseEntity.ok(responseData);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to calculate the inspection fee right now."
+                ));
+
+    } catch (Exception exception) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message",
+                        "Please provide valid inspection fee details."
+                ));
+    }
+}
+
+
+
+/**
+ * Submit a customer rescheduling proposal.
+ *
+ * Frontend:
+ * POST /customer/api/bookings/{bookingId}/reschedule
+ *
+ * Backend:
+ * POST /api/customer/bookings/{bookingId}/reschedule
+ */
+@PostMapping("/customer/api/bookings/{bookingId}/reschedule")
+@ResponseBody
+public ResponseEntity<?> requestCustomerBookingReschedule(
+        @PathVariable Long bookingId,
+        @RequestBody Map<String, Object> request,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    if (bookingId == null || bookingId <= 0
+            || request == null
+            || request.get("proposedStartDateTime") == null
+            || request.get("proposedEndDateTime") == null
+            || request.get("reason") == null
+            || request.get("reason").toString().isBlank()) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of(
+                        "message",
+                        "Please provide the proposed date, time and reason."
+                ));
+    }
+
+    try {
+        var response = customerWorkspaceApiService
+                .requestCustomerBookingReschedule(
+                        jwt,
+                        bookingId,
+                        request
+                );
+
+        Object responseData = objectMapper.convertValue(
+                response,
+                Object.class
+        );
+
+        return ResponseEntity.ok(responseData);
+
+    } catch (org.springframework.web.client.RestClientResponseException exception) {
+
+        Object errorResponse;
+
+        try {
+            errorResponse = objectMapper.readTree(
+                    exception.getResponseBodyAsString()
+            );
+
+            if (errorResponse == null) {
+                errorResponse = Map.of(
+                        "message",
+                        "The rescheduling request could not be completed."
+                );
+            }
+
+        } catch (Exception parseException) {
+            errorResponse = Map.of(
+                    "message",
+                    "The rescheduling request could not be completed."
+            );
+        }
+
+        return ResponseEntity
+                .status(exception.getStatusCode())
+                .body(errorResponse);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to contact the booking service. Please try again."
+                ));
+    }
+}
+
+
+/**
+ * Customer responds to a worker's rescheduling proposal.
+ *
+ * Frontend:
+ * PATCH /customer/api/bookings/{bookingId}/reschedule/respond
+ *
+ * Backend:
+ * PATCH /api/customer/bookings/{bookingId}/reschedule/respond
+ */
+@PatchMapping("/customer/api/bookings/{bookingId}/reschedule/respond")
+@ResponseBody
+public ResponseEntity<?> respondToWorkerBookingReschedule(
+        @PathVariable Long bookingId,
+        @RequestBody Map<String, Object> request,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    if (bookingId == null || bookingId <= 0
+            || request == null
+            || !(request.get("approved") instanceof Boolean)) {
+
+        return ResponseEntity.badRequest()
+                .body(Map.of(
+                        "message",
+                        "Please provide a valid approval decision."
+                ));
+    }
+
+    try {
+        var response = customerWorkspaceApiService
+                .respondToWorkerBookingReschedule(
+                        jwt,
+                        bookingId,
+                        request
+                );
+
+        Object responseData = objectMapper.convertValue(
+                response,
+                Object.class
+        );
+
+        return ResponseEntity.ok(responseData);
+
+    } catch (org.springframework.web.client.RestClientResponseException exception) {
+
+        Object errorResponse;
+
+        try {
+            errorResponse = objectMapper.readTree(
+                    exception.getResponseBodyAsString()
+            );
+
+            if (errorResponse == null) {
+                errorResponse = Map.of(
+                        "message",
+                        "Your response could not be submitted."
+                );
+            }
+
+        } catch (Exception parseException) {
+            errorResponse = Map.of(
+                    "message",
+                    "Your response could not be submitted."
+            );
+        }
+
+        return ResponseEntity
+                .status(exception.getStatusCode())
+                .body(errorResponse);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to contact the booking service. Please try again."
+                ));
+    }
+}
+
+
+/**
+ * 2. Create customer booking.
+ *
+ * Frontend:
+ * POST /customer/api/bookings
+ *
+ * Backend:
+ * POST /api/customer/bookings
+ */
+@PostMapping("/customer/api/bookings")
+@ResponseBody
+public ResponseEntity<?> createCustomerBooking(
+        @RequestBody Map<String, Object> bookingRequest,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    try {
+        var response = customerWorkspaceApiService
+                .createCustomerBooking(jwt, bookingRequest);
+
+        Map<String, Object> responseData = objectMapper.convertValue(
+                response,
+                new TypeReference<Map<String, Object>>() {}
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(responseData);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "We couldn't create your booking. Please check your details and try again."
+                ));
+
+    } catch (Exception exception) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message",
+                        "Please provide valid booking details."
+                ));
+    }
+}
+
+
+/**
+ * 3. Get customer booking history.
+ *
+ * Frontend:
+ * GET /customer/api/bookings
+ */
+@GetMapping("/customer/api/bookings")
+@ResponseBody
+public ResponseEntity<?> getCustomerBookings(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    if (page < 0 || size < 1 || size > 50) {
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message",
+                        "Invalid booking history pagination details."
+                ));
+    }
+
+    try {
+    	var response = customerWorkspaceApiService
+    	        .getCustomerBookings(jwt, page, size);
+
+    	// Convert Jackson JsonNode into ordinary Java Map/List objects
+    	Object responseData = objectMapper.convertValue(
+    	        response,
+    	        Object.class
+    	);
+
+    	return ResponseEntity.ok(responseData);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to load your bookings right now."
+                ));
+    }
+}
+
+
+/**
+ * 4. Get booking details.
+ *
+ * Frontend:
+ * GET /customer/api/bookings/{bookingId}
+ */
+@GetMapping("/customer/api/bookings/{bookingId}")
+@ResponseBody
+public ResponseEntity<?> getCustomerBookingDetails(
+        @PathVariable Long bookingId,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    if (bookingId == null || bookingId <= 0) {
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message",
+                        "Invalid booking ID."
+                ));
+    }
+
+    try {
+    	var response = customerWorkspaceApiService
+    	        .getCustomerBookingById(jwt, bookingId);
+
+    	// Convert Jackson JsonNode into ordinary Java Map/List objects
+    	Object responseData = objectMapper.convertValue(
+    	        response,
+    	        Object.class
+    	);
+
+    	return ResponseEntity.ok(responseData);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to load this booking right now."
+                ));
+    }
+}
+
+
+/**
+ * 5. Cancel a customer booking.
+ *
+ * Frontend:
+ * PATCH /customer/api/bookings/{bookingId}/cancel
+ */
+
+@PatchMapping("/customer/api/bookings/{bookingId}/cancel")
+@ResponseBody
+public ResponseEntity<?> cancelCustomerBooking(
+        @PathVariable Long bookingId,
+        @RequestBody Map<String, String> request,
+        HttpSession session) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(
+                        "message",
+                        "Your session has expired. Please log in again."
+                ));
+    }
+
+    String cancellationReason = request.get("cancellationReason");
+
+    if (bookingId == null || bookingId <= 0
+            || cancellationReason == null
+            || cancellationReason.isBlank()) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message",
+                        "Please provide a valid booking ID and cancellation reason."
+                ));
+    }
+
+    try {
+
+        var response = customerWorkspaceApiService
+                .cancelCustomerBooking(
+                        jwt,
+                        bookingId,
+                        cancellationReason
+                );
+
+        Object responseData = objectMapper.convertValue(
+                response,
+                Object.class
+        );
+
+        return ResponseEntity.ok(responseData);
+
+    } catch (org.springframework.web.client.RestClientResponseException exception) {
+
+        Object errorResponse;
+
+        try {
+            errorResponse = objectMapper.readTree(
+                    exception.getResponseBodyAsString()
+            );
+
+            if (errorResponse == null) {
+                errorResponse = Map.of(
+                        "message",
+                        "Cancellation could not be completed."
+                );
+            }
+
+        } catch (Exception parseException) {
+
+            errorResponse = Map.of(
+                    "message",
+                    "Cancellation could not be completed."
+            );
+        }
+
+        return ResponseEntity
+                .status(exception.getStatusCode())
+                .body(errorResponse);
+
+    } catch (RestClientException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of(
+                        "message",
+                        "Unable to reach the booking service. Please try again."
+                ));
+    }
+}
+
+
     @GetMapping("/worker/dashboard")
     public String workerDashboard(
             @RequestParam(defaultValue = "overview") String tab,
@@ -476,6 +1100,16 @@ return ResponseEntity.ok(responseData);
             loadCustomerDiscovery(session, model);
         }
 
+        /*
+         * Customer My Jobs data.
+         */
+
+        if ("CUSTOMER".equals(role)
+                && "jobs".equals(activeTab)) {
+
+            loadCustomerJobs(session, model);
+        }
+        
         /*
          * Admin statistics are fetched only on Admin Overview.
          */
@@ -581,8 +1215,77 @@ private void loadCustomerDiscovery(
     }
 }
 
+/*
+ * CUSTOMER MY JOBS DATA
+ */
 
+private void loadCustomerJobs(
+        HttpSession session,
+        Model model) {
 
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    try {
+
+        List<Map<String, Object>> jobs =
+                toMapList(
+                        customerWorkspaceApiService
+                                .getCustomerOpportunities(jwt)
+                );
+
+        int openCount = 0;
+        int filledCount = 0;
+        int closedCount = 0;
+        int expiredCount = 0;
+        long totalInterests = 0;
+
+        for (Map<String, Object> job : jobs) {
+
+            String status = String.valueOf(job.get("status"));
+
+            switch (status) {
+                case "OPEN" -> openCount++;
+                case "FILLED" -> filledCount++;
+                case "CLOSED" -> closedCount++;
+                case "EXPIRED" -> expiredCount++;
+                default -> {
+                    // Unknown status is not silently counted.
+                }
+            }
+
+            Object interestValue = job.get("interestCount");
+
+            if (interestValue instanceof Number number) {
+                totalInterests += number.longValue();
+            }
+        }
+
+        model.addAttribute("customerJobs", jobs);
+        model.addAttribute("jobsLoadError", null);
+
+        model.addAttribute("totalJobsCount", jobs.size());
+        model.addAttribute("openJobsCount", openCount);
+        model.addAttribute("filledJobsCount", filledCount);
+        model.addAttribute("closedJobsCount", closedCount);
+        model.addAttribute("expiredJobsCount", expiredCount);
+        model.addAttribute("totalWorkerInterests", totalInterests);
+
+    } catch (Exception exception) {
+
+        exception.printStackTrace();
+
+        model.addAttribute("customerJobs", List.of());
+        model.addAttribute("jobsLoadError",
+                "We couldn't load your posted jobs. Please try again.");
+
+        model.addAttribute("totalJobsCount", 0);
+        model.addAttribute("openJobsCount", 0);
+        model.addAttribute("filledJobsCount", 0);
+        model.addAttribute("closedJobsCount", 0);
+        model.addAttribute("expiredJobsCount", 0);
+        model.addAttribute("totalWorkerInterests", 0);
+    }
+}
 /*
  * CUSTOMER DISCOVER SERVICES - SPECIALISATIONS
  *
