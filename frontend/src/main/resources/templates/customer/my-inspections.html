@@ -1,0 +1,317 @@
+
+<section th:fragment="myInspections"
+         class="kc-inspections-page">
+
+    <!-- PAGE HEADER -->
+
+    <div class="kc-inspections-heading">
+
+        <div>
+
+            <span class="kc-inspections-eyebrow">
+                YOUR SERVICE JOURNEY
+            </span>
+
+            <h1>My Inspections</h1>
+
+            <p>
+                Review professional inspections, findings,
+                diagnoses and recommended work.
+            </p>
+
+        </div>
+
+        <a th:href="@{/customer/dashboard(tab='bookings')}"
+           class="kc-inspections-booking-link">
+
+            <i class="bi bi-calendar2-check"></i>
+            My Bookings
+
+        </a>
+
+    </div>
+
+
+    <!-- ERROR STATE -->
+
+    <div class="kc-inspection-state kc-inspection-error"
+         th:if="${inspectionLoadError != null}">
+
+        <i class="bi bi-exclamation-circle"></i>
+
+        <h3>Unable to load inspections</h3>
+
+        <p th:text="${inspectionLoadError}">
+            Something went wrong.
+        </p>
+
+        <a th:href="@{/customer/dashboard(tab='inspections')}">
+            Try again
+        </a>
+
+    </div>
+
+
+    <!-- EMPTY STATE -->
+
+    <div class="kc-inspection-state"
+         th:if="${inspectionLoadError == null
+                 and #lists.isEmpty(inspections)}">
+
+        <div class="kc-inspection-empty-icon">
+            <i class="bi bi-clipboard2-check"></i>
+        </div>
+
+        <h3>No inspections yet</h3>
+
+        <p>
+            Once a professional creates an inspection
+            for one of your bookings, the details
+            will appear here.
+        </p>
+
+        <a th:href="@{/customer/dashboard(tab='bookings')}">
+            View My Bookings
+        </a>
+
+    </div>
+
+
+    <!-- INSPECTION LIST -->
+
+    <div th:if="${inspectionLoadError == null
+                and !#lists.isEmpty(inspections)}">
+
+
+        <!-- SUMMARY -->
+
+        <div class="kc-inspection-summary">
+
+            <div>
+
+                <span>Total inspections</span>
+
+                <strong th:text="${inspectionTotalElements}">
+                    0
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Showing page</span>
+
+                <strong th:text="${inspectionPage + 1}">
+                    1
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- INSPECTION CARDS -->
+
+        <div class="kc-inspection-list">
+
+            <article class="kc-inspection-card"
+                     th:each="inspection : ${inspections}">
+
+
+                <!-- CARD HEADER -->
+
+                <div class="kc-inspection-card-top">
+
+                    <div class="kc-inspection-icon">
+
+                        <i class="bi bi-clipboard2-pulse"></i>
+
+                    </div>
+
+                    <div class="kc-inspection-reference">
+
+                        <span>
+                            INSPECTION REFERENCE
+                        </span>
+
+                        <strong th:text="'#' + ${inspection['inspectionId']}">
+                            #1
+                        </strong>
+
+                    </div>
+
+                    <span class="kc-inspection-status"
+                          th:classappend="${' status-' +
+                              #strings.toLowerCase(
+                                  inspection['inspectionStatus']
+                              )}"
+                          th:text="${inspection['inspectionStatus']}">
+
+                        SCHEDULED
+
+                    </span>
+
+                </div>
+
+
+                <!-- INSPECTION INFORMATION -->
+
+                <div class="kc-inspection-card-info">
+
+
+                    <!-- BOOKING REFERENCE -->
+
+                    <div>
+
+                        <span>Booking reference</span>
+
+                        <strong th:text="'#' + ${inspection['bookingId']}">
+                            #10
+                        </strong>
+
+                    </div>
+
+
+                    <!-- CREATED AT -->
+
+                    <div>
+
+                        <span>Inspection created</span>
+
+                        <strong th:text="${inspection['createdAt'] != null
+                            ? inspection['createdAt']
+                            : 'Not available'}">
+
+                            Date
+
+                        </strong>
+
+                    </div>
+
+
+                    <!-- STARTED AT -->
+
+                    <div>
+
+                        <span>Started at</span>
+
+                        <strong th:text="${inspection['startedAt'] != null
+                            ? inspection['startedAt']
+                            : 'Not started'}">
+
+                            Not started
+
+                        </strong>
+
+                    </div>
+
+
+                    <!-- COMPLETED AT -->
+
+                    <div>
+
+                        <span>Completed at</span>
+
+                        <strong th:text="${inspection['completedAt'] != null
+                            ? inspection['completedAt']
+                            : 'Pending'}">
+
+                            Pending
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CARD FOOTER -->
+
+                <div class="kc-inspection-card-footer">
+
+                    <span>
+
+                        <i class="bi bi-shield-check"></i>
+
+                        Customer inspection record
+
+                    </span>
+
+                    <a th:href="@{/customer/inspections/{id}(
+                            id=${inspection['inspectionId']}
+                        )}"
+                       class="kc-inspection-view-btn">
+
+                        View details
+
+                        <i class="bi bi-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+            </article>
+
+        </div>
+
+
+        <!-- PAGINATION -->
+
+        <div class="kc-inspection-pagination"
+             th:if="${inspectionTotalPages != null
+                     and inspectionTotalPages > 1}">
+
+
+            <!-- PREVIOUS -->
+
+            <a th:if="${!inspectionIsFirst}"
+               th:href="@{/customer/dashboard(
+                   tab='inspections',
+                   page=${inspectionPage - 1}
+               )}">
+
+                <i class="bi bi-chevron-left"></i>
+
+                Previous
+
+            </a>
+
+
+            <!-- CURRENT PAGE -->
+
+            <span>
+
+                Page
+
+                <strong th:text="${inspectionPage + 1}">
+                    1
+                </strong>
+
+                of
+
+                <strong th:text="${inspectionTotalPages}">
+                    1
+                </strong>
+
+            </span>
+
+
+            <!-- NEXT -->
+
+            <a th:if="${!inspectionIsLast}"
+               th:href="@{/customer/dashboard(
+                   tab='inspections',
+                   page=${inspectionPage + 1}
+               )}">
+
+                Next
+
+                <i class="bi bi-chevron-right"></i>
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>

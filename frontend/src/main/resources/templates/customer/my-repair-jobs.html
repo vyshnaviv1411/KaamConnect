@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('My Repair Jobs')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/my-repair-jobs.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content kc-repair-page">
+
+            <section class="kc-repair-hero">
+
+                <div>
+                    <span class="kc-repair-eyebrow">YOUR SERVICE JOURNEY</span>
+
+                    <h1>My Repair Jobs</h1>
+
+                    <p>
+                        Track approved repair work, follow progress,
+                        confirm offline payments and complete your service.
+                    </p>
+                </div>
+
+                <div class="kc-repair-hero-icon">
+                    <i class="bi bi-tools"></i>
+                </div>
+
+            </section>
+
+            <div class="kc-repair-alert error"
+                 th:if="${repairJobsError != null}">
+
+                <i class="bi bi-exclamation-circle"></i>
+
+                <span th:text="${repairJobsError}">
+                    Unable to load repair jobs.
+                </span>
+
+                <a th:href="@{/customer/repair-jobs}">Try again</a>
+
+            </div>
+
+            <section class="kc-repair-empty"
+                     th:if="${repairJobsError == null and #lists.isEmpty(repairJobs)}">
+
+                <div class="kc-repair-empty-icon">
+                    <i class="bi bi-tools"></i>
+                </div>
+
+                <h2>No repair jobs yet</h2>
+
+                <p>
+                    When you approve a professional's quotation and a repair
+                    job is created, it will appear here.
+                </p>
+
+                <a th:href="@{/customer/dashboard(tab='quotations')}">
+                    View my quotations
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+            </section>
+
+            <section th:if="${repairJobsError == null and !#lists.isEmpty(repairJobs)}">
+
+                <div class="kc-repair-list-heading">
+
+                    <div>
+                        <span>YOUR REPAIR WORKSPACE</span>
+                        <h2>Repair history and progress</h2>
+                    </div>
+
+                    <span class="kc-repair-count"
+                          th:text="${#lists.size(repairJobs)} + ' jobs'">
+                        0 jobs
+                    </span>
+
+                </div>
+
+                <div class="kc-repair-list">
+
+                    <article class="kc-repair-card"
+                             th:each="job : ${repairJobs}">
+
+                        <div class="kc-repair-card-top">
+
+                            <div class="kc-repair-card-icon">
+                                <i class="bi bi-wrench-adjustable"></i>
+                            </div>
+
+                            <div class="kc-repair-card-reference">
+
+                                <span>REPAIR JOB</span>
+
+                                <strong th:text="'#' + ${job['jobId']}">
+                                    #1
+                                </strong>
+
+                            </div>
+
+                            <span class="kc-repair-status"
+                                  th:classappend="${' status-' + #strings.toLowerCase(job['jobStatus'])}"
+                                  th:text="${#strings.replace(job['jobStatus'], '_', ' ')}">
+                                NOT STARTED
+                            </span>
+
+                        </div>
+
+                        <p class="kc-repair-description"
+                           th:text="${job['workDescription'] != null
+                                ? job['workDescription']
+                                : 'Repair work'}">
+                            Repair description
+                        </p>
+
+                        <div class="kc-repair-card-meta">
+
+                            <div>
+                                <span>Booking reference</span>
+                                <strong th:text="'#' + ${job['bookingId']}">#1</strong>
+                            </div>
+
+                            <div>
+                                <span>Quotation reference</span>
+                                <strong th:text="'#' + ${job['quotationId']}">#1</strong>
+                            </div>
+
+                            <div>
+                                <span>Repair amount</span>
+                                <strong>
+                                    <span th:text="${job['currencyCode'] == 'INR' ? '₹' : job['currencyCode']}">₹</span>
+                                    <span th:text="${#numbers.formatDecimal(job['totalAmount'], 1, 2)}">0.00</span>
+                                </strong>
+                            </div>
+
+                            <div>
+                                <span>Created</span>
+                                <strong th:text="${job['createdAt'] != null ? job['createdAt'] : 'Not available'}">
+                                    Date
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        <div class="kc-repair-card-bottom">
+
+                            <span class="kc-repair-payment-state"
+                                  th:if="${job['customerPaymentConfirmed'] == true
+                                      and job['workerPaymentConfirmed'] == true}">
+                                <i class="bi bi-check-circle-fill"></i>
+                                Both parties confirmed payment details
+                            </span>
+
+                            <span class="kc-repair-payment-state pending"
+                                  th:unless="${job['customerPaymentConfirmed'] == true
+                                      and job['workerPaymentConfirmed'] == true}">
+                                <i class="bi bi-clock"></i>
+                                Payment confirmation pending
+                            </span>
+
+                            <a th:href="@{/customer/repair-jobs/{id}(id=${job['jobId']})}"
+                               class="kc-repair-view-link">
+                                View details
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/dashboard.js}"></script>
+
+</body>
+</html>

@@ -230,6 +230,10 @@ public class QuotationServiceImpl implements QuotationService {
 
         Quotation quotation = getCustomerOwnedQuotation(
                 customer, quotationId);
+        
+        if (quotation.getQuotationStatus() == QuotationStatus.DRAFT) {
+            throw notFound("Quotation not found");
+        }
 
         return convertToResponse(quotation);
     }
@@ -262,6 +266,8 @@ public class QuotationServiceImpl implements QuotationService {
                                 inspection.getInspectionId());
 
         return quotations.stream()
+                .filter(quotation ->
+                        quotation.getQuotationStatus() != QuotationStatus.DRAFT)
                 .map(this::convertToResponse)
                 .toList();
     }
@@ -920,6 +926,12 @@ public class QuotationServiceImpl implements QuotationService {
                                 customer.getProfileId());
 
         return quotations.stream()
+                .filter(quotation -> {
+                    QuotationStatus status = quotation.getQuotationStatus();
+
+                    return status != QuotationStatus.DRAFT
+                            && status != QuotationStatus.SUPERSEDED;
+                })
                 .map(this::convertToResponse)
                 .toList();
     }

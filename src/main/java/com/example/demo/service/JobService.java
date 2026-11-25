@@ -1,51 +1,74 @@
 package com.example.demo.service;
 
 import java.util.List;
+import com.example.demo.dto.InspectionFeePaymentResponse;
+import com.example.demo.dto.CustomerWorkDecisionRequest;
 import com.example.demo.dto.GenerateJobOtpResponse;
+import com.example.demo.dto.JobProgressResponse;
+import com.example.demo.dto.JobResponse;
+import com.example.demo.dto.OfflinePaymentConfirmationRequest;
 import com.example.demo.dto.VerifyJobOtpRequest;
 import com.example.demo.dto.VerifyJobOtpResponse;
-import com.example.demo.dto.JobResponse;
-import java.util.List;
-import com.example.demo.dto.JobProgressResponse;
+
 public interface JobService {
 
-    JobResponse createJobFromApprovedQuotation(
-            Long userId,
-            Long quotationId);
+    JobResponse createJobFromApprovedQuotation(Long userId, Long quotationId);
 
-    JobResponse getWorkerJob(
-            Long userId,
-            Long jobId);
+    JobResponse getWorkerJob(Long userId, Long jobId);
 
-    JobResponse getCustomerJob(
-            Long userId,
-            Long jobId);
+    JobResponse getCustomerJob(Long userId, Long jobId);
 
     List<JobResponse> getWorkerJobs(Long userId);
 
     List<JobResponse> getCustomerJobs(Long userId);
 
     JobResponse startJob(Long userId, Long jobId);
+
     JobResponse requestCompletion(Long userId, Long jobId);
 
-    GenerateJobOtpResponse generateCompletionOtp(
+    JobResponse decideWork(
             Long userId,
-            Long jobId);
+            Long jobId,
+            CustomerWorkDecisionRequest request);
+
+    JobResponse confirmCustomerPayment(
+            Long userId,
+            Long jobId,
+            OfflinePaymentConfirmationRequest request);
+
+    JobResponse confirmWorkerPayment(
+            Long userId,
+            Long jobId,
+            OfflinePaymentConfirmationRequest request);
+
+    GenerateJobOtpResponse generateCompletionOtp(Long userId, Long jobId);
 
     VerifyJobOtpResponse verifyCompletionOtp(
             Long userId,
             Long jobId,
             VerifyJobOtpRequest request);
+
+    List<JobProgressResponse> getWorkerJobProgress(Long userId, Long jobId);
+
+    List<JobProgressResponse> getCustomerJobProgress(Long userId, Long jobId);
+
+    JobResponse confirmJobCompletion(Long userId, Long jobId);
     
-    List<JobProgressResponse> getWorkerJobProgress(
+    InspectionFeePaymentResponse confirmCustomerInspectionFeePayment(
             Long userId,
-            Long jobId);
+            Long bookingId,
+            OfflinePaymentConfirmationRequest request);
 
-    List<JobProgressResponse> getCustomerJobProgress(
+    InspectionFeePaymentResponse confirmWorkerInspectionFeePayment(
             Long userId,
-            Long jobId);
+            Long bookingId,
+            OfflinePaymentConfirmationRequest request);
 
-    JobResponse confirmJobCompletion(
+    InspectionFeePaymentResponse getCustomerInspectionFeePayment(
             Long userId,
-            Long jobId);
+            Long bookingId);
+
+    InspectionFeePaymentResponse getWorkerInspectionFeePayment(
+            Long userId,
+            Long bookingId);
 }

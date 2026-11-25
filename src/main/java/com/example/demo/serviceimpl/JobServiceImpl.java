@@ -1,5 +1,10 @@
 package com.example.demo.serviceimpl;
-
+import com.example.demo.repository.BookingRepository;
+import com.example.demo.repository.InspectionRepository;
+import com.example.demo.dto.InspectionFeePaymentResponse;
+import com.example.demo.entity.InspectionFeePayment;
+import com.example.demo.entity.InspectionFeePaymentStatus;
+import com.example.demo.repository.InspectionFeePaymentRepository;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,7 +46,13 @@ import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 
 import com.example.demo.service.JobService;
+import java.math.BigDecimal;
 
+import com.example.demo.dto.CustomerWorkDecisionRequest;
+import com.example.demo.dto.OfflinePaymentConfirmationRequest;
+
+import com.example.demo.entity.CustomerWorkDecision;
+import com.example.demo.entity.OfflinePaymentMethod;
 @Service
 @Transactional
 public class JobServiceImpl implements JobService {
@@ -53,13 +64,14 @@ public class JobServiceImpl implements JobService {
     private final CustomerProfileRepository customerProfileRepository;
     private final JobCompletionOtpRepository otpRepository;
     private final JobProgressRepository jobProgressRepository;
-
+    private final InspectionFeePaymentRepository inspectionFeePaymentRepository;
     private final BCryptPasswordEncoder otpEncoder =
             new BCryptPasswordEncoder();
 
     private static final SecureRandom SECURE_RANDOM =
             new SecureRandom();
-
+    private final BookingRepository bookingRepository;
+    private final InspectionRepository inspectionRepository;
     private static final int OTP_EXPIRY_MINUTES = 10;
     private static final int MAX_OTP_ATTEMPTS = 5;
 
@@ -74,7 +86,10 @@ public class JobServiceImpl implements JobService {
             WorkerProfileRepository workerProfileRepository,
             CustomerProfileRepository customerProfileRepository,
             JobCompletionOtpRepository otpRepository,
-            JobProgressRepository jobProgressRepository) {
+            JobProgressRepository jobProgressRepository,
+            InspectionFeePaymentRepository inspectionFeePaymentRepository,
+            BookingRepository bookingRepository,
+            InspectionRepository inspectionRepository) {
 
         this.jobRepository = jobRepository;
         this.quotationRepository = quotationRepository;
@@ -83,6 +98,9 @@ public class JobServiceImpl implements JobService {
         this.customerProfileRepository = customerProfileRepository;
         this.otpRepository = otpRepository;
         this.jobProgressRepository = jobProgressRepository;
+        this.inspectionFeePaymentRepository = inspectionFeePaymentRepository;
+        this.bookingRepository = bookingRepository;
+        this.inspectionRepository = inspectionRepository;
     }
 
     // =====================================================
@@ -277,6 +295,13 @@ public class JobServiceImpl implements JobService {
         job.setJobStatus(JobStatus.COMPLETION_PENDING);
         job.setCompletionSubmittedAt(LocalDateTime.now());
 
+        // Every new completion submission requires fresh customer acceptance
+        // and fresh payment confirmations.
+        job.setCustomerWorkAccepted(false);
+        job.setCustomerWorkAcceptedAt(null);
+
+        resetPaymentConfirmations(job);
+
         // Invalidate any previous OTP
         otpRepository.findByJob_JobId(jobId)
                 .ifPresent(otpRepository::delete);
@@ -291,7 +316,148 @@ public class JobServiceImpl implements JobService {
 
         return convertToResponse(updatedJob);
     }
+    
+    @Override
+    public JobResponse decideWork(
+            Long userId,
+            Long jobId,
+            CustomerWorkDecisionRequest request) {
 
+        CustomerProfile customer = getActiveCustomer(userId);
+
+        Job job = jobRepository
+                .findByJobIdAndQuotation_Inspection_Booking_CustomerProfile_ProfileId(
+                        jobId,
+                        customer.getProfileId())
+                .orElseThrow(() -> notFound("Job not found"));
+
+        if (job.getJobStatus() != JobStatus.COMPLETION_PENDING) {
+            throw conflict(
+                    "Work can only be reviewed after the worker requests completion");
+        }
+
+        if (request.getDecision() == CustomerWorkDecision.ACCEPT) {
+
+            job.setCustomerWorkAccepted(true);
+            job.setCustomerWorkAcceptedAt(LocalDateTime.now());
+
+            Job updated = jobRepository.save(job);
+
+            saveProgress(
+                    updated,
+                    userId,
+                    "CUSTOMER",
+                    "Customer accepted the submitted repair work");
+
+            return convertToResponse(updated);
+        }
+
+        if (request.getDecision() == CustomerWorkDecision.REPORT_ISSUE) {
+
+            String issue = request.getIssueDescription();
+
+            if (issue == null || issue.isBlank()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Please describe the issue before submitting");
+            }
+
+            job.setCustomerWorkAccepted(false);
+            job.setCustomerWorkAcceptedAt(null);
+            job.setCustomerWorkIssue(issue.trim());
+            job.setCustomerWorkIssueReportedAt(LocalDateTime.now());
+
+            job.setJobStatus(JobStatus.IN_PROGRESS);
+            job.setCompletionSubmittedAt(null);
+
+            resetPaymentConfirmations(job);
+
+            // A previous completion OTP must never remain valid after a complaint.
+            otpRepository.findByJob_JobId(jobId)
+                    .ifPresent(otpRepository::delete);
+
+            Job updated = jobRepository.save(job);
+
+            saveProgress(
+                    updated,
+                    userId,
+                    "CUSTOMER",
+                    "Customer reported an issue with the completed work: "
+                            + issue.trim());
+
+            return convertToResponse(updated);
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Unsupported customer work decision");
+    }
+
+    @Override
+    public JobResponse confirmCustomerPayment(
+            Long userId,
+            Long jobId,
+            OfflinePaymentConfirmationRequest request) {
+
+        CustomerProfile customer = getActiveCustomer(userId);
+
+        Job job = jobRepository
+                .findByJobIdAndQuotation_Inspection_Booking_CustomerProfile_ProfileId(
+                        jobId,
+                        customer.getProfileId())
+                .orElseThrow(() -> notFound("Job not found"));
+
+        confirmPayment(job, request, true);
+
+        Job updated = jobRepository.save(job);
+
+        saveProgress(
+                updated,
+                userId,
+                "CUSTOMER",
+                "Customer confirmed the offline repair payment details");
+
+        return convertToResponse(updated);
+    }
+    private void resetPaymentConfirmations(Job job) {
+
+        job.setPaymentMethod(null);
+        job.setConfirmedPaymentAmount(null);
+
+        job.setCustomerPaymentConfirmed(false);
+        job.setCustomerPaymentConfirmedAt(null);
+
+        job.setWorkerPaymentConfirmed(false);
+        job.setWorkerPaymentConfirmedAt(null);
+    }
+
+    @Override
+    public JobResponse confirmWorkerPayment(
+            Long userId,
+            Long jobId,
+            OfflinePaymentConfirmationRequest request) {
+
+        WorkerProfile worker = getActiveWorker(userId);
+
+        Job job = jobRepository
+                .findByJobIdAndQuotation_Inspection_Booking_WorkerProfile_WorkerProfileId(
+                        jobId,
+                        worker.getWorkerProfileId())
+                .orElseThrow(() -> notFound("Job not found"));
+
+        confirmPayment(job, request, false);
+
+        Job updated = jobRepository.save(job);
+
+        saveProgress(
+                updated,
+                userId,
+                "WORKER",
+                "Worker confirmed the offline repair payment details");
+
+        return convertToResponse(updated);
+    }
+    
     // =====================================================
     // 8. CUSTOMER GENERATES COMPLETION OTP
     // =====================================================
@@ -314,6 +480,25 @@ public class JobServiceImpl implements JobService {
 
             throw conflict(
                     "Worker must request completion before OTP generation");
+        }
+        
+        if (!Boolean.TRUE.equals(job.getCustomerWorkAccepted())) {
+            throw conflict(
+                    "Customer must accept the completed work before OTP generation");
+        }
+
+        if (!Boolean.TRUE.equals(job.getCustomerPaymentConfirmed())
+                || !Boolean.TRUE.equals(job.getWorkerPaymentConfirmed())) {
+
+            throw conflict(
+                    "Both customer and worker must confirm the offline payment before OTP generation");
+        }
+
+        if (job.getPaymentMethod() == null
+                || job.getConfirmedPaymentAmount() == null) {
+
+            throw conflict(
+                    "Matching payment details are required before OTP generation");
         }
 
         String otp = String.format(
@@ -367,6 +552,14 @@ public class JobServiceImpl implements JobService {
 
             throw conflict(
                     "Job is not waiting for completion verification");
+        }
+        
+        if (!Boolean.TRUE.equals(job.getCustomerWorkAccepted())
+                || !Boolean.TRUE.equals(job.getCustomerPaymentConfirmed())
+                || !Boolean.TRUE.equals(job.getWorkerPaymentConfirmed())) {
+
+            throw conflict(
+                    "Work acceptance and mutual payment confirmation are required before OTP verification");
         }
 
         JobCompletionOtp otpRecord = otpRepository
@@ -445,6 +638,14 @@ public class JobServiceImpl implements JobService {
 
             throw conflict(
                     "Job is not waiting for customer confirmation");
+        }
+        
+        if (!Boolean.TRUE.equals(job.getCustomerWorkAccepted())
+                || !Boolean.TRUE.equals(job.getCustomerPaymentConfirmed())
+                || !Boolean.TRUE.equals(job.getWorkerPaymentConfirmed())) {
+
+            throw conflict(
+                    "Work acceptance and mutual payment confirmation are required");
         }
 
         JobCompletionOtp otpRecord = otpRepository
@@ -612,10 +813,13 @@ public class JobServiceImpl implements JobService {
     private JobResponse convertToResponse(Job job) {
 
         Quotation quotation = job.getQuotation();
-
         Inspection inspection = quotation.getInspection();
-
         Booking booking = inspection.getBooking();
+
+        BigDecimal inspectionFee = booking.getInspectionFee();
+
+        BigDecimal totalPayableAmount =
+                quotation.getTotalAmount().add(inspectionFee);
 
         return new JobResponse(
                 job.getJobId(),
@@ -624,14 +828,27 @@ public class JobServiceImpl implements JobService {
                 booking.getBookingId(),
                 quotation.getRevisionNumber(),
                 quotation.getTotalAmount(),
+                inspectionFee,
+                totalPayableAmount,
                 quotation.getCurrencyCode(),
                 quotation.getWorkDescription(),
                 job.getJobStatus(),
                 job.getStartedAt(),
                 job.getCompletionSubmittedAt(),
                 job.getCompletedAt(),
+                Boolean.TRUE.equals(job.getCustomerWorkAccepted()),
+                job.getCustomerWorkIssue(),
+                job.getCustomerWorkAcceptedAt(),
+                job.getCustomerWorkIssueReportedAt(),
+                job.getPaymentMethod(),
+                job.getConfirmedPaymentAmount(),
+                Boolean.TRUE.equals(job.getCustomerPaymentConfirmed()),
+                job.getCustomerPaymentConfirmedAt(),
+                Boolean.TRUE.equals(job.getWorkerPaymentConfirmed()),
+                job.getWorkerPaymentConfirmedAt(),
                 job.getCreatedAt(),
-                job.getUpdatedAt());
+                job.getUpdatedAt()
+        );
     }
 
     // =====================================================
@@ -667,4 +884,313 @@ public class JobServiceImpl implements JobService {
                 HttpStatus.CONFLICT,
                 message);
     }
+    
+
+private void confirmPayment(
+        Job job,
+        OfflinePaymentConfirmationRequest request,
+        boolean customerSide) {
+
+    if (job.getJobStatus() != JobStatus.COMPLETION_PENDING) {
+        throw conflict(
+                "Payment can only be confirmed after the worker requests completion");
+    }
+
+    if (!Boolean.TRUE.equals(job.getCustomerWorkAccepted())) {
+        throw conflict(
+                "Customer must accept the completed work before payment confirmation");
+    }
+
+    Booking booking = job.getQuotation()
+            .getInspection()
+            .getBooking();
+
+    if (!Boolean.TRUE.equals(booking.getInspectionFeeAccepted())) {
+        throw conflict("Inspection fee was not accepted for this booking");
+    }
+
+    BigDecimal repairAmount = job.getQuotation().getTotalAmount();
+    BigDecimal inspectionFee = booking.getInspectionFee();
+
+    if (repairAmount == null || inspectionFee == null) {
+        throw conflict("Repair amount or inspection fee is unavailable");
+    }
+
+    BigDecimal expectedAmount = repairAmount.add(inspectionFee);
+
+    if (request.getAmount() == null
+            || request.getAmount().compareTo(expectedAmount) != 0) {
+
+        throw conflict(
+                "Payment amount must match the total repair and inspection fee of "
+                        + expectedAmount);
+    }
+
+    OfflinePaymentMethod requestedMethod = request.getPaymentMethod();
+
+    if (requestedMethod == null) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Payment method is required");
+    }
+
+    boolean oppositeSideConfirmed = customerSide
+            ? Boolean.TRUE.equals(job.getWorkerPaymentConfirmed())
+            : Boolean.TRUE.equals(job.getCustomerPaymentConfirmed());
+
+    if (oppositeSideConfirmed) {
+
+        if (job.getPaymentMethod() != requestedMethod) {
+            throw conflict(
+                    "Payment method does not match the other party's confirmation");
+        }
+
+        if (job.getConfirmedPaymentAmount() == null
+                || job.getConfirmedPaymentAmount()
+                        .compareTo(expectedAmount) != 0) {
+            throw conflict(
+                    "Payment amount does not match the other party's confirmation");
+        }
+    }
+
+    job.setPaymentMethod(requestedMethod);
+    job.setConfirmedPaymentAmount(expectedAmount);
+
+    LocalDateTime now = LocalDateTime.now();
+
+    if (customerSide) {
+        job.setCustomerPaymentConfirmed(true);
+        job.setCustomerPaymentConfirmedAt(now);
+    } else {
+        job.setWorkerPaymentConfirmed(true);
+        job.setWorkerPaymentConfirmedAt(now);
+    }
+}
+
+@Override
+public InspectionFeePaymentResponse confirmCustomerInspectionFeePayment(
+        Long userId,
+        Long bookingId,
+        OfflinePaymentConfirmationRequest request) {
+
+    CustomerProfile customer = getActiveCustomer(userId);
+
+    Booking booking = findRejectedQuotationBookingForCustomer(
+            bookingId, customer.getProfileId());
+
+    return confirmInspectionFeePayment(
+            booking, request, true);
+}
+
+@Override
+public InspectionFeePaymentResponse confirmWorkerInspectionFeePayment(
+        Long userId,
+        Long bookingId,
+        OfflinePaymentConfirmationRequest request) {
+
+    WorkerProfile worker = getActiveWorker(userId);
+
+    Booking booking = findRejectedQuotationBookingForWorker(
+            bookingId, worker.getWorkerProfileId());
+
+    return confirmInspectionFeePayment(
+            booking, request, false);
+}
+
+@Override
+@Transactional(readOnly = true)
+public InspectionFeePaymentResponse getCustomerInspectionFeePayment(
+        Long userId,
+        Long bookingId) {
+
+    CustomerProfile customer = getActiveCustomer(userId);
+
+    Booking booking = findRejectedQuotationBookingForCustomer(
+            bookingId, customer.getProfileId());
+
+    InspectionFeePayment payment =
+            inspectionFeePaymentRepository
+                    .findByBooking_BookingId(bookingId)
+                    .orElseThrow(() -> notFound(
+                            "Inspection fee payment record not found"));
+
+    return convertInspectionFeePayment(payment);
+}
+
+@Override
+@Transactional(readOnly = true)
+public InspectionFeePaymentResponse getWorkerInspectionFeePayment(
+        Long userId,
+        Long bookingId) {
+
+    WorkerProfile worker = getActiveWorker(userId);
+
+    Booking booking = findRejectedQuotationBookingForWorker(
+            bookingId, worker.getWorkerProfileId());
+
+    InspectionFeePayment payment =
+            inspectionFeePaymentRepository
+                    .findByBooking_BookingId(bookingId)
+                    .orElseThrow(() -> notFound(
+                            "Inspection fee payment record not found"));
+
+    return convertInspectionFeePayment(payment);
+}
+
+private Booking findRejectedQuotationBookingForCustomer(
+        Long bookingId,
+        Long customerProfileId) {
+
+    Booking booking = bookingRepository
+            .findByBookingIdAndCustomerProfile_ProfileId(
+                    bookingId, customerProfileId)
+            .orElseThrow(() -> notFound("Booking not found"));
+
+    validateRejectedQuotationBooking(booking);
+
+    return booking;
+}
+
+private Booking findRejectedQuotationBookingForWorker(
+        Long bookingId,
+        Long workerProfileId) {
+
+    Booking booking = bookingRepository
+            .findByBookingIdAndWorkerProfile_WorkerProfileId(
+                    bookingId, workerProfileId)
+            .orElseThrow(() -> notFound("Booking not found"));
+
+    validateRejectedQuotationBooking(booking);
+
+    return booking;
+}
+
+private void validateRejectedQuotationBooking(Booking booking) {
+
+    if (!Boolean.TRUE.equals(booking.getInspectionFeeAccepted())) {
+        throw conflict("Inspection fee was not accepted");
+    }
+
+    Inspection inspection = inspectionRepository
+            .findByBooking_BookingId(booking.getBookingId())
+            .orElseThrow(() -> notFound("Inspection not found"));
+
+    List<Quotation> quotations =
+            quotationRepository
+                    .findByInspection_InspectionIdOrderByRevisionNumberDesc(
+                            inspection.getInspectionId());
+
+    if (quotations.isEmpty()
+            || quotations.get(0).getQuotationStatus()
+                    != QuotationStatus.REJECTED) {
+
+        throw conflict(
+                "Inspection-fee-only payment is available only after the latest quotation is rejected");
+    }
+
+    if (jobRepository.existsByQuotation_QuotationId(
+            quotations.get(0).getQuotationId())) {
+
+        throw conflict(
+                "A repair job already exists for this quotation");
+    }
+}
+
+private InspectionFeePaymentResponse confirmInspectionFeePayment(
+        Booking booking,
+        OfflinePaymentConfirmationRequest request,
+        boolean customerSide) {
+
+    if (request.getPaymentMethod() == null
+            || request.getAmount() == null) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Payment amount and payment method are required");
+    }
+
+    BigDecimal expectedAmount = booking.getInspectionFee();
+
+    if (expectedAmount == null
+            || request.getAmount().compareTo(expectedAmount) != 0) {
+        throw conflict(
+                "Payment amount must match the inspection fee of "
+                        + expectedAmount);
+    }
+
+    InspectionFeePayment payment =
+            inspectionFeePaymentRepository
+                    .findByBooking_BookingId(booking.getBookingId())
+                    .orElseGet(() -> {
+                        InspectionFeePayment created =
+                                new InspectionFeePayment();
+                        created.setBooking(booking);
+                        created.setAmount(expectedAmount);
+                        return created;
+                    });
+
+    if (payment.getPaymentStatus()
+            == InspectionFeePaymentStatus.CONFIRMED) {
+        throw conflict(
+                "Inspection fee payment has already been confirmed by both parties");
+    }
+
+    boolean otherSideConfirmed = customerSide
+            ? Boolean.TRUE.equals(payment.getWorkerConfirmed())
+            : Boolean.TRUE.equals(payment.getCustomerConfirmed());
+
+    if (otherSideConfirmed) {
+
+        if (payment.getPaymentMethod() != request.getPaymentMethod()) {
+            throw conflict(
+                    "Payment method does not match the other party's confirmation");
+        }
+
+        if (payment.getAmount().compareTo(expectedAmount) != 0) {
+            throw conflict(
+                    "Inspection fee amount does not match the other party's confirmation");
+        }
+    }
+
+    payment.setPaymentMethod(request.getPaymentMethod());
+    payment.setAmount(expectedAmount);
+
+    LocalDateTime now = LocalDateTime.now();
+
+    if (customerSide) {
+        payment.setCustomerConfirmed(true);
+        payment.setCustomerConfirmedAt(now);
+    } else {
+        payment.setWorkerConfirmed(true);
+        payment.setWorkerConfirmedAt(now);
+    }
+
+    if (Boolean.TRUE.equals(payment.getCustomerConfirmed())
+            && Boolean.TRUE.equals(payment.getWorkerConfirmed())) {
+
+        payment.setPaymentStatus(
+                InspectionFeePaymentStatus.CONFIRMED);
+    }
+
+    InspectionFeePayment saved =
+            inspectionFeePaymentRepository.save(payment);
+
+    return convertInspectionFeePayment(saved);
+}
+
+private InspectionFeePaymentResponse convertInspectionFeePayment(
+        InspectionFeePayment payment) {
+
+    return new InspectionFeePaymentResponse(
+            payment.getPaymentId(),
+            payment.getBooking().getBookingId(),
+            payment.getAmount(),
+            payment.getBooking().getCurrencyCode(),
+            payment.getPaymentMethod(),
+            payment.getPaymentStatus(),
+            payment.getCustomerConfirmed(),
+            payment.getWorkerConfirmed(),
+            payment.getCustomerConfirmedAt(),
+            payment.getWorkerConfirmedAt());
+}
+
 }

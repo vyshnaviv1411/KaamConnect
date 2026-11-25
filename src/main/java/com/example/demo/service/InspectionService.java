@@ -2,7 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.dto.InspectionRequest;
 import com.example.demo.dto.InspectionResponse;
-
+import org.springframework.data.domain.Page;
 public interface InspectionService {
 
     InspectionResponse createInspection(Long userId, Long bookingId);
@@ -18,4 +18,10 @@ public interface InspectionService {
     InspectionResponse getWorkerInspection(Long userId, Long inspectionId);
 
     InspectionResponse getCustomerInspection(Long userId, Long inspectionId);
+    
+    Page<InspectionResponse> getCustomerInspectionHistory(
+            Long userId,
+            int page,
+            int size
+    );
 }

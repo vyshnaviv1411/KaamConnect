@@ -1,0 +1,151 @@
+<section th:fragment="myQuotations" class="kc-quotations-page">
+
+	<div class="kc-quotations-heading">
+		<div>
+			<span class="kc-quotations-eyebrow">YOUR SERVICE JOURNEY</span>
+			<h1>My Quotations</h1>
+			<p>Review estimates, understand the charges and make decisions about proposed work.</p>
+		</div>
+
+		<a th:href="@{/customer/dashboard(tab='inspections')}" class="kc-quotation-secondary-link">
+			<i class="bi bi-clipboard-check"></i>
+			My Inspections
+		</a>
+	</div>
+
+	<div class="kc-quotation-alert error" th:if="${quotationLoadError != null}">
+		<i class="bi bi-exclamation-circle"></i>
+		<span th:text="${quotationLoadError}">Unable to load quotations.</span>
+		<a th:href="@{/customer/dashboard(tab='quotations')}">Try again</a>
+	</div>
+
+	<div class="kc-quotation-empty" th:if="${quotationLoadError == null and #lists.isEmpty(quotations)}">
+		<div class="kc-quotation-empty-icon">
+			<i class="bi bi-receipt-cutoff"></i>
+		</div>
+		<h2>No quotations yet</h2>
+		<p>When a professional submits a quotation for one of your inspections, it will appear here.</p>
+		<a th:href="@{/customer/dashboard(tab='inspections')}">
+			View inspections
+		</a>
+	</div>
+
+	<div th:if="${quotationLoadError == null and !#lists.isEmpty(quotations)}">
+
+		<div class="kc-quotation-toolbar">
+			<div class="kc-quotation-search">
+				<i class="bi bi-search"></i>
+				<input type="search" id="quotationSearch" placeholder="Search by quotation or booking ID">
+			</div>
+
+			<select id="quotationStatusFilter" aria-label="Filter quotations by status">
+				<option value="ALL">All statuses</option>
+				<option value="SUBMITTED">Awaiting your decision</option>
+				<option value="REVISION_REQUESTED">Revision requested</option>
+				<option value="APPROVED">Approved</option>
+				<option value="REJECTED">Rejected</option>
+				<option value="EXPIRED">Expired</option>
+			</select>
+		</div>
+
+		<div class="kc-quotation-summary">
+			<div>
+				<span>Visible quotations</span>
+				<strong id="quotationVisibleCount" th:text="${#lists.size(quotations)}">0</strong>
+			</div>
+			<div>
+				<span>Awaiting your decision</span>
+				<strong th:text="${#lists.size(quotations.?[quotationStatus == 'SUBMITTED'])}">0</strong>
+			</div>
+		</div>
+
+		<div class="kc-quotation-list" id="quotationList">
+
+			<article class="kc-quotation-card" th:each="quotation : ${quotations}" th:attr="data-status=${quotation['quotationStatus']},
+                              data-search=${'Q' + quotation['quotationId'] + ' B' + quotation['bookingId']}">
+
+				<div class="kc-quotation-card-top">
+					<div class="kc-quotation-card-icon">
+						<i class="bi bi-receipt"></i>
+					</div>
+
+					<div class="kc-quotation-reference">
+						<span>QUOTATION REFERENCE</span>
+						<strong th:text="'#' + ${quotation['quotationId']}">#1</strong>
+					</div>
+
+					<span class="kc-quotation-status"
+						th:classappend="${' status-' + #strings.toLowerCase(quotation['quotationStatus'])}"
+						th:text="${#strings.replace(quotation['quotationStatus'], '_', ' ')}">
+						SUBMITTED
+					</span>
+				</div>
+
+				<div class="kc-quotation-card-data">
+					<div>
+						<span>Booking reference</span>
+						<strong th:text="'#' + ${quotation['bookingId']}">#1</strong>
+					</div>
+
+					<div>
+						<span>Inspection reference</span>
+						<strong th:text="'#' + ${quotation['inspectionId']}">#1</strong>
+					</div>
+
+					<div>
+						<span>Revision</span>
+						<strong th:text="${quotation['revisionNumber']}">1</strong>
+					</div>
+
+					<div>
+						<span>Last updated</span>
+						<strong th:text="${quotation['updatedAt'] != null ? quotation['updatedAt'] : 'Not available'}">
+							Date
+						</strong>
+					</div>
+				</div>
+
+
+				<div class="kc-quotation-card-bottom">
+
+					<div class="kc-quotation-total">
+
+						<span>Overall estimated customer cost</span>
+
+						<strong th:if="${quotation['overallEstimatedCost'] != null}">
+							<span
+								th:text="${quotation['currencyCode'] == 'INR' ? '₹' : quotation['currencyCode']}">₹</span>
+							<span th:text="${#numbers.formatDecimal(quotation['overallEstimatedCost'], 1, 2)}">
+								0.00
+							</span>
+						</strong>
+
+						<span class="kc-quotation-cost-unavailable"
+							th:if="${quotation['overallEstimatedCost'] == null}">
+							Inspection fee unavailable
+						</span>
+
+						<small th:if="${quotation['inspectionFee'] != null}">
+							Includes repair quotation and original inspection fee
+						</small>
+
+					</div>
+
+					<a th:href="@{/customer/quotations/{id}(id=${quotation['quotationId']})}"
+						class="kc-quotation-view-link">
+						View quotation
+						<i class="bi bi-arrow-right"></i>
+					</a>
+
+				</div>
+
+
+				<div class="kc-quotation-no-results" id="quotationNoResults" hidden>
+					<i class="bi bi-search"></i>
+					<h3>No matching quotations</h3>
+					<p>Try another search term or status filter.</p>
+				</div>
+
+		</div>
+
+</section>

@@ -6,7 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.example.demo.entity.Inspection;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 @Repository
 public interface InspectionRepository extends JpaRepository<Inspection, Long> {
 
@@ -23,4 +24,10 @@ public interface InspectionRepository extends JpaRepository<Inspection, Long> {
     );
 
     boolean existsByBooking_BookingId(Long bookingId);
+    
+ // CUSTOMER INSPECTION HISTORY
+    Page<Inspection> findByBooking_CustomerProfile_ProfileIdOrderByCreatedAtDesc(
+            Long customerProfileId,
+            Pageable pageable
+    );
 }

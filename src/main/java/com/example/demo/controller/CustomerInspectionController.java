@@ -49,6 +49,33 @@ public class CustomerInspectionController {
         return user.getUserId();
     }
 
+ // GET CUSTOMER INSPECTION HISTORY
+
+    @GetMapping
+    public ResponseEntity<
+            org.springframework.data.domain.Page<InspectionResponse>
+    > getInspectionHistory(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Long userId = getLoggedInCustomerId(authentication);
+
+        if (page < 0 || size < 1 || size > 50) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid inspection history pagination details");
+        }
+
+        return ResponseEntity.ok(
+                inspectionService.getCustomerInspectionHistory(
+                        userId,
+                        page,
+                        size
+                )
+        );
+    }
+    
     // GET INSPECTION DETAILS FOR CUSTOMER'S OWN BOOKING
 
     @GetMapping("/{inspectionId}")

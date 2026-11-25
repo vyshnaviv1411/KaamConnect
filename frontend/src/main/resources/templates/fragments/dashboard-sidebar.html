@@ -112,6 +112,15 @@
 
         </a>
 
+		<a th:href="@{/customer/repair-jobs}"
+		   th:classappend="${activeNav == 'repair-jobs'} ? ' is-active' : ''"
+		   class="kc-sidebar-link">
+
+		    <i class="bi bi-wrench-adjustable-circle"></i>
+		    <span>My Repair Jobs</span>
+
+		</a>
+		
         <span class="kc-nav-group-label">OPPORTUNITIES</span>
 
 		<a th:href="@{/customer/post-job}"

@@ -1,0 +1,715 @@
+/* ==========================================================
+   KAAMCONNECT - CUSTOMER MY REPAIR JOBS
+========================================================== */
+
+.kc-repair-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    color: #304638;
+}
+
+/* HERO */
+
+.kc-repair-hero,
+.kc-repair-detail-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 30px;
+    border: 1px solid #e1eae1;
+    border-radius: 18px;
+    background: linear-gradient(120deg, #ffffff, #eff6ef);
+    box-shadow: 0 6px 22px rgba(34, 60, 42, .04);
+}
+
+.kc-repair-eyebrow {
+    display: block;
+    margin-bottom: 9px;
+    color: #66836b;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1.4px;
+}
+
+.kc-repair-hero h1,
+.kc-repair-detail-hero h1 {
+    margin: 0;
+    color: #294634;
+    font-size: clamp(25px, 3vw, 34px);
+    font-weight: 850;
+}
+
+.kc-repair-hero p,
+.kc-repair-detail-hero p {
+    max-width: 650px;
+    margin: 9px 0 0;
+    color: #7c8b80;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.kc-repair-hero-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    background: #e6f1e7;
+    color: #42734d;
+    font-size: 31px;
+}
+
+/* LIST HEADING */
+
+.kc-repair-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 8px 0 17px;
+}
+
+.kc-repair-list-heading > div > span {
+    color: #7c8b80;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1.3px;
+}
+
+.kc-repair-list-heading h2 {
+    margin: 5px 0 0;
+    color: #304b39;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.kc-repair-count {
+    padding: 8px 12px;
+    border: 1px solid #e0e9df;
+    border-radius: 20px;
+    background: #fff;
+    color: #55715b;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+/* REPAIR CARDS */
+
+.kc-repair-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.kc-repair-card,
+.kc-repair-panel {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e5ebe5;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(30, 55, 43, .035);
+}
+
+.kc-repair-card {
+    transition: .2s ease;
+}
+
+.kc-repair-card:hover {
+    border-color: #bfd4c1;
+    box-shadow: 0 9px 25px rgba(30, 55, 43, .07);
+    transform: translateY(-2px);
+}
+
+.kc-repair-card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.kc-repair-card-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: #eaf3eb;
+    color: #42734d;
+    font-size: 19px;
+}
+
+.kc-repair-card-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kc-repair-card-reference span {
+    color: #8b988e;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.kc-repair-card-reference strong {
+    color: #304b39;
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.kc-repair-description {
+    margin: 17px 0;
+    color: #5f7064;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* STATUS */
+
+.kc-repair-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: auto;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #edf1ee;
+    color: #586a5d;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .3px;
+    text-align: center;
+}
+
+.kc-repair-status.status-not_started {
+    background: #edf0f2;
+    color: #65727b;
+}
+
+.kc-repair-status.status-in_progress {
+    background: #e8f1ff;
+    color: #426ba5;
+}
+
+.kc-repair-status.status-completion_pending {
+    background: #fff3dc;
+    color: #9a6b1c;
+}
+
+.kc-repair-status.status-completed {
+    background: #e4f4e9;
+    color: #287347;
+}
+
+.kc-repair-status.status-cancelled {
+    background: #fce9e9;
+    color: #a33d3d;
+}
+
+/* CARD META */
+
+.kc-repair-card-meta,
+.kc-repair-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 17px 0;
+    border-top: 1px solid #edf0ed;
+    border-bottom: 1px solid #edf0ed;
+}
+
+.kc-repair-card-meta > div,
+.kc-repair-summary-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.kc-repair-card-meta span,
+.kc-repair-summary-grid span {
+    color: #87938a;
+    font-size: 10px;
+}
+
+.kc-repair-card-meta strong,
+.kc-repair-summary-grid strong {
+    color: #3c5142;
+    font-size: 12px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.kc-repair-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 16px;
+}
+
+.kc-repair-payment-state {
+    color: #36734b;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.kc-repair-payment-state.pending {
+    color: #9a762f;
+}
+
+.kc-repair-payment-state i {
+    margin-right: 4px;
+}
+
+.kc-repair-view-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #34704a;
+    font-size: 11px;
+    font-weight: 850;
+    text-decoration: none;
+}
+
+.kc-repair-view-link:hover {
+    color: #1e4e30;
+}
+
+/* EMPTY STATE */
+
+.kc-repair-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 270px;
+    padding: 32px;
+    border: 1px dashed #dce6dc;
+    border-radius: 17px;
+    background: #fff;
+    text-align: center;
+}
+
+.kc-repair-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 65px;
+    height: 65px;
+    margin-bottom: 15px;
+    border-radius: 18px;
+    background: #eaf3eb;
+    color: #42734d;
+    font-size: 26px;
+}
+
+.kc-repair-empty h2 {
+    margin: 0;
+    color: #304b39;
+    font-size: 19px;
+    font-weight: 850;
+}
+
+.kc-repair-empty p {
+    max-width: 470px;
+    margin: 9px 0 16px;
+    color: #849087;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.kc-repair-empty a {
+    color: #34704a;
+    font-size: 12px;
+    font-weight: 850;
+    text-decoration: none;
+}
+
+/* DETAIL PAGE */
+
+.kc-repair-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    color: #52745a;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.kc-repair-detail-hero {
+    align-items: flex-start;
+}
+
+.kc-repair-panel {
+    margin-bottom: 18px;
+}
+
+.kc-repair-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 19px;
+}
+
+.kc-repair-panel-heading > div > span {
+    color: #829087;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 1.2px;
+}
+
+.kc-repair-panel-heading h2 {
+    margin: 5px 0 0;
+    color: #304b39;
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.kc-repair-panel-heading > i {
+    color: #6b8a70;
+    font-size: 21px;
+}
+
+.kc-repair-muted {
+    margin: 0 0 16px;
+    color: #829087;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* TIMELINE */
+
+.kc-repair-timeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-left: 5px;
+}
+
+.kc-repair-timeline-item {
+    position: relative;
+    display: flex;
+    gap: 15px;
+    padding: 0 0 23px;
+}
+
+.kc-repair-timeline-item:not(:last-child)::before {
+    position: absolute;
+    top: 12px;
+    bottom: -1px;
+    left: 5px;
+    width: 1px;
+    background: #dce8dd;
+    content: "";
+}
+
+.kc-repair-timeline-dot {
+    z-index: 1;
+    flex: 0 0 11px;
+    width: 11px;
+    height: 11px;
+    margin-top: 4px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #6d9874;
+    box-shadow: 0 0 0 2px #dcebdd;
+}
+
+.kc-repair-timeline-item strong {
+    color: #3a5942;
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.kc-repair-timeline-item p {
+    margin: 5px 0;
+    color: #66766a;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.kc-repair-timeline-item small {
+    color: #929c94;
+    font-size: 10px;
+}
+
+/* FORMS */
+
+.kc-repair-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.kc-repair-form label {
+    margin-top: 5px;
+    color: #53675a;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.kc-repair-form input,
+.kc-repair-form select,
+.kc-repair-form textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid #dfe8df;
+    border-radius: 10px;
+    outline: none;
+    background: #fff;
+    color: #344a3a;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.kc-repair-form textarea {
+    min-height: 95px;
+    resize: vertical;
+}
+
+.kc-repair-form input:focus,
+.kc-repair-form select:focus,
+.kc-repair-form textarea:focus {
+    border-color: #8eaf93;
+    box-shadow: 0 0 0 3px rgba(111, 153, 117, .12);
+}
+
+.kc-repair-form small {
+    color: #87938a;
+    font-size: 10px;
+}
+
+/* BUTTONS */
+
+.kc-repair-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.kc-repair-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    min-height: 43px;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 850;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.kc-repair-button:hover {
+    filter: brightness(.94);
+    transform: translateY(-1px);
+}
+
+.kc-repair-button:disabled {
+    cursor: wait;
+    opacity: .6;
+    transform: none;
+}
+
+.kc-repair-button.primary {
+    background: #39764c;
+}
+
+.kc-repair-button.danger {
+    background: #a84e49;
+}
+
+/* PAYMENT NOTICE */
+
+.kc-repair-payment-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 14px;
+    border: 1px solid #e9e3cd;
+    border-radius: 11px;
+    background: #fffaf0;
+    color: #8b733c;
+}
+
+.kc-repair-payment-notice i {
+    margin-top: 2px;
+}
+
+.kc-repair-payment-notice p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+/* PAYMENT STATUS */
+
+.kc-repair-payment-status {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.kc-repair-payment-status > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 14px;
+    border: 1px solid #e8eee8;
+    border-radius: 11px;
+    background: #fbfcfa;
+}
+
+.kc-repair-payment-status span {
+    color: #87938a;
+    font-size: 10px;
+}
+
+.kc-repair-payment-status strong {
+    color: #34734a;
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.kc-repair-payment-status strong.pending {
+    color: #9a762f;
+}
+
+/* OTP */
+
+.kc-repair-otp-result {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 19px;
+    border: 1px solid #dce9dc;
+    border-radius: 13px;
+    background: #f0f6ef;
+}
+
+.kc-repair-otp-result[hidden] {
+    display: none;
+}
+
+.kc-repair-otp-result > span {
+    color: #718873;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.kc-repair-otp-result strong {
+    color: #285638;
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 6px;
+}
+
+.kc-repair-otp-result small,
+.kc-repair-otp-result p {
+    color: #77867a;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.kc-repair-otp-result p {
+    margin: 0;
+}
+
+/* ALERTS AND MESSAGES */
+
+.kc-repair-alert,
+.kc-repair-action-message {
+    padding: 13px 15px;
+    border-radius: 11px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.kc-repair-alert.error,
+.kc-repair-action-message.error {
+    border: 1px solid #f0d6d3;
+    background: #fff6f5;
+    color: #9a4540;
+}
+
+.kc-repair-action-message.success {
+    border: 1px solid #d6e9d8;
+    background: #f0f7f0;
+    color: #34734a;
+}
+
+.kc-repair-action-message[hidden] {
+    display: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .kc-repair-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .kc-repair-hero,
+    .kc-repair-detail-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 22px;
+    }
+
+    .kc-repair-hero-icon {
+        width: 58px;
+        height: 58px;
+        font-size: 24px;
+    }
+
+    .kc-repair-card,
+    .kc-repair-panel {
+        padding: 16px;
+    }
+
+    .kc-repair-card-meta,
+    .kc-repair-summary-grid,
+    .kc-repair-payment-status {
+        grid-template-columns: 1fr;
+    }
+
+    .kc-repair-card-top {
+        flex-wrap: wrap;
+    }
+
+    .kc-repair-status {
+        margin-left: 0;
+    }
+
+    .kc-repair-card-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .kc-repair-button {
+        width: 100%;
+    }
+}

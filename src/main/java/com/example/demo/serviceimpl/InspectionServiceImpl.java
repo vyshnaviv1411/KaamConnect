@@ -27,7 +27,9 @@ import com.example.demo.repository.InspectionRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 import com.example.demo.service.InspectionService;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 @Service
 @Transactional
 public class InspectionServiceImpl implements InspectionService {
@@ -247,6 +249,64 @@ public class InspectionServiceImpl implements InspectionService {
                         "Inspection not found"));
 
         return convertToResponse(inspection);
+    }
+    
+ // 6. GET CUSTOMER INSPECTION HISTORY
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<InspectionResponse> getCustomerInspectionHistory(
+            Long userId,
+            int page,
+            int size) {
+
+        validateId(userId, "customer");
+
+        if (page < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page number cannot be negative");
+        }
+
+        if (size < 1 || size > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and 50");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Customer account not found"));
+
+        if (user.getRole() != Role.CUSTOMER
+                || user.getAccountStatus() != AccountStatus.ACTIVE) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only active customers can access inspections");
+        }
+
+        CustomerProfile customer = customerProfileRepository
+                .findByUserUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Customer profile not found"));
+
+        PageRequest pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Page<Inspection> inspections =
+                inspectionRepository
+                        .findByBooking_CustomerProfile_ProfileIdOrderByCreatedAtDesc(
+                                customer.getProfileId(),
+                                pageable
+                        );
+
+        return inspections.map(this::convertToResponse);
     }
 
     // HELPERS

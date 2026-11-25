@@ -1,5 +1,5 @@
 package com.example.demo.controller;
-
+import com.example.demo.dto.InspectionFeePaymentResponse;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -17,7 +17,8 @@ import com.example.demo.service.JobService;
 import com.example.demo.service.UserService;
 
 import jakarta.validation.Valid;
-
+import com.example.demo.dto.OfflinePaymentConfirmationRequest;
+import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/worker/jobs")
 public class WorkerJobController {
@@ -137,7 +138,22 @@ public class WorkerJobController {
                         getLoggedInWorkerId(authentication),
                         jobId));
     }
+ // =====================================================
+ // WORKER CONFIRMS OFFLINE PAYMENT
+ // =====================================================
 
+ @PostMapping("/{jobId}/payment-confirmation")
+ public ResponseEntity<JobResponse> confirmPayment(
+         Authentication authentication,
+         @PathVariable Long jobId,
+         @Valid @RequestBody OfflinePaymentConfirmationRequest request) {
+
+     return ResponseEntity.ok(
+             jobService.confirmWorkerPayment(
+                     getLoggedInWorkerId(authentication),
+                     jobId,
+                     request));
+ }
     // =====================================================
     // 6. VERIFY CUSTOMER COMPLETION OTP
     // =====================================================
@@ -168,5 +184,29 @@ public class WorkerJobController {
                 jobService.getWorkerJobProgress(
                         getLoggedInWorkerId(authentication),
                         jobId));
+    }
+    
+    @PostMapping("/bookings/{bookingId}/inspection-fee-payment")
+    public ResponseEntity<InspectionFeePaymentResponse> confirmInspectionFeePayment(
+            Authentication authentication,
+            @PathVariable Long bookingId,
+            @Valid @RequestBody OfflinePaymentConfirmationRequest request) {
+
+        return ResponseEntity.ok(
+                jobService.confirmWorkerInspectionFeePayment(
+                        getLoggedInWorkerId(authentication),
+                        bookingId,
+                        request));
+    }
+
+    @GetMapping("/bookings/{bookingId}/inspection-fee-payment")
+    public ResponseEntity<InspectionFeePaymentResponse> getInspectionFeePayment(
+            Authentication authentication,
+            @PathVariable Long bookingId) {
+
+        return ResponseEntity.ok(
+                jobService.getWorkerInspectionFeePayment(
+                        getLoggedInWorkerId(authentication),
+                        bookingId));
     }
 }

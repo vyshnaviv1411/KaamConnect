@@ -45,12 +45,18 @@ public class DashboardController {
     @GetMapping("/customer/dashboard")
     public String customerDashboard(
             @RequestParam(defaultValue = "overview") String tab,
+            @RequestParam(defaultValue = "0") int page,
             HttpSession session,
             Model model) {
 
-        return renderDashboard("CUSTOMER", tab, session, model);
+        return renderDashboard(
+                "CUSTOMER",
+                tab,
+                Math.max(0, page),
+                session,
+                model
+        );
     }
-    
     
     /*
      * CUSTOMER INDIVIDUAL SERVICE DETAILS PAGE
@@ -486,7 +492,136 @@ public String customerBookingDetails(
     return "customer/booking-details";
 }
 
+//---------------------------------------------------------
+//CUSTOMER INSPECTION DETAILS PAGE
+//---------------------------------------------------------
 
+@GetMapping("/customer/inspections/{inspectionId}")
+public String customerInspectionDetails(
+     @PathVariable Long inspectionId,
+     HttpSession session,
+     Model model) {
+
+ String jwt = (String) session.getAttribute("KC_JWT");
+
+ if (jwt == null || jwt.isBlank()) {
+     return "redirect:/login";
+ }
+
+ String userName =
+         (String) session.getAttribute("KC_FULL_NAME");
+
+ String userEmail =
+         (String) session.getAttribute("KC_EMAIL");
+
+ if (userName == null || userName.isBlank()) {
+     userName = "KaamConnect User";
+ }
+
+ if (userEmail == null) {
+     userEmail = "";
+ }
+
+ model.addAttribute("role", "CUSTOMER");
+ model.addAttribute("activeNav", "inspections");
+ model.addAttribute("pageTitle", "Inspection Details");
+ model.addAttribute("userName", userName);
+ model.addAttribute("userEmail", userEmail);
+
+ if (inspectionId <= 0) {
+
+     model.addAttribute("inspection", null);
+     model.addAttribute("booking", null);
+
+     model.addAttribute(
+             "inspectionLoadError",
+             "The inspection ID is invalid."
+     );
+
+     return "customer/inspection-details";
+ }
+
+ try {
+
+     var response =
+             customerWorkspaceApiService
+                     .getCustomerInspectionById(
+                             jwt,
+                             inspectionId
+                     );
+
+     Map<String, Object> inspection = toMap(response);
+
+     if (inspection == null
+             || inspection.get("inspectionId") == null) {
+
+         throw new IllegalStateException(
+                 "Inspection details were not returned");
+     }
+
+     model.addAttribute("inspection", inspection);
+     model.addAttribute("inspectionLoadError", null);
+
+     // Retrieve the associated booking using the existing
+     // customer booking-details API and its ownership checks.
+
+     Object bookingIdValue = inspection.get("bookingId");
+
+     if (bookingIdValue instanceof Number) {
+
+         Long bookingId =
+                 ((Number) bookingIdValue).longValue();
+
+         try {
+
+             var bookingResponse =
+                     customerWorkspaceApiService
+                             .getCustomerBookingById(
+                                     jwt,
+                                     bookingId
+                             );
+
+             model.addAttribute(
+                     "booking",
+                     toMap(bookingResponse)
+             );
+
+         } catch (RestClientException exception) {
+
+             // Inspection remains available even if
+             // associated booking details cannot be loaded.
+
+             model.addAttribute("booking", null);
+         }
+
+     } else {
+
+         model.addAttribute("booking", null);
+     }
+
+ } catch (RestClientException exception) {
+
+     model.addAttribute("inspection", null);
+     model.addAttribute("booking", null);
+
+     model.addAttribute(
+             "inspectionLoadError",
+             "This inspection could not be found or accessed."
+     );
+
+ } catch (Exception exception) {
+
+     model.addAttribute("inspection", null);
+     model.addAttribute("booking", null);
+
+     model.addAttribute(
+             "inspectionLoadError",
+             "Something went wrong while loading inspection details."
+     );
+ }
+
+ return "customer/inspection-details";
+}
 // ---------------------------------------------------------
 // CUSTOMER BOOKING API PROXY
 //
@@ -1031,7 +1166,13 @@ public ResponseEntity<?> cancelCustomerBooking(
             HttpSession session,
             Model model) {
 
-        return renderDashboard("WORKER", tab, session, model);
+    	return renderDashboard(
+    	        "WORKER",
+    	        tab,
+    	        0,
+    	        session,
+    	        model
+    	);
     }
 
     @GetMapping("/admin/dashboard")
@@ -1040,12 +1181,19 @@ public ResponseEntity<?> cancelCustomerBooking(
             HttpSession session,
             Model model) {
 
-        return renderDashboard("ADMIN", tab, session, model);
+    	return renderDashboard(
+    	        "ADMIN",
+    	        tab,
+    	        0,
+    	        session,
+    	        model
+    	);
     }
 
     private String renderDashboard(
             String role,
             String requestedTab,
+            int requestedPage,
             HttpSession session,
             Model model) {
 
@@ -1111,6 +1259,31 @@ public ResponseEntity<?> cancelCustomerBooking(
         }
         
         /*
+         * CUSTOMER INSPECTION HISTORY
+         *
+         * Load inspection records only when the customer
+         * opens the Inspections workspace.
+         */
+
+        if ("CUSTOMER".equals(role)
+                && "inspections".equals(activeTab)) {
+
+            loadCustomerInspections(
+                    session,
+                    model,
+                    requestedPage
+            );
+        }
+        
+        /*
+         * CUSTOMER QUOTATION WORKSPACE
+         */
+        if ("CUSTOMER".equals(role)
+                && "quotations".equals(activeTab)) {
+
+            loadCustomerQuotations(session, model);
+        }
+        /*
          * Admin statistics are fetched only on Admin Overview.
          */
         if ("ADMIN".equals(role)
@@ -1156,6 +1329,216 @@ public ResponseEntity<?> cancelCustomerBooking(
         }
     }
 
+ // ---------------------------------------------------------
+ // CUSTOMER INSPECTION HISTORY
+ // ---------------------------------------------------------
+
+ private void loadCustomerInspections(
+         HttpSession session,
+         Model model,
+         int page) {
+
+     String jwt = (String) session.getAttribute("KC_JWT");
+
+     model.addAttribute("inspectionPage", Math.max(0, page));
+
+     if (jwt == null || jwt.isBlank()) {
+
+         model.addAttribute(
+                 "inspections",
+                 List.of()
+         );
+
+         model.addAttribute(
+                 "inspectionLoadError",
+                 "Your session has expired. Please sign in again."
+         );
+
+         return;
+     }
+
+     try {
+
+         var response =
+                 customerWorkspaceApiService.getCustomerInspections(
+                         jwt,
+                         Math.max(0, page),
+                         10
+                 );
+
+         Map<String, Object> pageData = toMap(response);
+
+         if (pageData == null) {
+             throw new IllegalStateException(
+                     "Invalid inspection history response");
+         }
+
+         List<Map<String, Object>> inspections =
+                 toMapList(pageData.get("content"));
+
+         model.addAttribute("inspections", inspections);
+
+         model.addAttribute(
+                 "inspectionTotalPages",
+                 pageData.get("totalPages")
+         );
+
+         model.addAttribute(
+                 "inspectionTotalElements",
+                 pageData.get("totalElements")
+         );
+
+         model.addAttribute(
+                 "inspectionIsFirst",
+                 pageData.get("first")
+         );
+
+         model.addAttribute(
+                 "inspectionIsLast",
+                 pageData.get("last")
+         );
+
+         model.addAttribute(
+                 "inspectionLoadError",
+                 null
+         );
+
+     } catch (RestClientException exception) {
+
+         model.addAttribute("inspections", List.of());
+
+         model.addAttribute(
+                 "inspectionLoadError",
+                 "Unable to retrieve your inspection history right now."
+         );
+
+     } catch (Exception exception) {
+
+         model.addAttribute("inspections", List.of());
+
+         model.addAttribute(
+                 "inspectionLoadError",
+                 "Something went wrong while loading inspections."
+         );
+     }
+ }
+ 
+//---------------------------------------------------------
+//CUSTOMER QUOTATIONS
+//---------------------------------------------------------
+
+
+private void loadCustomerQuotations(
+        HttpSession session,
+        Model model) {
+
+    String jwt = (String) session.getAttribute("KC_JWT");
+
+    if (jwt == null || jwt.isBlank()) {
+        model.addAttribute("quotations", List.of());
+        model.addAttribute(
+                "quotationLoadError",
+                "Your session has expired. Please sign in again."
+        );
+        return;
+    }
+
+    try {
+        var response =
+                customerWorkspaceApiService.getCustomerQuotations(jwt);
+
+        List<Map<String, Object>> quotations = toMapList(response);
+
+        for (Map<String, Object> quotation : quotations) {
+
+            Object bookingIdValue = quotation.get("bookingId");
+
+            if (!(bookingIdValue instanceof Number)) {
+                quotation.put("inspectionFee", null);
+                quotation.put("overallEstimatedCost", null);
+                continue;
+            }
+
+            Long bookingId =
+                    ((Number) bookingIdValue).longValue();
+
+            try {
+                var bookingResponse =
+                        customerWorkspaceApiService.getCustomerBookingById(
+                                jwt,
+                                bookingId
+                        );
+
+                Map<String, Object> booking =
+                        objectMapper.convertValue(
+                                bookingResponse,
+                                new TypeReference<Map<String, Object>>() {}
+                        );
+
+                java.math.BigDecimal repairAmount =
+                        new java.math.BigDecimal(
+                                quotation.get("totalAmount").toString()
+                        );
+
+                Object inspectionFeeValue =
+                        booking.get("inspectionFee");
+
+                if (inspectionFeeValue == null) {
+                    quotation.put("inspectionFee", null);
+                    quotation.put("overallEstimatedCost", null);
+                    continue;
+                }
+
+                java.math.BigDecimal inspectionFee =
+                        new java.math.BigDecimal(
+                                inspectionFeeValue.toString()
+                        );
+
+                java.math.BigDecimal overallEstimatedCost =
+                        repairAmount.add(inspectionFee);
+
+                quotation.put("inspectionFee", inspectionFee);
+                quotation.put(
+                        "overallEstimatedCost",
+                        overallEstimatedCost
+                );
+
+                quotation.put(
+                        "currencyCode",
+                        booking.get("currencyCode") != null
+                                ? booking.get("currencyCode")
+                                : quotation.get("currencyCode")
+                );
+
+            } catch (Exception bookingException) {
+
+                // Do not present the repair amount as the overall cost
+                // when the original booking fee could not be retrieved.
+                quotation.put("inspectionFee", null);
+                quotation.put("overallEstimatedCost", null);
+            }
+        }
+
+        model.addAttribute("quotations", quotations);
+        model.addAttribute("quotationLoadError", null);
+
+    } catch (RestClientException exception) {
+
+        model.addAttribute("quotations", List.of());
+        model.addAttribute(
+                "quotationLoadError",
+                "Unable to retrieve your quotations right now."
+        );
+
+    } catch (Exception exception) {
+
+        model.addAttribute("quotations", List.of());
+        model.addAttribute(
+                "quotationLoadError",
+                "Something went wrong while loading your quotations."
+        );
+    }
+}
 
 /*
  * CUSTOMER DISCOVER SERVICES DATA

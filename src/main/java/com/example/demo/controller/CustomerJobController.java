@@ -1,5 +1,5 @@
 package com.example.demo.controller;
-
+import com.example.demo.dto.InspectionFeePaymentResponse;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,9 @@ import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.service.JobService;
 import com.example.demo.service.UserService;
-
+import com.example.demo.dto.CustomerWorkDecisionRequest;
+import com.example.demo.dto.OfflinePaymentConfirmationRequest;
+import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/customer/jobs")
 public class CustomerJobController {
@@ -86,7 +88,40 @@ public class CustomerJobController {
                 jobService.getCustomerJobs(
                         getLoggedInCustomerId(authentication)));
     }
+ // =====================================================
+ // CUSTOMER ACCEPTS WORK OR REPORTS AN ISSUE
+ // =====================================================
 
+ @PatchMapping("/{jobId}/work-decision")
+ public ResponseEntity<JobResponse> decideWork(
+         Authentication authentication,
+         @PathVariable Long jobId,
+         @Valid @RequestBody CustomerWorkDecisionRequest request) {
+
+     return ResponseEntity.ok(
+             jobService.decideWork(
+                     getLoggedInCustomerId(authentication),
+                     jobId,
+                     request));
+ }
+
+
+ // =====================================================
+ // CUSTOMER CONFIRMS OFFLINE PAYMENT
+ // =====================================================
+
+ @PostMapping("/{jobId}/payment-confirmation")
+ public ResponseEntity<JobResponse> confirmPayment(
+         Authentication authentication,
+         @PathVariable Long jobId,
+         @Valid @RequestBody OfflinePaymentConfirmationRequest request) {
+
+     return ResponseEntity.ok(
+             jobService.confirmCustomerPayment(
+                     getLoggedInCustomerId(authentication),
+                     jobId,
+                     request));
+ }
     // =====================================================
     // 3. GENERATE COMPLETION OTP
     // =====================================================
@@ -130,5 +165,29 @@ public class CustomerJobController {
                 jobService.getCustomerJobProgress(
                         getLoggedInCustomerId(authentication),
                         jobId));
+    }
+    
+    @PostMapping("/bookings/{bookingId}/inspection-fee-payment")
+    public ResponseEntity<InspectionFeePaymentResponse> confirmInspectionFeePayment(
+            Authentication authentication,
+            @PathVariable Long bookingId,
+            @Valid @RequestBody OfflinePaymentConfirmationRequest request) {
+
+        return ResponseEntity.ok(
+                jobService.confirmCustomerInspectionFeePayment(
+                        getLoggedInCustomerId(authentication),
+                        bookingId,
+                        request));
+    }
+
+    @GetMapping("/bookings/{bookingId}/inspection-fee-payment")
+    public ResponseEntity<InspectionFeePaymentResponse> getInspectionFeePayment(
+            Authentication authentication,
+            @PathVariable Long bookingId) {
+
+        return ResponseEntity.ok(
+                jobService.getCustomerInspectionFeePayment(
+                        getLoggedInCustomerId(authentication),
+                        bookingId));
     }
 }

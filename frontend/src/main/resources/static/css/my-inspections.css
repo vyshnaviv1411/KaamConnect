@@ -1,0 +1,549 @@
+
+/* =====================================================
+   KAAMCONNECT - CUSTOMER INSPECTIONS
+===================================================== */
+
+.kc-inspections-page,
+.kc-inspection-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    color: #26372e;
+}
+
+.kc-inspections-heading,
+.kc-inspection-detail-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 30px;
+    border: 1px solid #e3ebe4;
+    border-radius: 19px;
+    background: linear-gradient(120deg, #fff, #f0f7f1);
+    box-shadow: 0 7px 24px rgba(30, 55, 43, .04);
+}
+
+.kc-inspections-eyebrow {
+    display: inline-block;
+    margin-bottom: 9px;
+    color: #527c60;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.kc-inspections-heading h1,
+.kc-inspection-detail-hero h1 {
+    margin: 0;
+    color: #253b2d;
+    font-size: clamp(25px, 3vw, 34px);
+    font-weight: 800;
+}
+
+.kc-inspections-heading p,
+.kc-inspection-detail-hero p {
+    margin: 9px 0 0;
+    color: #78847c;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.kc-inspections-booking-link,
+.kc-inspection-booking-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 17px;
+    border-radius: 10px;
+    background: #245c46;
+    color: white !important;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+.kc-inspections-booking-link:hover,
+.kc-inspection-booking-link:hover {
+    background: #194633;
+    transform: translateY(-2px);
+}
+
+/* SUMMARY */
+
+.kc-inspection-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.kc-inspection-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 150px;
+    padding: 17px 20px;
+    border: 1px solid #e7ece6;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.kc-inspection-summary span,
+.kc-inspection-card-info span,
+.kc-inspection-timeline span,
+.kc-inspection-booking-info span {
+    color: #879189;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.kc-inspection-summary strong {
+    color: #285c43;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+/* LIST */
+
+.kc-inspection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.kc-inspection-card {
+    padding: 21px;
+    border: 1px solid #e6ebe6;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(30, 55, 43, .035);
+    transition: .2s ease;
+}
+
+.kc-inspection-card:hover {
+    border-color: #b8d2be;
+    box-shadow: 0 9px 25px rgba(30, 55, 43, .07);
+    transform: translateY(-2px);
+}
+
+.kc-inspection-card-top {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.kc-inspection-icon,
+.kc-inspection-empty-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 47px;
+    height: 47px;
+    border-radius: 13px;
+    background: #eaf4ec;
+    color: #35714d;
+    font-size: 20px;
+}
+
+.kc-inspection-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kc-inspection-reference span,
+.kc-inspection-reference-box span {
+    color: #929c94;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.kc-inspection-reference strong {
+    color: #2a4836;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.kc-inspection-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #edf1ef;
+    color: #53675b;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+
+.kc-inspection-status.status-scheduled {
+    background: #fff3d9;
+    color: #9a6b16;
+}
+
+.kc-inspection-status.status-in_progress {
+    background: #e6f0ff;
+    color: #3263a1;
+}
+
+.kc-inspection-status.status-completed {
+    background: #e4f4e9;
+    color: #287347;
+}
+
+.kc-inspection-status.status-cancelled {
+    background: #fce9e9;
+    color: #a33d3d;
+}
+
+.kc-inspection-card-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+    margin-top: 21px;
+    padding: 18px 0;
+    border-top: 1px solid #edf0ed;
+    border-bottom: 1px solid #edf0ed;
+}
+
+.kc-inspection-card-info > div,
+.kc-inspection-timeline > div,
+.kc-inspection-booking-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.kc-inspection-card-info strong {
+    color: #35493b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.kc-inspection-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 17px;
+}
+
+.kc-inspection-card-footer > span {
+    color: #829087;
+    font-size: 11px;
+}
+
+.kc-inspection-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #286445 !important;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.kc-inspection-view-btn:hover {
+    color: #173f2a !important;
+}
+
+/* EMPTY AND ERROR */
+
+.kc-inspection-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 260px;
+    padding: 30px;
+    border: 1px dashed #dce5dd;
+    border-radius: 17px;
+    background: #fff;
+    text-align: center;
+}
+
+.kc-inspection-empty-icon {
+    width: 61px;
+    height: 61px;
+    font-size: 26px;
+}
+
+.kc-inspection-state > i {
+    color: #b35b51;
+    font-size: 35px;
+}
+
+.kc-inspection-state h3,
+.kc-inspection-state h2 {
+    margin: 0;
+    color: #304739;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.kc-inspection-state p {
+    max-width: 470px;
+    margin: 0;
+    color: #859087;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.kc-inspection-state a {
+    margin-top: 7px;
+    color: #286445;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+/* PAGINATION */
+
+.kc-inspection-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+    margin-top: 10px;
+    padding: 17px;
+    border: 1px solid #e8ede8;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.kc-inspection-pagination a {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    color: #286445;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.kc-inspection-pagination span {
+    color: #859087;
+    font-size: 12px;
+}
+
+.kc-inspection-pagination strong {
+    color: #354b3b;
+}
+
+/* DETAILS */
+
+.kc-inspection-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    color: #477057;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.kc-inspection-reference-box {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 17px;
+    border: 1px solid #dce9de;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.kc-inspection-reference-box strong {
+    color: #285c43;
+    font-size: 24px;
+    font-weight: 850;
+}
+
+.kc-inspection-detail-card {
+    padding: 24px;
+    border: 1px solid #e6ebe6;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(30, 55, 43, .035);
+}
+
+.kc-inspection-detail-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 17px;
+    color: #30483a;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.kc-inspection-detail-card h2 i {
+    color: #43815b;
+}
+
+.kc-inspection-detail-card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.kc-inspection-detail-card-heading h2 {
+    margin-bottom: 0;
+}
+
+.kc-inspection-detail-description {
+    margin: -5px 0 16px;
+    color: #869087;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.kc-inspection-timeline {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 23px;
+}
+
+.kc-inspection-timeline strong,
+.kc-inspection-booking-info strong {
+    color: #3a5141;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.kc-inspection-text-content {
+    padding: 17px;
+    border: 1px solid #e9efe9;
+    border-radius: 11px;
+    background: #f8faf8;
+    color: #4d5c51;
+    font-size: 13px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.kc-inspection-not-available {
+    padding: 15px;
+    border-radius: 10px;
+    background: #f6f8f6;
+    color: #879189;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.kc-inspection-booking-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.kc-inspection-booking-info .kc-inspection-booking-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.kc-inspection-next-step {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 23px;
+    border: 1px solid #dceade;
+    border-radius: 15px;
+    background: #eff7f0;
+}
+
+.kc-inspection-next-step h3 {
+    margin: 0;
+    color: #304b38;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.kc-inspection-next-step p {
+    margin: 8px 0 0;
+    color: #718075;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.kc-inspection-next-step a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #286445;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .kc-inspections-heading,
+    .kc-inspection-detail-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 23px;
+    }
+
+    .kc-inspection-card-info,
+    .kc-inspection-timeline,
+    .kc-inspection-booking-info {
+        grid-template-columns: 1fr;
+    }
+
+    .kc-inspection-status {
+        margin-left: auto;
+    }
+
+    .kc-inspection-next-step {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .kc-inspection-card {
+        padding: 15px;
+    }
+
+    .kc-inspection-card-top {
+        flex-wrap: wrap;
+    }
+
+    .kc-inspection-status {
+        margin-left: 0;
+    }
+
+    .kc-inspection-card-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .kc-inspection-detail-card {
+        padding: 17px;
+    }
+
+    .kc-inspection-pagination {
+        gap: 12px;
+    }
+
+}

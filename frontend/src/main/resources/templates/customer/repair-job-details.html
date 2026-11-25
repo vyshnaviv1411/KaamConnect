@@ -1,0 +1,522 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <th:block th:replace="~{fragments/head :: head('Repair Job Details')}"></th:block>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/my-repair-jobs.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content kc-repair-page">
+
+            <a th:href="@{/customer/repair-jobs}" class="kc-repair-back">
+                <i class="bi bi-arrow-left"></i>
+                Back to My Repair Jobs
+            </a>
+
+            <div class="kc-repair-alert error"
+                 th:if="${repairJobError != null}"
+                 th:text="${repairJobError}">
+            </div>
+
+            <th:block th:if="${repairJob != null}">
+
+                <!-- JOB HEADER -->
+
+                <section class="kc-repair-detail-hero">
+
+                    <div>
+                        <span class="kc-repair-eyebrow">REPAIR JOB DETAILS</span>
+
+                        <h1 th:text="'Repair Job #' + ${repairJob['jobId']}">
+                            Repair Job
+                        </h1>
+
+                        <p th:text="${repairJob['workDescription']}">
+                            Repair description
+                        </p>
+                    </div>
+
+                    <span class="kc-repair-status"
+                          th:classappend="${' status-' + #strings.toLowerCase(repairJob['jobStatus'])}"
+                          th:text="${#strings.replace(repairJob['jobStatus'], '_', ' ')}">
+                        NOT STARTED
+                    </span>
+
+                </section>
+
+                <div id="repairJobMessage"
+                     class="kc-repair-action-message"
+                     role="status"
+                     aria-live="polite"
+                     hidden>
+                </div>
+
+                <!-- JOB SUMMARY -->
+
+                <section class="kc-repair-panel">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>JOB SUMMARY</span>
+                            <h2>Your approved repair</h2>
+                        </div>
+                        <i class="bi bi-receipt"></i>
+                    </div>
+
+                    <div class="kc-repair-summary-grid">
+
+                        <div>
+                            <span>Job reference</span>
+                            <strong th:text="'#' + ${repairJob['jobId']}">#1</strong>
+                        </div>
+
+                        <div>
+                            <span>Booking reference</span>
+                            <strong th:text="'#' + ${repairJob['bookingId']}">#1</strong>
+                        </div>
+
+                        <div>
+                            <span>Quotation reference</span>
+                            <strong th:text="'#' + ${repairJob['quotationId']}">#1</strong>
+                        </div>
+
+                        <div>
+                            <span>Revision</span>
+                            <strong th:text="${repairJob['revisionNumber']}">1</strong>
+                        </div>
+
+                        <div>
+                            <span>Repair quotation amount</span>
+                            <strong>
+                                <span th:text="${repairJob['currencyCode'] == 'INR' ? '₹' : repairJob['currencyCode']}">₹</span>
+                                <span th:text="${#numbers.formatDecimal(repairJob['totalAmount'], 1, 2)}">0.00</span>
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Started</span>
+                            <strong th:text="${repairJob['startedAt'] != null ? repairJob['startedAt'] : 'Not started'}">
+                                Not started
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Completion requested</span>
+                            <strong th:text="${repairJob['completionSubmittedAt'] != null ? repairJob['completionSubmittedAt'] : 'Not requested'}">
+                                Not requested
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Completed</span>
+                            <strong th:text="${repairJob['completedAt'] != null ? repairJob['completedAt'] : 'Not completed'}">
+                                Not completed
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- PROGRESS TIMELINE -->
+
+                <section class="kc-repair-panel">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>WORK HISTORY</span>
+                            <h2>Progress timeline</h2>
+                        </div>
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+
+                    <div class="kc-repair-timeline"
+                         th:if="${!#lists.isEmpty(repairJobProgress)}">
+
+                        <article class="kc-repair-timeline-item"
+                                 th:each="event : ${repairJobProgress}">
+
+                            <span class="kc-repair-timeline-dot"></span>
+
+                            <div>
+                                <strong th:text="${event['status']}">STATUS</strong>
+
+                                <p th:text="${event['description']}">
+                                    Progress description
+                                </p>
+
+                                <small>
+                                    <span th:text="${event['updatedByRole']}">CUSTOMER</span>
+                                    ·
+                                    <span th:text="${event['createdAt']}">Date</span>
+                                </small>
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                    <p class="kc-repair-muted"
+                       th:if="${#lists.isEmpty(repairJobProgress)}">
+                        No progress updates are available yet.
+                    </p>
+
+                </section>
+
+                <!-- CUSTOMER WORK DECISION -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETION_PENDING'
+                             and repairJob['customerWorkAccepted'] != true}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>REVIEW COMPLETED WORK</span>
+                            <h2>Is the repair work satisfactory?</h2>
+                        </div>
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+
+                    <p class="kc-repair-muted">
+                        Review the work before confirming payment details.
+                        If the issue remains, report it so the worker can fix it.
+                    </p>
+
+                    <div class="kc-repair-action-row">
+
+                        <button type="button"
+                                class="kc-repair-button primary"
+                                data-repair-action="accept-work"
+                                th:attr="data-job-id=${repairJob['jobId']}">
+                            <i class="bi bi-check-circle"></i>
+                            Accept completed work
+                        </button>
+
+                    </div>
+
+                    <form class="kc-repair-form"
+                          data-repair-form="report-issue"
+                          th:attr="data-job-id=${repairJob['jobId']}">
+
+                        <label for="repairIssueDescription">
+                            Report an issue
+                        </label>
+
+                        <textarea id="repairIssueDescription"
+                                  name="issueDescription"
+                                  maxlength="500"
+                                  rows="3"
+                                  placeholder="Describe what still needs attention..."
+                                  required></textarea>
+
+                        <button type="submit"
+                                class="kc-repair-button danger">
+                            <i class="bi bi-exclamation-circle"></i>
+                            Submit issue and request rework
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <!-- PAYMENT CONFIRMATION -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETION_PENDING'
+                             and repairJob['customerWorkAccepted'] == true
+                             and repairJob['customerPaymentConfirmed'] != true}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>OFFLINE PAYMENT</span>
+                            <h2>Confirm payment sent</h2>
+                        </div>
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+
+                    <div class="kc-repair-payment-notice">
+                        <i class="bi bi-info-circle"></i>
+                        <p>
+                            Pay the worker directly using the agreed method.
+                            KaamConnect does not collect or verify this payment.
+                            Confirm only after you have actually sent the payment.
+                        </p>
+                    </div>
+
+                    <form class="kc-repair-form"
+                          data-repair-form="customer-payment"
+                          th:attr="data-job-id=${repairJob['jobId']}">
+
+                        <label for="customerPaymentMethod">Payment method</label>
+
+                        <select id="customerPaymentMethod"
+                                name="paymentMethod"
+                                required>
+                            <option value="">Select payment method</option>
+                            <option value="CASH">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="BANK_TRANSFER">Bank transfer</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+
+                        <label for="customerPaymentAmount">Repair payment amount</label>
+
+                        <input id="customerPaymentAmount"
+                               name="amount"
+                               type="number"
+                               min="0.01"
+                               step="0.01"
+                               th:value="${repairJob['totalAmount']}"
+                               required>
+
+                        <small>
+                            Inspection fee is separate from this repair amount.
+                        </small>
+
+                        <button type="submit" class="kc-repair-button primary">
+                            Confirm payment sent
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <!-- WORKER PAYMENT STATUS -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['customerWorkAccepted'] == true
+                             and repairJob['customerPaymentConfirmed'] == true}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>PAYMENT CONFIRMATION</span>
+                            <h2>Confirmation from both parties</h2>
+                        </div>
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+
+                    <div class="kc-repair-payment-status">
+
+                        <div>
+                            <span>Customer confirmation</span>
+                            <strong th:if="${repairJob['customerPaymentConfirmed'] == true}">
+                                <i class="bi bi-check-circle-fill"></i> Confirmed
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Worker confirmation</span>
+                            <strong th:if="${repairJob['workerPaymentConfirmed'] == true}">
+                                <i class="bi bi-check-circle-fill"></i> Confirmed
+                            </strong>
+
+                            <strong class="pending"
+                                    th:unless="${repairJob['workerPaymentConfirmed'] == true}">
+                                <i class="bi bi-clock"></i> Awaiting worker
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Payment method</span>
+                            <strong th:text="${repairJob['paymentMethod']}">UPI</strong>
+                        </div>
+
+                        <div>
+                            <span>Confirmed amount</span>
+                            <strong>
+                                <span th:text="${repairJob['currencyCode'] == 'INR' ? '₹' : repairJob['currencyCode']}">₹</span>
+                                <span th:text="${repairJob['confirmedPaymentAmount'] != null
+                                    ? #numbers.formatDecimal(repairJob['confirmedPaymentAmount'], 1, 2)
+                                    : 'Pending'}">0.00</span>
+                            </strong>
+                        </div>
+
+                    </div>
+
+                    <p class="kc-repair-muted">
+                        OTP generation becomes available after both parties
+                        confirm matching payment details.
+                    </p>
+
+                </section>
+
+                <!-- GENERATE OTP -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETION_PENDING'
+                             and repairJob['customerWorkAccepted'] == true
+                             and repairJob['customerPaymentConfirmed'] == true
+                             and repairJob['workerPaymentConfirmed'] == true
+                             and repairJob['completedAt'] == null}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>FINAL COMPLETION VERIFICATION</span>
+                            <h2>Generate your completion OTP</h2>
+                        </div>
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+
+                    <p class="kc-repair-muted">
+                        Generate the OTP and share it directly with the worker
+                        only after you are satisfied with the work and payment.
+                        The worker must enter it to verify completion.
+                    </p>
+
+                    <button type="button"
+                            class="kc-repair-button primary"
+                            data-repair-action="generate-otp"
+                            th:attr="data-job-id=${repairJob['jobId']}">
+                        <i class="bi bi-key"></i>
+                        Generate completion OTP
+                    </button>
+
+                    <div id="repairOtpResult"
+                         class="kc-repair-otp-result"
+                         hidden>
+
+                        <span>Your completion OTP</span>
+                        <strong id="repairOtpValue">------</strong>
+                        <small id="repairOtpExpiry"></small>
+
+                        <p>
+                            Share this code with your worker.
+                            Do not share it before the work and payment are settled.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- FINAL CUSTOMER CONFIRMATION -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETION_PENDING'
+                             and repairJob['customerWorkAccepted'] == true
+                             and repairJob['customerPaymentConfirmed'] == true
+                             and repairJob['workerPaymentConfirmed'] == true}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>FINAL STEP</span>
+                            <h2>Confirm job completion</h2>
+                        </div>
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+
+                    <p class="kc-repair-muted">
+                        Once the worker verifies your OTP, confirm the job
+                        completion here.
+                    </p>
+
+                    <button type="button"
+                            class="kc-repair-button primary"
+                            data-repair-action="confirm-completion"
+                            th:attr="data-job-id=${repairJob['jobId']}">
+                        Confirm final completion
+                    </button>
+
+                </section>
+
+                <!-- REVIEW -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETED'
+                             and !reviewAlreadySubmitted}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>YOUR FEEDBACK</span>
+                            <h2>Review your professional</h2>
+                        </div>
+                        <i class="bi bi-star"></i>
+                    </div>
+
+                    <form class="kc-repair-form"
+                          data-repair-form="review"
+                          th:attr="data-job-id=${repairJob['jobId']}">
+
+                        <label for="repairRating">Your rating</label>
+
+                        <select id="repairRating"
+                                name="rating"
+                                required>
+                            <option value="">Choose rating</option>
+                            <option value="5">5 - Excellent</option>
+                            <option value="4">4 - Very good</option>
+                            <option value="3">3 - Good</option>
+                            <option value="2">2 - Fair</option>
+                            <option value="1">1 - Poor</option>
+                        </select>
+
+                        <label for="repairReviewComment">Comment (optional)</label>
+
+                        <textarea id="repairReviewComment"
+                                  name="comment"
+                                  rows="3"
+                                  maxlength="1000"
+                                  placeholder="Share your experience..."></textarea>
+
+                        <button type="submit" class="kc-repair-button primary">
+                            Submit review
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <!-- REVIEW ALREADY SUBMITTED -->
+
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETED'
+                             and reviewAlreadySubmitted}">
+
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>YOUR FEEDBACK</span>
+                            <h2>Thank you for your review!</h2>
+                        </div>
+
+                        <i class="bi bi-star-fill"></i>
+                    </div>
+
+                    <p class="kc-repair-muted">
+                        You have already submitted a review for this repair job.
+                        Thank you for sharing your experience.
+                    </p>
+
+                </section>
+
+            </th:block>
+
+        </div>
+
+    </main>
+
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/customer-repair-jobs.js}"></script>
+
+</body>
+</html>

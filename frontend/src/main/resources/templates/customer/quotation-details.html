@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: head('Quotation Details')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/customer.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-quotations.css}">
+</head>
+
+<body class="kc-dashboard-body">
+
+<div class="kc-dashboard-overlay" id="kcDashboardOverlay"></div>
+
+<div class="kc-dashboard-layout">
+
+    <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}"></aside>
+
+    <main class="kc-dashboard-main">
+
+        <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+
+        <div class="kc-dashboard-content kc-quotation-details-page">
+
+            <a th:href="@{/customer/dashboard(tab='quotations')}"
+               class="kc-quotation-back">
+                <i class="bi bi-arrow-left"></i>
+                Back to My Quotations
+            </a>
+
+            <section class="kc-quotation-alert error"
+                     th:if="${quotationLoadError != null}">
+                <i class="bi bi-exclamation-circle"></i>
+                <span th:text="${quotationLoadError}">Quotation unavailable.</span>
+                <a th:href="@{/customer/dashboard(tab='quotations')}">Return to quotations</a>
+            </section>
+
+            <div th:if="${quotation != null}">
+
+                <section class="kc-quotation-detail-hero">
+                    <div>
+                        <span class="kc-quotations-eyebrow">CUSTOMER WORKSPACE</span>
+                        <h1>Quotation Details</h1>
+                        <p>Review the proposed work, itemized charges and terms before making your decision.</p>
+                    </div>
+
+                    <div class="kc-quotation-detail-reference">
+                        <span>QUOTATION</span>
+                        <strong th:text="'#' + ${quotation['quotationId']}">#1</strong>
+                        <span th:text="'Revision ' + ${quotation['revisionNumber']}">Revision 1</span>
+                    </div>
+                </section>
+
+                <section class="kc-quotation-detail-card">
+
+                    <div class="kc-quotation-detail-heading">
+                        <h2>Quotation status</h2>
+
+                        <span class="kc-quotation-status"
+                              th:classappend="${' status-' + #strings.toLowerCase(quotation['quotationStatus'])}"
+                              th:text="${#strings.replace(quotation['quotationStatus'], '_', ' ')}">
+                            SUBMITTED
+                        </span>
+                    </div>
+
+                    <div class="kc-quotation-reference-grid">
+                        <div>
+                            <span>Booking reference</span>
+                            <strong th:text="'#' + ${quotation['bookingId']}">#1</strong>
+                        </div>
+                        <div>
+                            <span>Inspection reference</span>
+                            <strong th:text="'#' + ${quotation['inspectionId']}">#1</strong>
+                        </div>
+                        <div>
+                            <span>Submitted at</span>
+                            <strong th:text="${quotation['submittedAt'] != null ? quotation['submittedAt'] : 'Not available'}">Date</strong>
+                        </div>
+                        <div>
+                            <span>Last updated</span>
+                            <strong th:text="${quotation['updatedAt'] != null ? quotation['updatedAt'] : 'Not available'}">Date</strong>
+                        </div>
+                    </div>
+
+                </section>
+
+                <section class="kc-quotation-detail-card">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-tools"></i> Proposed work</h2>
+                    </div>
+
+                    <p class="kc-quotation-work-description"
+                       th:text="${quotation['workDescription']}">
+                        Work description
+                    </p>
+                </section>
+
+				
+				<section class="kc-quotation-detail-card kc-cost-breakdown-card">
+
+				    <!-- Header -->
+				    <div class="kc-quotation-detail-heading kc-cost-heading">
+				        <div>
+				            <span class="kc-cost-eyebrow">QUOTATION SUMMARY</span>
+				            <h2>
+				                <i class="bi bi-calculator"></i>
+				                Cost breakdown
+				            </h2>
+				            <p class="kc-cost-subtitle">
+				                A clear breakdown of your proposed repair and inspection charges.
+				            </p>
+				        </div>
+
+				        <span class="kc-cost-currency"
+				              th:text="${quotation['currencyCode']}">
+				        </span>
+				    </div>
+
+				    <!-- Repair quotation -->
+				    <div class="kc-cost-section">
+
+				        <div class="kc-cost-section-title">
+				            <span class="kc-cost-icon">
+				                <i class="bi bi-tools"></i>
+				            </span>
+				            <span>Repair quotation</span>
+				        </div>
+
+				        <div class="kc-quotation-cost-row">
+				            <span>Labour charges</span>
+				            <strong>
+				                <span th:text="${quotation['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(quotation['labourCharges'], 1, 2)}"></span>
+				            </strong>
+				        </div>
+
+				        <div class="kc-quotation-cost-row">
+				            <span>Material charges</span>
+				            <strong>
+				                <span th:text="${quotation['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(quotation['materialCharges'], 1, 2)}"></span>
+				            </strong>
+				        </div>
+
+				        <div class="kc-quotation-cost-row">
+				            <span>Additional charges</span>
+				            <strong>
+				                <span th:text="${quotation['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(quotation['additionalCharges'], 1, 2)}"></span>
+				            </strong>
+				        </div>
+
+				        <!-- Additional charge details -->
+				        <div class="kc-quotation-charge-items"
+				             th:if="${quotation['chargeItems'] != null
+				                     and !#lists.isEmpty(quotation['chargeItems'])}">
+
+				            <h3>Additional charge details</h3>
+
+				            <div class="kc-quotation-cost-row"
+				                 th:each="item : ${quotation['chargeItems']}">
+
+				                <span th:text="${item['description']}"></span>
+
+				                <strong>
+				                    <span th:text="${quotation['currencyCode']}"></span>
+				                    <span th:text="${#numbers.formatDecimal(item['amount'], 1, 2)}"></span>
+				                </strong>
+
+				            </div>
+				        </div>
+
+				        <!-- Repair quotation total -->
+				        <div class="kc-cost-repair-total">
+				            <span>Total repair quotation</span>
+
+				            <strong>
+				                <span th:text="${quotation['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(quotation['totalAmount'], 1, 2)}"></span>
+				            </strong>
+				        </div>
+
+				    </div>
+
+				    <!-- Inspection charges from original booking -->
+				    <div class="kc-cost-section kc-cost-inspection-section"
+				         th:if="${booking != null}">
+
+				        <div class="kc-cost-section-title">
+				            <span class="kc-cost-icon">
+				                <i class="bi bi-clipboard-check"></i>
+				            </span>
+				            <span>Inspection charges</span>
+				        </div>
+
+				        <div class="kc-quotation-cost-row"
+				             th:if="${booking['baseInspectionFee'] != null}">
+
+				            <span>Base inspection fee</span>
+
+				            <strong>
+				                <span th:text="${booking['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(booking['baseInspectionFee'], 1, 2)}"></span>
+				            </strong>
+
+				        </div>
+
+				        <div class="kc-quotation-cost-row"
+				             th:if="${booking['travelCharge'] != null}">
+
+				            <span>Round-trip travel charge</span>
+
+				            <strong>
+				                <span th:text="${booking['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(booking['travelCharge'], 1, 2)}"></span>
+				            </strong>
+
+				        </div>
+
+				        <div class="kc-cost-inspection-total"
+				             th:if="${booking['inspectionFee'] != null}">
+
+				            <span>Total inspection fee</span>
+
+				            <strong>
+				                <span th:text="${booking['currencyCode']}"></span>
+				                <span th:text="${#numbers.formatDecimal(booking['inspectionFee'], 1, 2)}"></span>
+				            </strong>
+
+				        </div>
+
+				        <p class="kc-cost-note">
+				            <i class="bi bi-info-circle"></i>
+				            The inspection fee belongs to your original booking.
+				            It is separate from the repair quotation.
+				        </p>
+
+				    </div>
+
+				    <!-- Combined estimate -->
+				    <div class="kc-cost-overall-total"
+				         th:if="${booking != null
+				                 and booking['inspectionFee'] != null
+				                 and quotation['totalAmount'] != null}">
+
+				        <div class="kc-cost-overall-copy">
+
+				            <span class="kc-cost-eyebrow">ESTIMATED CUSTOMER COST</span>
+
+				            <h3>Overall estimated cost</h3>
+
+				            <p>
+				                Total inspection fee + total repair quotation
+				            </p>
+
+				        </div>
+
+				        <strong class="kc-cost-overall-amount">
+
+				            <span th:text="${quotation['currencyCode']}"></span>
+
+				            <span th:text="${#numbers.formatDecimal(
+				                booking['inspectionFee'] + quotation['totalAmount'],
+				                1, 2
+				            )}"></span>
+
+				        </strong>
+
+				    </div>
+
+				    <p class="kc-cost-disclaimer">
+				        <i class="bi bi-shield-check"></i>
+				        This is an estimated cost summary. KaamConnect does not collect
+				        or process this offline payment.
+				    </p>
+
+				</section>
+
+
+                <section class="kc-quotation-detail-card">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-file-earmark-text"></i> Terms and conditions</h2>
+                    </div>
+
+                    <p class="kc-quotation-terms"
+                       th:if="${quotation['termsAndConditions'] != null and !#strings.isEmpty(quotation['termsAndConditions'])}"
+                       th:text="${quotation['termsAndConditions']}">
+                        Terms and conditions
+                    </p>
+
+                    <p class="kc-quotation-muted"
+                       th:if="${quotation['termsAndConditions'] == null or #strings.isEmpty(quotation['termsAndConditions'])}">
+                        No additional terms and conditions were provided.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-paperclip"></i> Material bills</h2>
+                    </div>
+
+                    <div th:if="${quotation['materialBills'] != null and !#lists.isEmpty(quotation['materialBills'])}">
+
+                        <div class="kc-quotation-bill"
+                             th:each="bill : ${quotation['materialBills']}">
+
+                            <div>
+                                <strong th:text="${bill['originalFileName']}">Bill file</strong>
+                                <span th:text="${bill['description']}">Description</span>
+                                <small th:text="${bill['uploadedAt']}">Uploaded date</small>
+                            </div>
+
+                            <strong>
+                                ₹<span th:text="${#numbers.formatDecimal(bill['amount'], 1, 2)}">0.00</span>
+                            </strong>
+                        </div>
+
+                        <p class="kc-quotation-muted">
+                            These are the bill details currently attached to this quotation.
+                            Downloading quotation attachments is not available in this version.
+                        </p>
+                    </div>
+
+                    <p class="kc-quotation-muted"
+                       th:if="${quotation['materialBills'] == null or #lists.isEmpty(quotation['materialBills'])}">
+                        No material bills have been attached to this quotation.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card"
+                         th:if="${quotation['quotationStatus'] == 'SUBMITTED'}">
+
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-check2-circle"></i> Your decision</h2>
+                    </div>
+
+                    <p>Choose how you would like to proceed with this quotation.</p>
+
+                    <div class="kc-quotation-actions"
+                         th:attr="data-quotation-id=${quotation['quotationId']}">
+
+                        <button type="button"
+                                class="kc-quotation-action approve"
+                                id="approveQuotationButton">
+                            <i class="bi bi-check-circle"></i>
+                            Approve quotation
+                        </button>
+
+                        <button type="button"
+                                class="kc-quotation-action revise"
+                                id="requestRevisionButton">
+                            <i class="bi bi-arrow-repeat"></i>
+                            Request revision
+                        </button>
+
+                        <button type="button"
+                                class="kc-quotation-action reject"
+                                id="rejectQuotationButton">
+                            <i class="bi bi-x-circle"></i>
+                            Reject quotation
+                        </button>
+                    </div>
+
+                    <div id="quotationActionMessage"
+                         class="kc-quotation-action-message"
+                         role="status"
+                         aria-live="polite"></div>
+                </section>
+
+                <section class="kc-quotation-detail-card"
+                         th:if="${quotation['quotationStatus'] != 'SUBMITTED'}">
+
+                    <h2>Decision information</h2>
+
+                    <p th:if="${quotation['customerDecisionNote'] != null}"
+                       th:text="${quotation['customerDecisionNote']}">
+                        Decision note
+                    </p>
+
+                    <p class="kc-quotation-muted"
+                       th:if="${quotation['customerDecisionNote'] == null}">
+                        No customer decision note is available.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-clock-history"></i> Revision history</h2>
+                    </div>
+
+                    <div class="kc-quotation-history"
+                         th:if="${quotationHistory != null and !#lists.isEmpty(quotationHistory)}">
+
+                        <a th:each="revision : ${quotationHistory}"
+                           th:href="@{/customer/quotations/{id}(id=${revision['quotationId']})}"
+                           class="kc-quotation-history-item">
+
+                            <div>
+                                <strong th:text="'Revision ' + ${revision['revisionNumber']}">Revision 1</strong>
+                                <span th:text="${#strings.replace(revision['quotationStatus'], '_', ' ')}">SUBMITTED</span>
+                            </div>
+
+                            <strong>
+                                ₹<span th:text="${#numbers.formatDecimal(revision['totalAmount'], 1, 2)}">0.00</span>
+                            </strong>
+                        </a>
+                    </div>
+
+                    <p class="kc-quotation-muted"
+                       th:if="${quotationHistory == null or #lists.isEmpty(quotationHistory)}">
+                        No revision history is available.
+                    </p>
+                </section>
+
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/customer-quotations.js}"></script>
+
+</body>
+</html>

@@ -1,0 +1,550 @@
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <th:block th:replace="~{fragments/head :: head('Inspection Details')}">
+    </th:block>
+
+    <link rel="stylesheet"
+          th:href="@{/css/dashboard.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/css/customer.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/css/my-inspections.css}">
+
+</head>
+
+
+<body class="kc-dashboard-body">
+
+
+    <!-- DASHBOARD OVERLAY -->
+
+    <div class="kc-dashboard-overlay"
+         id="kcDashboardOverlay">
+    </div>
+
+
+    <div class="kc-dashboard-layout">
+
+
+        <!-- SIDEBAR -->
+
+        <aside th:replace="~{fragments/dashboard-sidebar :: sidebar(${role}, ${activeNav})}">
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+
+        <main class="kc-dashboard-main">
+
+
+            <!-- TOPBAR -->
+
+            <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}">
+            </div>
+
+
+            <div class="kc-dashboard-content kc-inspection-details-page">
+
+
+                <!-- BACK NAVIGATION -->
+
+                <a th:href="@{/customer/dashboard(tab='inspections')}"
+                   class="kc-inspection-back">
+
+                    <i class="bi bi-arrow-left"></i>
+
+                    Back to Inspections
+
+                </a>
+
+
+                <!-- ERROR STATE -->
+
+                <section class="kc-inspection-state kc-inspection-error"
+                         th:if="${inspectionLoadError != null}">
+
+                    <i class="bi bi-exclamation-circle"></i>
+
+                    <h2>Inspection unavailable</h2>
+
+                    <p th:text="${inspectionLoadError}">
+                        Unable to load inspection.
+                    </p>
+
+                    <a th:href="@{/customer/dashboard(tab='inspections')}">
+                        Return to Inspections
+                    </a>
+
+                </section>
+
+
+
+                <!-- INSPECTION DETAILS -->
+
+                <div th:if="${inspection != null}">
+
+
+                    <!-- PAGE HEADER -->
+
+                    <section class="kc-inspection-detail-hero">
+
+                        <div>
+
+                            <span class="kc-inspections-eyebrow">
+                                CUSTOMER WORKSPACE
+                            </span>
+
+                            <h1>Inspection Details</h1>
+
+                            <p>
+                                Review the professional's findings,
+                                diagnosis and recommended work.
+                            </p>
+
+                        </div>
+
+
+                        <div class="kc-inspection-reference-box">
+
+                            <span>
+                                INSPECTION REFERENCE
+                            </span>
+
+                            <strong th:text="'#' + ${inspection['inspectionId']}">
+                                #1
+                            </strong>
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- INSPECTION STATUS -->
+
+                    <section class="kc-inspection-detail-card">
+
+                        <div class="kc-inspection-detail-card-heading">
+
+                            <h2>
+
+                                <i class="bi bi-activity"></i>
+
+                                Inspection status
+
+                            </h2>
+
+                            <span class="kc-inspection-status"
+                                  th:classappend="${' status-' +
+                                      #strings.toLowerCase(
+                                          inspection['inspectionStatus']
+                                      )}"
+                                  th:text="${inspection['inspectionStatus']}">
+
+                                SCHEDULED
+
+                            </span>
+
+                        </div>
+
+
+                        <!-- INSPECTION TIMELINE -->
+
+                        <div class="kc-inspection-timeline">
+
+
+                            <!-- CREATED AT -->
+
+                            <div>
+
+                                <span>Created</span>
+
+                                <strong th:text="${inspection['createdAt'] != null
+                                    ? inspection['createdAt']
+                                    : 'Not available'}">
+
+                                    Date
+
+                                </strong>
+
+                            </div>
+
+
+                            <!-- STARTED AT -->
+
+                            <div>
+
+                                <span>Started</span>
+
+                                <strong th:text="${inspection['startedAt'] != null
+                                    ? inspection['startedAt']
+                                    : 'Not started'}">
+
+                                    Date
+
+                                </strong>
+
+                            </div>
+
+
+                            <!-- COMPLETED AT -->
+
+                            <div>
+
+                                <span>Completed</span>
+
+                                <strong th:text="${inspection['completedAt'] != null
+                                    ? inspection['completedAt']
+                                    : 'Pending'}">
+
+                                    Date
+
+                                </strong>
+
+                            </div>
+
+
+                            <!-- UPDATED AT -->
+
+                            <div>
+
+                                <span>Last updated</span>
+
+                                <strong th:text="${inspection['updatedAt'] != null
+                                    ? inspection['updatedAt']
+                                    : 'Not available'}">
+
+                                    Date
+
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- INSPECTION FINDINGS -->
+
+                    <section class="kc-inspection-detail-card">
+
+                        <h2>
+
+                            <i class="bi bi-search"></i>
+
+                            Inspection findings
+
+                        </h2>
+
+                        <p class="kc-inspection-detail-description">
+
+                            Observations recorded by your professional
+                            during the inspection.
+
+                        </p>
+
+
+                        <div class="kc-inspection-text-content"
+                             th:if="${inspection['inspectionFindings'] != null
+                                     and !#strings.isEmpty(
+                                         inspection['inspectionFindings']
+                                     )}"
+                             th:text="${inspection['inspectionFindings']}">
+
+                            Inspection findings.
+
+                        </div>
+
+
+                        <div class="kc-inspection-not-available"
+                             th:if="${inspection['inspectionFindings'] == null
+                                     or #strings.isEmpty(
+                                         inspection['inspectionFindings']
+                                     )}">
+
+                            Findings have not been recorded yet.
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- PROFESSIONAL DIAGNOSIS -->
+
+                    <section class="kc-inspection-detail-card">
+
+                        <h2>
+
+                            <i class="bi bi-clipboard2-pulse"></i>
+
+                            Professional diagnosis
+
+                        </h2>
+
+
+                        <div class="kc-inspection-text-content"
+                             th:if="${inspection['diagnosis'] != null
+                                     and !#strings.isEmpty(
+                                         inspection['diagnosis']
+                                     )}"
+                             th:text="${inspection['diagnosis']}">
+
+                            Diagnosis.
+
+                        </div>
+
+
+                        <div class="kc-inspection-not-available"
+                             th:if="${inspection['diagnosis'] == null
+                                     or #strings.isEmpty(
+                                         inspection['diagnosis']
+                                     )}">
+
+                            Diagnosis has not been recorded yet.
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- RECOMMENDED WORK -->
+
+                    <section class="kc-inspection-detail-card">
+
+                        <h2>
+
+                            <i class="bi bi-tools"></i>
+
+                            Recommended work
+
+                        </h2>
+
+
+                        <div class="kc-inspection-text-content"
+                             th:if="${inspection['recommendedWork'] != null
+                                     and !#strings.isEmpty(
+                                         inspection['recommendedWork']
+                                     )}"
+                             th:text="${inspection['recommendedWork']}">
+
+                            Recommended work.
+
+                        </div>
+
+
+                        <div class="kc-inspection-not-available"
+                             th:if="${inspection['recommendedWork'] == null
+                                     or #strings.isEmpty(
+                                         inspection['recommendedWork']
+                                     )}">
+
+                            Recommended work has not been recorded yet.
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- ADDITIONAL NOTES -->
+
+                    <section class="kc-inspection-detail-card"
+                             th:if="${inspection['additionalNotes'] != null
+                                     and !#strings.isEmpty(
+                                         inspection['additionalNotes']
+                                     )}">
+
+                        <h2>
+
+                            <i class="bi bi-chat-left-text"></i>
+
+                            Additional notes
+
+                        </h2>
+
+
+                        <div class="kc-inspection-text-content"
+                             th:text="${inspection['additionalNotes']}">
+
+                            Additional notes.
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- ASSOCIATED BOOKING -->
+
+                    <section class="kc-inspection-detail-card">
+
+                        <h2>
+
+                            <i class="bi bi-calendar2-check"></i>
+
+                            Associated booking
+
+                        </h2>
+
+
+                        <div th:if="${booking != null}"
+                             class="kc-inspection-booking-info">
+
+
+                            <!-- BOOKING REFERENCE -->
+
+                            <div>
+
+                                <span>Booking reference</span>
+
+                                <strong th:text="'#' + ${booking['bookingId']}">
+                                    #10
+                                </strong>
+
+                            </div>
+
+
+                            <!-- CATEGORY -->
+
+                            <div>
+
+                                <span>Service category</span>
+
+                                <strong th:text="${booking['categoryName'] ?: 'Not available'}">
+                                    Service
+                                </strong>
+
+                            </div>
+
+
+                            <!-- SPECIALISATION -->
+
+                            <div>
+
+                                <span>Specialisation</span>
+
+                                <strong th:text="${booking['specialisationName'] ?: 'Not available'}">
+                                    Specialisation
+                                </strong>
+
+                            </div>
+
+
+                            <!-- PROFESSIONAL -->
+
+                            <div>
+
+                                <span>Professional</span>
+
+                                <strong th:text="${booking['workerName'] ?: 'Not available'}">
+                                    Professional
+                                </strong>
+
+                            </div>
+
+
+                            <!-- BOOKING STATUS -->
+
+                            <div>
+
+                                <span>Booking status</span>
+
+                                <strong th:text="${booking['bookingStatus'] ?: 'Not available'}">
+                                    Booking status
+                                </strong>
+
+                            </div>
+
+
+                            <!-- BOOKING DETAILS LINK -->
+
+                            <a th:href="@{/customer/bookings/{id}(
+                                    id=${inspection['bookingId']}
+                                )}"
+                               class="kc-inspection-booking-link">
+
+                                View booking details
+
+                                <i class="bi bi-arrow-up-right"></i>
+
+                            </a>
+
+                        </div>
+
+
+                        <!-- BOOKING ERROR -->
+
+                        <div th:if="${booking == null}"
+                             class="kc-inspection-not-available">
+
+                            Associated booking information could not
+                            be loaded.
+
+                        </div>
+
+                    </section>
+
+
+
+                    <!-- QUOTATION NAVIGATION -->
+
+                    <section class="kc-inspection-next-step">
+
+                        <div>
+
+                            <h3>
+                                Next step: Review your quotation
+                            </h3>
+
+                            <p>
+                                Once your professional submits a quotation,
+                                you can review its charges and decide
+                                whether to proceed.
+                            </p>
+
+                        </div>
+
+
+                        <a th:href="@{/customer/dashboard(tab='quotations')}">
+
+                            Go to Quotations
+
+                            <i class="bi bi-arrow-right"></i>
+
+                        </a>
+
+                    </section>
+
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+
+    <!-- SHARED SCRIPTS -->
+
+    <th:block th:replace="~{fragments/scripts :: scripts}">
+    </th:block>
+
+    <script th:src="@{/js/dashboard.js}"></script>
+
+    <script th:src="@{/js/customer-i18n.js}"></script>
+
+
+</body>
+</html>
