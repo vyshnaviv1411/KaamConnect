@@ -383,4 +383,55 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
+    // -----------------------------------------------------
+    // CUSTOMER COMPLAINT
+    // -----------------------------------------------------
+
+    document.querySelectorAll('[data-repair-form="complaint"]')
+        .forEach(form => {
+
+            form.addEventListener("submit", async event => {
+
+                event.preventDefault();
+
+                const jobId = form.dataset.jobId;
+                const subject =
+                    form.querySelector('[name="subject"]').value.trim();
+                const description =
+                    form.querySelector('[name="description"]').value.trim();
+
+                if (!subject || subject.length > 150
+                        || !description || description.length > 2000) {
+                    showMessage(
+                        "Enter a subject up to 150 characters and a description up to 2000 characters.",
+                        true
+                    );
+                    return;
+                }
+
+                if (!window.confirm(
+                    "Submit this complaint for review? You can track its status from your complaints page."
+                )) {
+                    return;
+                }
+
+                const button = form.querySelector('button[type="submit"]');
+                setButtonLoading(button, true);
+
+                try {
+                    await sendRequest(
+                        `/customer/api/complaints/jobs/${jobId}`,
+                        { subject, description }
+                    );
+
+                    refreshPageAfterSuccess(
+                        "Your complaint has been submitted."
+                    );
+                } catch (error) {
+                    showMessage(error.message, true);
+                    setButtonLoading(button, false);
+                }
+            });
+        });
+
 });

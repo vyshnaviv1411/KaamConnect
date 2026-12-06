@@ -537,6 +537,48 @@
     background: #a84e49;
 }
 
+.kc-repair-button.secondary {
+    border: 1px solid #dfe8df;
+    background: #f5f8f5;
+    color: #42634a;
+    text-decoration: none;
+}
+
+.kc-repair-bills {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.kc-repair-bill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 14px;
+    border: 1px solid #e5ebe5;
+    border-radius: 12px;
+    background: #fbfdfb;
+}
+
+.kc-repair-bill > div {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.kc-repair-bill strong {
+    overflow-wrap: anywhere;
+    color: #304b39;
+    font-size: 12px;
+}
+
+.kc-repair-bill span,
+.kc-repair-bill small {
+    color: #7c8b80;
+    font-size: 11px;
+}
+
 /* PAYMENT NOTICE */
 
 .kc-repair-payment-notice {
@@ -712,4 +754,41 @@
     .kc-repair-button {
         width: 100%;
     }
+
+    .kc-repair-bill {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+html[data-kc-theme="dark"] .kc-repair-detail-hero,
+html[data-kc-theme="dark"] .kc-repair-panel {
+    border-color: #423a48;
+    background: #28232e;
+    color: #eee7f2;
+}
+
+html[data-kc-theme="dark"] .kc-repair-detail-hero h1,
+html[data-kc-theme="dark"] .kc-repair-panel-heading h2,
+html[data-kc-theme="dark"] .kc-repair-bill strong {
+    color: #eee7f2;
+}
+
+html[data-kc-theme="dark"] .kc-repair-detail-hero p,
+html[data-kc-theme="dark"] .kc-repair-muted,
+html[data-kc-theme="dark"] .kc-repair-description,
+html[data-kc-theme="dark"] .kc-repair-bill span,
+html[data-kc-theme="dark"] .kc-repair-bill small {
+    color: #b6acbd;
+}
+
+html[data-kc-theme="dark"] .kc-repair-bill {
+    border-color: #51465a;
+    background: #211d26;
+}
+
+html[data-kc-theme="dark"] .kc-repair-button.secondary {
+    border-color: #51465a;
+    background: #332d39;
+    color: #d3cad9;
 }

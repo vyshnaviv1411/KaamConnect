@@ -27,6 +27,8 @@ import com.example.demo.repository.WorkerDocumentRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 
 import com.example.demo.service.AdminIdentityVerificationService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 @Service
 @Transactional(readOnly = true)
@@ -37,17 +39,20 @@ public class AdminIdentityVerificationServiceImpl
     private final IdentityVerificationReviewRepository reviewRepository;
     private final UserRepository userRepository;
     private final WorkerProfileRepository workerProfileRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public AdminIdentityVerificationServiceImpl(
             WorkerDocumentRepository documentRepository,
             IdentityVerificationReviewRepository reviewRepository,
             UserRepository userRepository,
-            WorkerProfileRepository workerProfileRepository) {
+            WorkerProfileRepository workerProfileRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.documentRepository = documentRepository;
         this.reviewRepository = reviewRepository;
         this.userRepository = userRepository;
         this.workerProfileRepository = workerProfileRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // --------------------------------------------------
@@ -161,6 +166,19 @@ public class AdminIdentityVerificationServiceImpl
 
         // Save and flush to generate review ID and timestamp.
         review = reviewRepository.saveAndFlush(review);
+        notificationEvents.publish(
+                profile.getUser().getUserId(),
+                newStatus == IdentityVerificationStatus.VERIFIED
+                        ? "Identity verification approved"
+                        : "Identity verification rejected",
+                "Your identity verification was "
+                        + newStatus.name().toLowerCase()
+                        + ". Review note: " + request.getReason().trim(),
+                NotificationType.VERIFICATION,
+                "WORKER_DOCUMENT",
+                document.getDocumentId(),
+                "identity-review:" + review.getReviewId()
+                        + ":worker:" + profile.getUser().getUserId());
 
         return new AdminIdentityVerificationHistoryResponse(
                 review.getReviewId(),

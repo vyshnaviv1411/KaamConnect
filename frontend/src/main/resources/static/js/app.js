@@ -60,6 +60,20 @@ document.addEventListener("DOMContentLoaded", function () {
         currentYear.textContent = new Date().getFullYear();
     }
 
+    const backToTop = document.getElementById("kcBackToTop");
+
+    if (backToTop) {
+        backToTop.addEventListener("click", function () {
+            const reduceMotion = window.matchMedia
+                && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            window.scrollTo({
+                top: 0,
+                behavior: reduceMotion ? "auto" : "smooth"
+            });
+        });
+    }
+
 
     // -----------------------------------------------------
     // 3. Scroll reveal animations

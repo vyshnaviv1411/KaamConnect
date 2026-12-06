@@ -1,0 +1,46 @@
+<section class="kc-admin-workspace" th:fragment="verification">
+    <div class="kc-admin-page-intro">
+        <div>
+            <span class="kc-admin-section-label" th:text="${activeTab == 'identity' ? 'IDENTITY VERIFICATION' : 'SKILL VERIFICATION'}">VERIFICATION</span>
+            <h2 th:text="${activeTab == 'identity' ? 'Identity review queue' : 'Skill certificate review queue'}">Verification queue</h2>
+            <p>Review submitted evidence securely. Decisions and review history remain managed by the backend.</p>
+        </div>
+        <span class="kc-admin-count" th:text="${#lists.size(adminVerificationDocuments)} + ' pending'">0 pending</span>
+    </div>
+    <div class="kc-admin-card-grid">
+        <article class="kc-admin-panel kc-admin-review-card" th:each="document : ${adminVerificationDocuments}">
+            <div class="kc-admin-panel-heading">
+                <div>
+                    <span class="kc-admin-section-label">WORKER <span th:text="${document.workerId}">ID</span></span>
+                    <h3 th:text="${document.workerName}">Worker name</h3>
+                    <p th:text="${document.workerEmail}">worker@example.test</p>
+                </div>
+                <span class="kc-admin-badge" th:text="${document.verificationStatus}">PENDING</span>
+            </div>
+            <dl class="kc-admin-document-meta">
+                <div><dt>File</dt><dd th:text="${document.originalFileName}">document.pdf</dd></div>
+                <div><dt>Type</dt><dd th:text="${document.contentType}">application/pdf</dd></div>
+                <div><dt>Uploaded</dt><dd th:text="${document.uploadedAt}">Date</dd></div>
+                <div><dt>Description</dt><dd th:text="${document.description ?: '—'}">—</dd></div>
+            </dl>
+            <div class="kc-admin-document-actions">
+                <a class="kc-admin-button kc-admin-button-light" target="_blank" rel="noopener noreferrer" th:href="@{/admin/workspace/documents/{type}/{id}(type=${activeTab}, id=${document.documentId})}"><i class="bi bi-eye"></i> Secure preview</a>
+                <a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/workspace/documents/{type}/{id}/download(type=${activeTab}, id=${document.documentId})}"><i class="bi bi-download"></i> Download</a>
+                <a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/dashboard(tab='workers', workerId=${document.workerId})}"><i class="bi bi-person-lines-fill"></i> Worker history</a>
+            </div>
+            <div class="kc-admin-review-actions">
+                <form method="post" th:action="@{/admin/workspace/verification/{type}/documents/{id}/approve(type=${activeTab}, id=${document.documentId})}" data-confirm="Approve this verification document?">
+                    <label class="kc-admin-field"><span>Review reason</span><input name="reason" maxlength="500" required placeholder="Reason for approval"></label>
+                    <button class="kc-admin-button" type="submit"><i class="bi bi-check2-circle"></i> Approve</button>
+                </form>
+                <form method="post" th:action="@{/admin/workspace/verification/{type}/documents/{id}/reject(type=${activeTab}, id=${document.documentId})}" data-confirm="Reject this verification document?">
+                    <label class="kc-admin-field"><span>Review reason</span><input name="reason" maxlength="500" required placeholder="Reason for rejection"></label>
+                    <button class="kc-admin-button kc-admin-button-danger" type="submit"><i class="bi bi-x-circle"></i> Reject</button>
+                </form>
+            </div>
+        </article>
+    </div>
+    <div class="kc-admin-empty" th:if="${#lists.isEmpty(adminVerificationDocuments)}">
+        <i class="bi bi-shield-check"></i><strong>No pending documents</strong><span>There are no submitted documents waiting in this queue.</span>
+    </div>
+</section>

@@ -1,0 +1,90 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">ACCOUNT VERIFICATION</span>
+            <h1>Verification documents</h1>
+            <p>Upload and manage your supporting identity and professional documents.</p>
+        </div>
+    </header>
+
+    <div class="worker-status-grid" th:if="${workerProfile != null}">
+        <article class="worker-status-card">
+            <span>Identity verification</span>
+            <strong th:text="${workerProfile.identityVerificationStatus}">NOT_SUBMITTED</strong>
+        </article>
+        <article class="worker-status-card">
+            <span>Skills verification</span>
+            <strong th:text="${workerProfile.skillVerificationStatus}">NOT_SUBMITTED</strong>
+        </article>
+    </div>
+
+    <section class="worker-panel">
+        <h2>Your documents</h2>
+        <div class="worker-empty-state"
+             th:if="${workerDocuments != null and #lists.isEmpty(workerDocuments)}">
+            No documents have been uploaded.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerDocuments != null and !#lists.isEmpty(workerDocuments)}">
+            <article class="worker-record" th:each="document : ${workerDocuments}">
+                <div>
+                    <h3 th:text="${document.originalFileName}">Document</h3>
+                    <p th:text="${document.documentType}">AADHAAR</p>
+                    <small>
+                        <span th:text="${document.contentType}">application/pdf</span>
+                        <span th:if="${document.fileSize != null}"
+                              th:text="${' · ' + document.fileSize + ' bytes'}"></span>
+                    </small>
+                    <p th:if="${document.description != null}"
+                       th:text="${document.description}"></p>
+                </div>
+                <div class="worker-record-actions">
+                    <a class="btn btn-outline-primary btn-sm"
+                       th:href="@{/worker/documents/{id}/download(id=${document.documentId})}">
+                        Download
+                    </a>
+                    <form th:action="@{/worker/documents/{id}/delete(id=${document.documentId})}"
+                          method="post">
+                        <button class="btn btn-outline-danger btn-sm" type="submit">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Upload a document</h2>
+        <p class="form-text">JPEG, PNG, or PDF. Maximum file size: 5 MB.</p>
+        <form th:action="@{/worker/documents}" method="post"
+              enctype="multipart/form-data">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="documentType">Document type</label>
+                    <select class="form-select" id="documentType"
+                            name="documentType" required>
+                        <option value="AADHAAR">Identity document (Aadhaar)</option>
+                        <option value="SKILL_CERTIFICATE">Skill certificate</option>
+                        <option value="QUALIFICATION_CERTIFICATE">Qualification certificate</option>
+                    </select>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label class="form-label" for="workerDocumentFile">File</label>
+                    <input class="form-control" id="workerDocumentFile"
+                           name="file" type="file"
+                           accept="image/jpeg,image/png,application/pdf" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="documentDescription">Description</label>
+                    <input class="form-control" id="documentDescription"
+                           name="description">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Upload document</button>
+        </form>
+        <p class="form-text mt-3">
+            Verification status is shown for your profile. The API does not expose a separate approval status for each file.
+        </p>
+    </section>
+</section>

@@ -102,7 +102,19 @@ document.addEventListener("DOMContentLoaded", function () {
 	        REJECTED: "Not accepted",
 	        CANCELLED: "Cancelled",
 	        COMPLETED: "Completed",
-	        EXPIRED: "Request expired"
+	        EXPIRED: "Request expired",
+	        INSPECTION_SCHEDULED: "Inspection scheduled",
+	        INSPECTION_IN_PROGRESS: "Inspection in progress",
+	        INSPECTION_COMPLETED: "Inspection completed",
+	        INSPECTION_CANCELLED: "Inspection cancelled",
+	        REPAIR_PENDING: "Repair job approved",
+	        REPAIR_CANCELLED: "Repair job cancelled",
+	        JOB_NOT_STARTED: "Repair job not started",
+	        QUOTATION_REJECTED: "Quotation declined",
+	        QUOTATION_EXPIRED: "Quotation expired",
+	        NOT_STARTED: "Repair job not started",
+	        IN_PROGRESS: "Repair in progress",
+	        COMPLETION_PENDING: "Awaiting completion confirmation"
 	    };
 
 	    return labels[status] || "Status unavailable";
@@ -115,7 +127,19 @@ document.addEventListener("DOMContentLoaded", function () {
 	        REJECTED: "rejected",
 	        CANCELLED: "cancelled",
 	        COMPLETED: "completed",
-	        EXPIRED: "expired"
+	        EXPIRED: "expired",
+	        INSPECTION_SCHEDULED: "accepted",
+	        INSPECTION_IN_PROGRESS: "accepted",
+	        INSPECTION_COMPLETED: "accepted",
+	        INSPECTION_CANCELLED: "cancelled",
+	        REPAIR_PENDING: "accepted",
+	        REPAIR_CANCELLED: "cancelled",
+	        JOB_NOT_STARTED: "accepted",
+	        QUOTATION_REJECTED: "cancelled",
+	        QUOTATION_EXPIRED: "expired",
+	        NOT_STARTED: "accepted",
+	        IN_PROGRESS: "accepted",
+	        COMPLETION_PENDING: "accepted"
 	    };
 
 	    return classes[status] || "unknown";
@@ -290,6 +314,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function createBookingCard(booking) {
         const status = booking.bookingStatus || "";
+        const effectiveStatus = booking.effectiveServiceStatus || status;
         const initials = (booking.workerName || "Professional")
             .trim()
             .split(/\s+/)
@@ -302,13 +327,15 @@ document.addEventListener("DOMContentLoaded", function () {
 			    ? new Date(booking.appointmentStartDateTime).getTime()
 			    : NaN;
 
-			const eligibleStatus = ["REQUESTED"].includes(status);
+			const eligibleStatus = ["REQUESTED", "ACCEPTED"].includes(status);
 
 			const appointmentStarted =
 			    !Number.isFinite(appointmentTime) ||
 			    appointmentTime <= Date.now();
 
-			const canCancel = eligibleStatus && !appointmentStarted;
+			const canCancel = eligibleStatus
+                && !appointmentStarted
+                && booking.appointmentManagementOpen === true;
 
         return `
             <article class="kc-booking-card">
@@ -326,7 +353,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 					<div class="kc-booking-status-group">
 					    <span class="kc-booking-status ${statusClass(status)}">
-					        ${escapeHtml(statusLabel(status))}
+					        ${escapeHtml(statusLabel(effectiveStatus))}
 					    </span>
 
 					    ${booking.rescheduleStatus === "PENDING" ? `

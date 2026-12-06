@@ -1,0 +1,111 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">CUSTOMER FEEDBACK</span>
+            <h1>Reviews and complaints</h1>
+            <p>Read customer feedback and manage complaints you submitted. Complaint status is managed by Admin.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <h2>Reviews received</h2>
+        <div class="worker-empty-state"
+             th:if="${workerReviewsLoaded == true
+                     and #lists.isEmpty(workerReviews)}">
+            No customer reviews have been received yet.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerReviewsLoaded == true
+                     and !#lists.isEmpty(workerReviews)}">
+            <article class="worker-record worker-record-column"
+                     th:each="review : ${workerReviews}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${review.customerName}">Customer</h3>
+                        <p>
+                            Job <span th:text="${review.jobId}">1</span>
+                            · <time th:text="${review.createdAt}">Date</time>
+                        </p>
+                    </div>
+                    <span class="badge text-bg-warning">
+                        <span th:text="${review.rating}">5</span> / 5
+                    </span>
+                </div>
+                <p th:text="${review.comment != null ? review.comment : 'No written comment.'}">
+                    Customer feedback
+                </p>
+            </article>
+        </div>
+        <p class="form-text">The current API does not support Worker replies to reviews.</p>
+    </section>
+
+    <section class="worker-panel">
+        <h2>My complaints</h2>
+        <div class="worker-empty-state"
+             th:if="${workerComplaintsLoaded == true
+                     and #lists.isEmpty(workerComplaints)}">
+            You have not submitted any complaints.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerComplaintsLoaded == true
+                     and !#lists.isEmpty(workerComplaints)}">
+            <article class="worker-record worker-record-column"
+                     th:each="complaint : ${workerComplaints}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${complaint.subject}">Complaint</h3>
+                        <p>
+                            Job <span th:text="${complaint.jobId}">1</span>
+                            · Submitted <time th:text="${complaint.createdAt}">Date</time>
+                        </p>
+                    </div>
+                    <span class="badge text-bg-secondary"
+                          th:text="${complaint.status}">OPEN</span>
+                </div>
+                <p th:text="${complaint.description}">Complaint description</p>
+                <p th:if="${complaint.resolutionNotes != null}">
+                    Admin notes: <span th:text="${complaint.resolutionNotes}"></span>
+                </p>
+                <p class="form-text">Complaint status and resolution are managed by Admin.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Submit a complaint about an owned job</h2>
+        <div class="worker-empty-state"
+             th:if="${workerJobsLoaded == true
+                     and #lists.isEmpty(workerJobs)}">
+            No owned jobs are available for a complaint.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerJobsLoaded == true
+                     and !#lists.isEmpty(workerJobs)}">
+            <article class="worker-record worker-record-column"
+                     th:each="job : ${workerJobs}">
+                <h3>Job <span th:text="${job.jobId}">1</span>
+                    · <span th:text="${job.workDescription}">Work</span>
+                </h3>
+                <form method="post" class="worker-form-grid"
+                      th:action="@{/worker/complaints/jobs/{id}(id=${job.jobId})}">
+                    <label class="form-label"
+                           th:for="${'complaint-subject-' + job.jobId}">Subject</label>
+                    <input class="form-control"
+                           th:id="${'complaint-subject-' + job.jobId}"
+                           name="subject" maxlength="150" required>
+                    <label class="form-label"
+                           th:for="${'complaint-description-' + job.jobId}">Description</label>
+                    <textarea class="form-control"
+                              th:id="${'complaint-description-' + job.jobId}"
+                              name="description" maxlength="2000" required></textarea>
+                    <button class="btn btn-outline-primary btn-sm" type="submit"
+                            data-confirm="Submit this complaint for Admin review?"
+                            data-confirm-te="ఈ ఫిర్యాదును అడ్మిన్ సమీక్షకు సమర్పించాలా?"
+                            data-confirm-hi="क्या यह शिकायत एडमिन समीक्षा के लिए भेजें?">
+                        Submit complaint
+                    </button>
+                </form>
+            </article>
+        </div>
+    </section>
+</section>

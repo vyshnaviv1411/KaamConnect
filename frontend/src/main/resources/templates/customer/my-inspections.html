@@ -129,12 +129,10 @@
                     </div>
 
                     <div class="kc-inspection-reference">
-
                         <span>
-                            INSPECTION REFERENCE
+                            <span th:text="${inspection['bookedServiceName'] ?: 'SERVICE INSPECTION'}">SERVICE INSPECTION</span>
                         </span>
-
-                        <strong th:text="'#' + ${inspection['inspectionId']}">
+                        <strong th:text="'Inspection #' + ${inspection['inspectionId']}">
                             #1
                         </strong>
 
@@ -145,7 +143,7 @@
                               #strings.toLowerCase(
                                   inspection['inspectionStatus']
                               )}"
-                          th:text="${inspection['inspectionStatus']}">
+                          th:text="${#strings.replace(inspection['inspectionStatus'], '_', ' ')}">
 
                         SCHEDULED
 
@@ -178,9 +176,7 @@
 
                         <span>Inspection created</span>
 
-                        <strong th:text="${inspection['createdAt'] != null
-                            ? inspection['createdAt']
-                            : 'Not available'}">
+                        <strong th:text="${inspection['createdAtDisplay'] ?: 'Not available'}">
 
                             Date
 
@@ -196,7 +192,7 @@
                         <span>Started at</span>
 
                         <strong th:text="${inspection['startedAt'] != null
-                            ? inspection['startedAt']
+                            ? inspection['startedAtDisplay']
                             : 'Not started'}">
 
                             Not started
@@ -213,7 +209,7 @@
                         <span>Completed at</span>
 
                         <strong th:text="${inspection['completedAt'] != null
-                            ? inspection['completedAt']
+                            ? inspection['completedAtDisplay']
                             : 'Pending'}">
 
                             Pending

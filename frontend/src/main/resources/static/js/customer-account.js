@@ -183,6 +183,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	    let selectedLatitude = null;
 	    let selectedLongitude = null;
 	    let locationConfirmed = false;
+	    let reverseRequestId = 0;
 
 	    // Initial map view: India
 	    const addressMap = L.map("kcAddressMap").setView(
@@ -203,6 +204,61 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	    function updateMapStatus(message) {
 	        mapStatus.textContent = message;
+	    }
+
+	    function fillAddressFields(address, fallback) {
+	        const street = [
+	            address.house_number,
+	            address.road || address.pedestrian || address.footway
+	                    || address.residential
+	        ].filter(Boolean).join(" ");
+	        document.getElementById("kcAddressLine").value =
+	            (street || fallback || "").slice(0, 255);
+	        document.getElementById("kcLocality").value =
+	            address.suburb || address.neighbourhood
+	                    || address.quarter || address.village || "";
+	        document.getElementById("kcCity").value =
+	            address.city || address.town || address.city_district
+	                    || address.village || "";
+	        document.getElementById("kcState").value =
+	            address.state || address.state_district || "";
+	        document.getElementById("kcPincode").value =
+	            (address.postcode || "").replace(/\D/g, "").slice(0, 6);
+	    }
+
+	    async function reverseGeocode(latitude, longitude) {
+	        const requestId = ++reverseRequestId;
+	        searchInput.value = "";
+	        fillAddressFields({}, "");
+	        updateMapStatus("Finding the address for this map point...");
+	        try {
+	            const response = await fetch(
+	                    "/location/reverse?latitude="
+	                            + encodeURIComponent(latitude)
+	                            + "&longitude="
+	                            + encodeURIComponent(longitude));
+	            if (!response.ok) {
+	                throw new Error("Address lookup failed.");
+	            }
+	            if (response.status === 204) {
+	                throw new Error("No matching address was found.");
+	            }
+	            const result = await response.json();
+	            if (requestId !== reverseRequestId) {
+	                return;
+	            }
+	            searchInput.value = result.displayName;
+	            fillAddressFields(result.address || {}, result.displayName);
+	            updateMapStatus(
+	                    "Address found. Confirm the location before saving.");
+	        } catch (error) {
+	            if (requestId !== reverseRequestId) {
+	                return;
+	            }
+	            console.error("Address reverse-geocoding error:", error);
+	            updateMapStatus(
+	                    "Coordinates are retained. Enter or correct the address manually, then confirm the location.");
+	        }
 	    }
 
 	    function placeAddressMarker(latitude, longitude, zoom) {
@@ -248,6 +304,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	            updateMapStatus(
 	                "Pin moved. Please confirm your updated location."
 	            );
+	            reverseGeocode(selectedLatitude, selectedLongitude);
 	        });
 	    }
 
@@ -288,11 +345,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 		    try {
 
-		        const url =
-		            "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" +
-		            encodeURIComponent(query);
-
-		        const response = await fetch(url);
+		        const response = await fetch(
+		                "/location/search?query=" + encodeURIComponent(query));
 
 		        if (!response.ok) {
 		            throw new Error("Address search failed.");
@@ -324,15 +378,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
 		            suggestion.type = "button";
 		            suggestion.className = "kc-map-suggestion";
-		            suggestion.textContent = result.display_name;
+		            suggestion.textContent = result.displayName;
 
 		            suggestion.addEventListener("click", function () {
 
 		                placeAddressMarker(
-		                    parseFloat(result.lat),
-		                    parseFloat(result.lon),
+		                    Number(result.latitude),
+		                    Number(result.longitude),
 		                    17
 		                );
+		                searchInput.value = result.displayName;
+		                fillAddressFields(
+		                        result.address || {}, result.displayName);
 
 		                suggestionsBox.style.display = "none";
 		                suggestionsBox.innerHTML = "";
@@ -365,6 +422,10 @@ document.addEventListener("DOMContentLoaded", function () {
 		searchInput.addEventListener("input", function () {
 
 		    clearTimeout(searchTimer);
+		    locationConfirmed = false;
+		    latitudeInput.value = "";
+		    longitudeInput.value = "";
+		    confirmButton.disabled = true;
 
 		    searchTimer = setTimeout(
 		        searchAddressSuggestions,
@@ -388,6 +449,32 @@ document.addEventListener("DOMContentLoaded", function () {
 	            event.latlng.lng,
 	            17
 	        );
+	        reverseGeocode(event.latlng.lat, event.latlng.lng);
+	    });
+
+	    document.getElementById("kcUseCurrentLocation")
+	            .addEventListener("click", function () {
+	        if (!navigator.geolocation) {
+	            updateMapStatus(
+	                    "Current location is unavailable in this browser.");
+	            return;
+	        }
+	        updateMapStatus("Getting your current location...");
+	        navigator.geolocation.getCurrentPosition(
+	                function (position) {
+	                    const latitude = position.coords.latitude;
+	                    const longitude = position.coords.longitude;
+	                    placeAddressMarker(latitude, longitude, 17);
+	                    reverseGeocode(latitude, longitude);
+	                },
+	                function (error) {
+	                    const message = error.code === error.PERMISSION_DENIED
+	                            ? "Location permission was denied. Search for an address or place the pin manually."
+	                            : "Current location is unavailable. Search for an address or place the pin manually.";
+	                    updateMapStatus(message);
+	                },
+	                { enableHighAccuracy: true, timeout: 10000 }
+	        );
 	    });
 
 	    // Confirm the selected coordinates
@@ -395,7 +482,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	        if (
 	            selectedLatitude === null ||
-	            selectedLongitude === null
+	            selectedLongitude === null ||
+	            !Number.isFinite(selectedLatitude) ||
+	            !Number.isFinite(selectedLongitude) ||
+	            selectedLatitude < -90 || selectedLatitude > 90 ||
+	            selectedLongitude < -180 || selectedLongitude > 180
 	        ) {
 	            updateMapStatus("Please search for your address or place a map pin first.");
 	            return;
@@ -479,7 +570,13 @@ document.addEventListener("DOMContentLoaded", function () {
 	        if (
 	            !locationConfirmed ||
 	            !latitudeInput.value ||
-	            !longitudeInput.value
+	            !longitudeInput.value ||
+	            !Number.isFinite(Number(latitudeInput.value)) ||
+	            !Number.isFinite(Number(longitudeInput.value)) ||
+	            Number(latitudeInput.value) < -90 ||
+	            Number(latitudeInput.value) > 90 ||
+	            Number(longitudeInput.value) < -180 ||
+	            Number(longitudeInput.value) > 180
 	        ) {
 
 	            event.preventDefault();

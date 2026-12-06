@@ -114,6 +114,10 @@ public interface WorkerService {
 
     String getWorkerProfilePhotoContentType(Long userId);
 
+    Resource getWorkerProfilePhotoByProfileId(Long workerProfileId);
+
+    String getWorkerProfilePhotoContentTypeByProfileId(Long workerProfileId);
+
     void deleteWorkerProfilePhoto(Long userId);
     
 
@@ -191,5 +195,10 @@ public interface WorkerService {
     WorkerDailySlotsResponse getMyDailySlots(
             Long userId,
             LocalDate date);
+
+    WorkerDailySlotsResponse getMyDailySlotsForBooking(
+            Long userId,
+            LocalDate date,
+            Long excludedBookingId);
 
 }

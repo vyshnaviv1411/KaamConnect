@@ -23,6 +23,8 @@ import com.example.demo.entity.User;
 import com.example.demo.entity.WorkerProfile;
 import com.example.demo.repository.BookingRepository;
 import com.example.demo.repository.CustomerProfileRepository;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 import com.example.demo.repository.InspectionRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
@@ -42,19 +44,22 @@ public class InspectionServiceImpl implements InspectionService {
     private final UserRepository userRepository;
     private final WorkerProfileRepository workerProfileRepository;
     private final CustomerProfileRepository customerProfileRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public InspectionServiceImpl(
             InspectionRepository inspectionRepository,
             BookingRepository bookingRepository,
             UserRepository userRepository,
             WorkerProfileRepository workerProfileRepository,
-            CustomerProfileRepository customerProfileRepository) {
+            CustomerProfileRepository customerProfileRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.inspectionRepository = inspectionRepository;
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
         this.workerProfileRepository = workerProfileRepository;
         this.customerProfileRepository = customerProfileRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // 1. CREATE INSPECTION
@@ -92,8 +97,12 @@ public class InspectionServiceImpl implements InspectionService {
         inspection.setBooking(booking);
         inspection.setInspectionStatus(InspectionStatus.SCHEDULED);
 
-        return convertToResponse(
-                inspectionRepository.saveAndFlush(inspection));
+        Inspection saved = inspectionRepository.saveAndFlush(inspection);
+        publishToCustomer(saved, "Inspection scheduled",
+                "The Worker scheduled an inspection for booking #"
+                        + booking.getBookingId(),
+                "inspection:" + saved.getInspectionId() + ":scheduled");
+        return convertToResponse(saved);
     }
 
     // 2. START INSPECTION
@@ -127,8 +136,12 @@ public class InspectionServiceImpl implements InspectionService {
         inspection.setInspectionStatus(InspectionStatus.IN_PROGRESS);
         inspection.setStartedAt(LocalDateTime.now(BUSINESS_ZONE));
 
-        return convertToResponse(
-                inspectionRepository.saveAndFlush(inspection));
+        Inspection saved = inspectionRepository.saveAndFlush(inspection);
+        publishToCustomer(saved, "Inspection started",
+                "The Worker has started inspection #"
+                        + saved.getInspectionId() + ".",
+                "inspection:" + saved.getInspectionId() + ":started");
+        return convertToResponse(saved);
     }
 
     // 3. COMPLETE INSPECTION
@@ -189,8 +202,28 @@ public class InspectionServiceImpl implements InspectionService {
         inspection.setInspectionStatus(InspectionStatus.COMPLETED);
         inspection.setCompletedAt(LocalDateTime.now(BUSINESS_ZONE));
 
-        return convertToResponse(
-                inspectionRepository.saveAndFlush(inspection));
+        Inspection saved = inspectionRepository.saveAndFlush(inspection);
+        publishToCustomer(saved, "Inspection completed",
+                "Inspection #" + saved.getInspectionId()
+                        + " is complete. Review the findings and quotation.",
+                "inspection:" + saved.getInspectionId() + ":completed");
+        return convertToResponse(saved);
+    }
+
+    private void publishToCustomer(
+            Inspection inspection,
+            String title,
+            String message,
+            String eventKey) {
+        notificationEvents.publish(
+                inspection.getBooking().getCustomerProfile()
+                        .getUser().getUserId(),
+                title,
+                message,
+                NotificationType.INSPECTION,
+                "INSPECTION",
+                inspection.getInspectionId(),
+                eventKey);
     }
 
     // 4. GET WORKER INSPECTION
@@ -203,13 +236,45 @@ public class InspectionServiceImpl implements InspectionService {
 
         validateId(inspectionId, "inspection");
 
-        WorkerProfile worker = getActiveWorkerProfile(userId);
+        WorkerProfile worker = getWorkerProfileForRead(userId);
 
         Inspection inspection = getWorkerOwnedInspection(
                 inspectionId,
                 worker.getWorkerProfileId());
 
         return convertToResponse(inspection);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<InspectionResponse> getWorkerInspectionHistory(
+            Long userId,
+            int page,
+            int size) {
+
+        if (page < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page number cannot be negative");
+        }
+
+        if (size < 1 || size > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and 50");
+        }
+
+        WorkerProfile worker = getWorkerProfileForRead(userId);
+        PageRequest pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        return inspectionRepository
+                .findByBooking_WorkerProfile_WorkerProfileIdOrderByCreatedAtDesc(
+                        worker.getWorkerProfileId(),
+                        pageable)
+                .map(this::convertToResponse);
     }
 
     // 5. GET CUSTOMER INSPECTION
@@ -312,6 +377,26 @@ public class InspectionServiceImpl implements InspectionService {
     // HELPERS
 
     private WorkerProfile getActiveWorkerProfile(Long userId) {
+        WorkerProfile worker = getWorkerProfileForRead(userId);
+
+        if (worker.getIdentityVerificationStatus()
+                != IdentityVerificationStatus.VERIFIED) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Worker identity verification is incomplete");
+        }
+
+        if (worker.getSkillVerificationStatus()
+                != SkillVerificationStatus.VERIFIED) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Worker skill verification is incomplete");
+        }
+
+        return worker;
+    }
+
+    private WorkerProfile getWorkerProfileForRead(Long userId) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -330,20 +415,6 @@ public class InspectionServiceImpl implements InspectionService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Worker profile not found"));
-
-        if (worker.getIdentityVerificationStatus()
-                != IdentityVerificationStatus.VERIFIED) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Worker identity verification is incomplete");
-        }
-
-        if (worker.getSkillVerificationStatus()
-                != SkillVerificationStatus.VERIFIED) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Worker skill verification is incomplete");
-        }
 
         return worker;
     }
@@ -405,7 +476,7 @@ public class InspectionServiceImpl implements InspectionService {
 
         Booking booking = inspection.getBooking();
 
-        return new InspectionResponse(
+        InspectionResponse response = new InspectionResponse(
                 inspection.getInspectionId(),
                 booking.getBookingId(),
                 booking.getCustomerProfile().getProfileId(),
@@ -419,5 +490,8 @@ public class InspectionServiceImpl implements InspectionService {
                 inspection.getCompletedAt(),
                 inspection.getCreatedAt(),
                 inspection.getUpdatedAt());
+        response.setBookedServiceName(
+                booking.getSpecialisationNameSnapshot());
+        return response;
     }
 }

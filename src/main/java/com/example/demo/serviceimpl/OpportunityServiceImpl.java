@@ -18,11 +18,17 @@ import com.example.demo.entity.*;
 import com.example.demo.repository.*;
 import com.example.demo.service.OpportunityExpiryService;
 import com.example.demo.service.OpportunityService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 @Service
 public class OpportunityServiceImpl implements OpportunityService {
 
     private final OpportunityRepository opportunityRepository;
+    private final BookingRepository bookingRepository;
+    private final InspectionRepository inspectionRepository;
+    private final QuotationRepository quotationRepository;
+    private final JobRepository jobRepository;
     private final OpportunityInterestRepository interestRepository;
     private final CustomerProfileRepository customerProfileRepository;
     private final CustomerAddressRepository addressRepository;
@@ -31,9 +37,14 @@ public class OpportunityServiceImpl implements OpportunityService {
     private final WorkerServiceMappingRepository mappingRepository;
     private final UserRepository userRepository;
     private final OpportunityExpiryService opportunityExpiryService;
+    private final NotificationEventPublisher notificationEvents;
 
     public OpportunityServiceImpl(
             OpportunityRepository opportunityRepository,
+            BookingRepository bookingRepository,
+            InspectionRepository inspectionRepository,
+            QuotationRepository quotationRepository,
+            JobRepository jobRepository,
             OpportunityInterestRepository interestRepository,
             CustomerProfileRepository customerProfileRepository,
             CustomerAddressRepository addressRepository,
@@ -41,9 +52,14 @@ public class OpportunityServiceImpl implements OpportunityService {
             WorkerProfileRepository workerProfileRepository,
             WorkerServiceMappingRepository mappingRepository,
             UserRepository userRepository,
-            OpportunityExpiryService opportunityExpiryService) {
+            OpportunityExpiryService opportunityExpiryService,
+            NotificationEventPublisher notificationEvents) {
 
         this.opportunityRepository = opportunityRepository;
+        this.bookingRepository = bookingRepository;
+        this.inspectionRepository = inspectionRepository;
+        this.quotationRepository = quotationRepository;
+        this.jobRepository = jobRepository;
         this.interestRepository = interestRepository;
         this.customerProfileRepository = customerProfileRepository;
         this.addressRepository = addressRepository;
@@ -52,6 +68,7 @@ public class OpportunityServiceImpl implements OpportunityService {
         this.mappingRepository = mappingRepository;
         this.userRepository = userRepository;
         this.opportunityExpiryService = opportunityExpiryService;
+        this.notificationEvents = notificationEvents;
     }
 
     // =====================================================
@@ -195,7 +212,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                 opportunityId,
                 customer.getProfileId());
 
-        return toOpportunityResponse(opportunity);
+        return toOpportunityResponse(opportunity, true);
     }
 
     // =====================================================
@@ -398,7 +415,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                         worker.getCity(),
                         categoryIds)
                 .stream()
-                .map(this::toOpportunityResponse)
+                .map(opportunity -> toOpportunityResponse(opportunity, false))
                 .toList();
     }
 
@@ -420,7 +437,7 @@ public class OpportunityServiceImpl implements OpportunityService {
                 worker,
                 opportunityId);
 
-        return toOpportunityResponse(opportunity);
+        return toOpportunityResponse(opportunity, false);
     }
 
     // =====================================================
@@ -467,8 +484,16 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         interest.setStatus(OpportunityInterestStatus.PENDING);
 
-        return toInterestResponse(
-                interestRepository.save(interest));
+        OpportunityInterest saved = interestRepository.save(interest);
+        publishInterestNotification(
+                saved.getOpportunity().getCustomerProfile().getUser()
+                        .getUserId(),
+                saved,
+                "Worker response received",
+                saved.getWorkerProfile().getUser().getFullName()
+                        + " expressed interest in your posted job.",
+                "submitted");
+        return toInterestResponse(saved);
     }
 
     // =====================================================
@@ -579,32 +604,92 @@ public class OpportunityServiceImpl implements OpportunityService {
     private OpportunityResponse toOpportunityResponse(
             Opportunity opportunity) {
 
+        return toOpportunityResponse(opportunity, true);
+    }
+
+    private OpportunityResponse toOpportunityResponse(
+            Opportunity opportunity,
+            boolean includePreciseAddress) {
+
+        Booking booking = bookingRepository
+                .findByOpportunity_OpportunityId(opportunity.getOpportunityId())
+                .orElse(null);
         return new OpportunityResponse(
                 opportunity.getOpportunityId(),
                 opportunity.getCustomerProfile().getProfileId(),
                 opportunity.getServiceCategory().getCategoryId(),
                 opportunity.getServiceCategory().getCategoryName(),
-                opportunity.getCustomerAddress().getAddressId(),
+                includePreciseAddress
+                        ? opportunity.getCustomerAddress().getAddressId()
+                        : null,
                 opportunity.getTitle(),
                 opportunity.getDescription(),
                 opportunity.getMinimumBudget(),
                 opportunity.getMaximumBudget(),
                 opportunity.getPreferredDate(),
                 opportunity.getPreferredTimeSlot(),
-                opportunity.getAddressLine(),
-                opportunity.getLandmark(),
-                opportunity.getLocality(),
+                includePreciseAddress ? opportunity.getAddressLine() : null,
+                includePreciseAddress ? opportunity.getLandmark() : null,
+                includePreciseAddress ? opportunity.getLocality() : null,
                 opportunity.getCity(),
-                opportunity.getState(),
-                opportunity.getPincode(),
-                opportunity.getLatitude(),
-                opportunity.getLongitude(),
+                includePreciseAddress ? opportunity.getState() : null,
+                includePreciseAddress ? opportunity.getPincode() : null,
+                includePreciseAddress ? opportunity.getLatitude() : null,
+                includePreciseAddress ? opportunity.getLongitude() : null,
                 opportunity.getStatus(),
                 interestRepository.countByOpportunity_OpportunityId(
                         opportunity.getOpportunityId()),
                 opportunity.getCreatedAt(),
-                opportunity.getUpdatedAt()
+                opportunity.getUpdatedAt(),
+                opportunity.getSelectedWorkerProfile() == null
+                        ? null
+                        : opportunity.getSelectedWorkerProfile().getWorkerProfileId(),
+                booking == null ? null : booking.getBookingId(),
+                getWorkflowStatus(opportunity, booking)
         );
+    }
+
+    private String getWorkflowStatus(Opportunity opportunity, Booking booking) {
+        if (opportunity.getStatus() != OpportunityStatus.FILLED) {
+            return opportunity.getStatus().name();
+        }
+        if (booking == null) {
+            return "WORKER_SELECTED";
+        }
+        if (booking.getBookingStatus() == BookingStatus.CANCELLED
+                || booking.getBookingStatus() == BookingStatus.REJECTED) {
+            return "BOOKING_" + booking.getBookingStatus().name();
+        }
+        Inspection inspection = inspectionRepository
+                .findByBooking_BookingId(booking.getBookingId())
+                .orElse(null);
+        if (inspection == null) {
+            return "INSPECTION_SCHEDULED";
+        }
+        if (inspection.getInspectionStatus() == InspectionStatus.CANCELLED) {
+            return "INSPECTION_CANCELLED";
+        }
+        if (inspection.getInspectionStatus() != InspectionStatus.COMPLETED) {
+            return inspection.getInspectionStatus().name();
+        }
+        Quotation quotation = quotationRepository
+                .findTopByInspection_InspectionIdOrderByRevisionNumberDesc(
+                        inspection.getInspectionId())
+                .orElse(null);
+        if (quotation == null) {
+            return "AWAITING_QUOTATION";
+        }
+        if (quotation.getQuotationStatus() != QuotationStatus.APPROVED) {
+            return quotation.getQuotationStatus().name();
+        }
+        Job job = jobRepository.findByQuotation_QuotationId(
+                quotation.getQuotationId()).orElse(null);
+        if (job == null) {
+            return "QUOTATION_APPROVED";
+        }
+        return job.getJobStatus() == JobStatus.COMPLETED
+                ? "COMPLETED"
+                : job.getJobStatus().name();
     }
 
     // =====================================================
@@ -615,17 +700,23 @@ public class OpportunityServiceImpl implements OpportunityService {
             OpportunityInterest interest) {
 
         WorkerProfile worker = interest.getWorkerProfile();
+        Opportunity opportunity = interest.getOpportunity();
+        Booking booking = bookingRepository
+                .findByOpportunity_OpportunityId(opportunity.getOpportunityId())
+                .orElse(null);
 
         return new OpportunityInterestResponse(
                 interest.getInterestId(),
-                interest.getOpportunity().getOpportunityId(),
-                interest.getOpportunity().getTitle(),
+                opportunity.getOpportunityId(),
+                opportunity.getTitle(),
                 worker.getWorkerProfileId(),
                 "Worker #" + worker.getWorkerProfileId(),
                 worker.getProfession(),
                 interest.getMessage(),
                 interest.getStatus(),
-                interest.getCreatedAt()
+                interest.getCreatedAt(),
+                booking == null ? null : booking.getBookingId(),
+                getWorkflowStatus(opportunity, booking)
         );
     }
 
@@ -731,6 +822,12 @@ public class OpportunityServiceImpl implements OpportunityService {
         interest.setStatus(OpportunityInterestStatus.ACCEPTED);
 
         interestRepository.save(interest);
+        publishInterestNotification(
+                interest.getWorkerProfile().getUser().getUserId(),
+                interest,
+                "Your response was accepted",
+                "The customer selected you for the posted job.",
+                "accepted");
 
         // Reject all remaining pending interests.
         List<OpportunityInterest> remainingInterests =
@@ -790,8 +887,31 @@ public class OpportunityServiceImpl implements OpportunityService {
 
         interest.setStatus(OpportunityInterestStatus.REJECTED);
 
-        return toInterestResponse(
-                interestRepository.save(interest));
+        OpportunityInterest saved = interestRepository.save(interest);
+        publishInterestNotification(
+                saved.getWorkerProfile().getUser().getUserId(),
+                saved,
+                "Your response was declined",
+                "The customer did not select your response for this job.",
+                "rejected");
+        return toInterestResponse(saved);
+    }
+
+    private void publishInterestNotification(
+            Long recipientId,
+            OpportunityInterest interest,
+            String title,
+            String message,
+            String transition) {
+        notificationEvents.publish(
+                recipientId,
+                title,
+                message,
+                NotificationType.OPPORTUNITY,
+                "OPPORTUNITY",
+                interest.getOpportunity().getOpportunityId(),
+                "opportunity-interest:" + interest.getInterestId()
+                        + ":" + transition + ":user:" + recipientId);
     }
 
     // =====================================================

@@ -1,0 +1,133 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">PROFESSIONAL PROFILE</span>
+            <h1>My Profile</h1>
+            <p>Keep your account and professional information current.</p>
+        </div>
+    </header>
+
+    <div class="worker-status-grid" th:if="${workerProfile != null}">
+        <article class="worker-status-card">
+            <span>Identity verification</span>
+            <strong th:text="${workerProfile.identityVerificationStatus}">
+                NOT_SUBMITTED
+            </strong>
+        </article>
+        <article class="worker-status-card">
+            <span>Skills verification</span>
+            <strong th:text="${workerProfile.skillVerificationStatus}">
+                NOT_SUBMITTED
+            </strong>
+        </article>
+    </div>
+
+    <div class="worker-module-grid" th:if="${workerProfile != null}">
+        <section class="worker-panel" th:if="${workerUserProfile != null}">
+            <h2>Account details</h2>
+            <form th:action="@{/worker/profile/account}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="workerFullName">Full name</label>
+                    <input class="form-control" id="workerFullName"
+                           name="fullName" type="text" required minlength="3"
+                           maxlength="100"
+                           th:value="${workerUserProfile.fullName}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerEmail">Email</label>
+                    <input class="form-control" id="workerEmail" type="email"
+                           readonly th:value="${workerUserProfile.email}">
+                    <div class="form-text">Email is managed by your account login.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerPhone">Phone</label>
+                    <input class="form-control" id="workerPhone" name="phone"
+                           type="tel" inputmode="numeric" required
+                           pattern="[0-9]{10,15}" maxlength="15"
+                           th:value="${workerUserProfile.phone}">
+                </div>
+                <p class="form-text">
+                    Role: <span th:text="${workerUserProfile.role}">WORKER</span>
+                    <span class="ms-2">Account:
+                        <span th:text="${workerUserProfile.accountStatus}">ACTIVE</span>
+                    </span>
+                </p>
+                <button class="btn btn-primary" type="submit">Save account details</button>
+            </form>
+        </section>
+
+        <section class="worker-panel">
+            <h2>Professional details</h2>
+            <form th:action="@{/worker/profile/professional}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="workerProfession">Profession</label>
+                    <input class="form-control" id="workerProfession"
+                           name="profession" maxlength="100"
+                           th:value="${workerProfile.profession}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerSpecialization">Specialization</label>
+                    <input class="form-control" id="workerSpecialization"
+                           name="specialization" maxlength="100"
+                           th:value="${workerProfile.specialization}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerExperience">Experience (years)</label>
+                    <input class="form-control" id="workerExperience"
+                           name="experienceYears" type="number" min="0" max="60"
+                           required th:value="${workerProfile.experienceYears}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerDescription">Professional description</label>
+                    <textarea class="form-control" id="workerDescription"
+                              name="professionalDescription" rows="4"
+                              maxlength="1000"
+                              th:text="${workerProfile.professionalDescription}"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="workerAddress">Residential address</label>
+                    <input class="form-control" id="workerAddress"
+                           name="residentialAddress" maxlength="255"
+                           th:value="${workerProfile.residentialAddress}">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="workerCity">City</label>
+                        <input class="form-control" id="workerCity" name="city"
+                               maxlength="100" th:value="${workerProfile.city}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="workerLocality">Locality</label>
+                        <input class="form-control" id="workerLocality"
+                               name="locality" maxlength="100"
+                               th:value="${workerProfile.locality}">
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Save professional details</button>
+            </form>
+        </section>
+
+        <section class="worker-panel">
+            <h2>Profile photo</h2>
+            <img th:if="${workerProfile.profilePhoto != null}"
+                 class="worker-profile-photo"
+                 th:src="@{/worker/profile/photo}"
+                 alt="Your worker profile">
+            <p class="form-text">JPEG or PNG, up to 5 MB.</p>
+            <form th:action="@{/worker/profile/photo}" method="post"
+                  enctype="multipart/form-data">
+                <label class="form-label" for="workerPhoto">Choose a photo</label>
+                <input class="form-control mb-3" id="workerPhoto" name="file"
+                       type="file" accept="image/jpeg,image/png" required>
+                <button class="btn btn-primary" type="submit">Upload photo</button>
+            </form>
+            <form th:if="${workerProfile.profilePhoto != null}"
+                  th:action="@{/worker/profile/photo/delete}" method="post"
+                  class="mt-3">
+                <button class="btn btn-outline-danger" type="submit">
+                    Remove photo
+                </button>
+            </form>
+        </section>
+    </div>
+</section>

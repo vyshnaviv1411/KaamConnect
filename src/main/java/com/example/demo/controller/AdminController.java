@@ -3,9 +3,13 @@ import org.springframework.http.HttpStatus;
 import com.example.demo.dto.InspectionFeeConfigurationRequest;
 import com.example.demo.dto.InspectionFeeConfigurationResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.Resource;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.AdminProfileResponse;
 import com.example.demo.dto.AdminProfileUpdateRequest;
@@ -72,6 +76,35 @@ public class AdminController {
         return ResponseEntity.ok(
                 adminService.updateMyProfile(email, request)
         );
+    }
+
+    @PostMapping(
+            value = "/profile/photo",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadProfilePhoto(
+            Authentication authentication,
+            @RequestParam("file") MultipartFile file) {
+        adminService.uploadProfilePhoto(authentication.getName(), file);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/profile/photo")
+    public ResponseEntity<Resource> getProfilePhoto(
+            Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        adminService.getProfilePhotoContentType(email)))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(adminService.getProfilePhoto(email));
+    }
+
+    @DeleteMapping("/profile/photo")
+    public ResponseEntity<Void> deleteProfilePhoto(
+            Authentication authentication) {
+        adminService.deleteProfilePhoto(authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     // 3. Get dashboard statistics

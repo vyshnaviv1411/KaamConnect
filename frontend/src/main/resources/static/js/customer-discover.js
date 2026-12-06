@@ -104,64 +104,240 @@ document.addEventListener("DOMContentLoaded", function () {
         "categoryCarouselNext"
     );
 
+    const carouselSection = carouselTrack
+        ? carouselTrack.closest(".kc-discover-section")
+        : null;
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+    const hoverAvailable = window.matchMedia("(hover: hover)");
+    let carouselLoopWidth = 0;
+    let carouselHovered = false;
+    let carouselFocused = false;
+    let interactionPauseUntil = 0;
+    let previousFrameTime = 0;
+    let rebuildCarouselLoop = function () {};
+    let pauseForInteraction = function () {};
+
     function updateCarouselButtons() {
 
         if (!carouselTrack) {
             return;
         }
 
-        const maxScroll =
-            carouselTrack.scrollWidth - carouselTrack.clientWidth;
+        const visibleCards = Array.from(
+            carouselTrack.querySelectorAll(
+                ".kc-discover-category-card:not([data-carousel-clone])"
+            )
+        ).filter(function (card) {
+            return !card.hidden;
+        });
+        const canNavigate = visibleCards.length > 1;
 
         if (previousButton) {
-            previousButton.disabled =
-                carouselTrack.scrollLeft <= 2;
+            previousButton.disabled = !canNavigate;
         }
 
         if (nextButton) {
-            nextButton.disabled =
-                carouselTrack.scrollLeft >= maxScroll - 2;
+            nextButton.disabled = !canNavigate;
         }
     }
 
     if (carouselTrack) {
 
+        rebuildCarouselLoop = function () {
+            carouselTrack.querySelectorAll(
+                "[data-carousel-clone='true']"
+            ).forEach(function (clone) {
+                clone.remove();
+            });
+
+            const visibleCards = Array.from(
+                carouselTrack.querySelectorAll(
+                    ".kc-discover-category-card:not([data-carousel-clone])"
+                )
+            ).filter(function (card) {
+                return !card.hidden;
+            });
+
+            carouselLoopWidth = 0;
+            carouselTrack.scrollLeft = 0;
+
+            if (visibleCards.length < 2) {
+                updateCarouselButtons();
+                return;
+            }
+
+            const gap = parseFloat(
+                window.getComputedStyle(carouselTrack).columnGap
+            ) || 0;
+            const setWidth = visibleCards.reduce(function (width, card) {
+                return width + card.getBoundingClientRect().width;
+            }, 0) + gap * (visibleCards.length - 1);
+
+            if (setWidth <= 0) {
+                updateCarouselButtons();
+                return;
+            }
+
+            const copyCount = Math.ceil(
+                carouselTrack.clientWidth / setWidth
+            ) + 1;
+
+            for (let copyIndex = 0; copyIndex < copyCount; copyIndex += 1) {
+                visibleCards.forEach(function (card) {
+                    const clone = card.cloneNode(true);
+                    clone.dataset.carouselClone = "true";
+                    clone.setAttribute("aria-hidden", "true");
+                    clone.tabIndex = -1;
+                    clone.style.animation = "none";
+                    carouselTrack.appendChild(clone);
+                });
+            }
+
+            const firstClone = carouselTrack.querySelector(
+                "[data-carousel-clone='true']"
+            );
+            if (firstClone) {
+                carouselLoopWidth =
+                    firstClone.getBoundingClientRect().left
+                    - visibleCards[0].getBoundingClientRect().left;
+            }
+            updateCarouselButtons();
+        };
+
+        function normalizeCarouselPosition() {
+            if (carouselLoopWidth <= 0) {
+                return;
+            }
+            if (carouselTrack.scrollLeft >= carouselLoopWidth) {
+                carouselTrack.scrollLeft -= carouselLoopWidth;
+            } else if (carouselTrack.scrollLeft < 0) {
+                carouselTrack.scrollLeft += carouselLoopWidth;
+            }
+        }
+
+        pauseForInteraction = function () {
+            interactionPauseUntil = Date.now() + 5000;
+        };
+
+        function moveCarousel(direction) {
+            if (carouselLoopWidth <= 0) {
+                return;
+            }
+
+            pauseForInteraction();
+            normalizeCarouselPosition();
+            const step = 280;
+            const currentPosition = carouselTrack.scrollLeft;
+
+            if (direction > 0 && currentPosition + step >= carouselLoopWidth) {
+                const remainder = currentPosition + step - carouselLoopWidth;
+                carouselTrack.scrollLeft = 0;
+                carouselTrack.scrollBy({
+                    left: remainder,
+                    behavior: reducedMotion.matches ? "auto" : "smooth"
+                });
+            } else if (direction < 0 && currentPosition - step < 0) {
+                const remainder = currentPosition - step;
+                carouselTrack.scrollLeft = carouselLoopWidth;
+                carouselTrack.scrollBy({
+                    left: remainder,
+                    behavior: reducedMotion.matches ? "auto" : "smooth"
+                });
+            } else {
+                carouselTrack.scrollBy({
+                    left: direction * step,
+                    behavior: reducedMotion.matches ? "auto" : "smooth"
+                });
+            }
+        }
+
         if (previousButton) {
             previousButton.addEventListener("click", function () {
-
-                carouselTrack.scrollBy({
-                    left: -280,
-                    behavior: "smooth"
-                });
-
+                moveCarousel(-1);
             });
         }
 
         if (nextButton) {
             nextButton.addEventListener("click", function () {
-
-                carouselTrack.scrollBy({
-                    left: 280,
-                    behavior: "smooth"
-                });
-
+                moveCarousel(1);
             });
         }
 
-        carouselTrack.addEventListener(
-            "scroll",
-            updateCarouselButtons
-        );
+        carouselTrack.addEventListener("scroll", function () {
+            normalizeCarouselPosition();
+            updateCarouselButtons();
+        });
 
-        window.addEventListener(
-            "resize",
-            updateCarouselButtons
-        );
+        if (carouselSection) {
+            carouselSection.addEventListener("pointerenter", function () {
+                carouselHovered = hoverAvailable.matches;
+            });
+            carouselSection.addEventListener("pointerleave", function () {
+                carouselHovered = false;
+            });
+            carouselSection.addEventListener("focusin", function () {
+                carouselFocused = true;
+            });
+            carouselSection.addEventListener("focusout", function (event) {
+                if (!carouselSection.contains(event.relatedTarget)) {
+                    carouselFocused = false;
+                }
+            });
+            carouselSection.addEventListener(
+                "pointerdown", pauseForInteraction, { passive: true }
+            );
+            carouselSection.addEventListener(
+                "wheel", pauseForInteraction, { passive: true }
+            );
+        }
 
-        updateCarouselButtons();
+        function animateCarousel(timestamp) {
+            if (previousFrameTime === 0) {
+                previousFrameTime = timestamp;
+            }
+            const elapsed = Math.min(timestamp - previousFrameTime, 50);
+            previousFrameTime = timestamp;
 
-        // Recheck after images and layout have loaded.
-        window.addEventListener("load", updateCarouselButtons);
+            const shouldMove = carouselLoopWidth > 0
+                && !reducedMotion.matches
+                && document.visibilityState === "visible"
+                && !carouselHovered
+                && !carouselFocused
+                && Date.now() >= interactionPauseUntil;
+
+            carouselTrack.classList.toggle("is-autoplaying", shouldMove);
+            if (shouldMove) {
+                carouselTrack.scrollLeft += elapsed * 0.025;
+                normalizeCarouselPosition();
+            }
+            window.requestAnimationFrame(animateCarousel);
+        }
+
+        rebuildCarouselLoop();
+
+        window.addEventListener("resize", function () {
+            rebuildCarouselLoop();
+        });
+
+        document.addEventListener("visibilitychange", function () {
+            previousFrameTime = 0;
+        });
+
+        if (typeof reducedMotion.addEventListener === "function") {
+            reducedMotion.addEventListener("change", function () {
+                previousFrameTime = 0;
+            });
+        }
+        window.requestAnimationFrame(animateCarousel);
+    } else {
+        if (previousButton) {
+            previousButton.disabled = true;
+        }
+        if (nextButton) {
+            nextButton.disabled = true;
+        }
     }
 
 
@@ -180,7 +356,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const categoryCards = categoryGrid
         ? Array.from(
             categoryGrid.querySelectorAll(
-                ".kc-discover-category-card"
+                ".kc-discover-category-card:not([data-carousel-clone])"
             )
         )
         : [];
@@ -211,11 +387,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Start at the first matching card.
         if (carouselTrack) {
-            carouselTrack.scrollTo({
-                left: 0,
-                behavior: "smooth"
-            });
-
+            rebuildCarouselLoop();
+            pauseForInteraction();
             updateCarouselButtons();
         }
     }

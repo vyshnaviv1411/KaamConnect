@@ -1,0 +1,53 @@
+<section class="kc-feedback-workspace" th:fragment="myReviews">
+    <header class="kc-feedback-heading">
+        <div>
+            <span class="kc-feedback-eyebrow">CUSTOMER FEEDBACK</span>
+            <h1>My reviews</h1>
+            <p>Reviews you submitted for completed repair jobs.</p>
+        </div>
+        <a th:href="@{/customer/repair-jobs}" class="kc-feedback-action">
+            View repair jobs
+        </a>
+    </header>
+
+    <p class="kc-feedback-alert error"
+       th:if="${customerReviewsError != null}"
+       th:text="${customerReviewsError}"></p>
+
+    <div class="kc-feedback-empty"
+         th:if="${#lists.isEmpty(customerReviews)
+             and customerReviewsError == null}">
+        <i class="bi bi-star"></i>
+        <h2>No reviews submitted yet</h2>
+        <p>After a repair job is completed, you can share your experience from its details page.</p>
+    </div>
+
+    <div class="kc-feedback-list"
+         th:if="${!#lists.isEmpty(customerReviews)}">
+        <article class="kc-feedback-card" th:each="review : ${customerReviews}">
+            <div class="kc-feedback-card-heading">
+                <div>
+                    <h2 th:text="${review.workerName}">Professional</h2>
+                    <p th:text="${review.workerProfession}">Service professional</p>
+                </div>
+                <strong class="kc-feedback-rating"
+                        th:text="${review.rating} + ' / 5'">5 / 5</strong>
+            </div>
+            <p class="kc-feedback-comment"
+               th:if="${review.comment != null and !#strings.isEmpty(review.comment)}"
+               th:text="${review.comment}"></p>
+            <p class="kc-feedback-muted"
+               th:if="${review.comment == null or #strings.isEmpty(review.comment)}">
+                No written comment was added.
+            </p>
+            <footer>
+                <span th:text="'Repair job #' + ${review.jobId}">Repair job</span>
+                <time th:if="${review.createdAt != null}"
+                      th:text="${review.createdAt}">Date</time>
+                <a th:href="@{/customer/repair-jobs/{id}(id=${review.jobId})}">
+                    View job
+                </a>
+            </footer>
+        </article>
+    </div>
+</section>

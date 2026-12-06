@@ -4,6 +4,8 @@ import com.example.demo.dto.*;
 import com.example.demo.entity.*;
 import com.example.demo.repository.*;
 import com.example.demo.service.ComplaintService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 import jakarta.transaction.Transactional;
 
@@ -20,15 +22,18 @@ public class ComplaintServiceImpl implements ComplaintService {
     private final ComplaintRepository complaintRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public ComplaintServiceImpl(
             ComplaintRepository complaintRepository,
             JobRepository jobRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NotificationEventPublisher notificationEvents
     ) {
         this.complaintRepository = complaintRepository;
         this.jobRepository = jobRepository;
         this.userRepository = userRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     private User getActiveUser(Long userId) {
@@ -125,7 +130,20 @@ public class ComplaintServiceImpl implements ComplaintService {
         complaint.setDescription(request.description().trim());
         complaint.setStatus(ComplaintStatus.OPEN);
 
-        return toResponse(complaintRepository.save(complaint));
+        Complaint saved = complaintRepository.save(complaint);
+        for (User admin : userRepository.findAllByRole(Role.ADMIN)) {
+            notificationEvents.publish(
+                    admin.getUserId(),
+                    "New complaint",
+                    "A user submitted complaint #" + saved.getComplaintId()
+                            + ": " + saved.getSubject(),
+                    NotificationType.COMPLAINT,
+                    "COMPLAINT",
+                    saved.getComplaintId(),
+                    "complaint:" + saved.getComplaintId()
+                            + ":created:admin:" + admin.getUserId());
+        }
+        return toResponse(saved);
     }
 
     @Override
@@ -213,7 +231,36 @@ public class ComplaintServiceImpl implements ComplaintService {
         );
         complaint.setReviewedBy(admin);
 
-        return toResponse(complaintRepository.save(complaint));
+        Complaint saved = complaintRepository.save(complaint);
+        String title = saved.getStatus() == ComplaintStatus.RESOLVED
+                ? "Complaint resolved" : "Complaint updated";
+        String message = "Complaint #" + saved.getComplaintId()
+                + " is now " + saved.getStatus().name().toLowerCase() + ".";
+        notifyComplaintParty(saved, saved.getReportedBy().getUserId(),
+                title, message, saved.getStatus().name().toLowerCase());
+        if (!saved.getAgainstUser().getUserId()
+                .equals(saved.getReportedBy().getUserId())) {
+            notifyComplaintParty(saved, saved.getAgainstUser().getUserId(),
+                    title, message, saved.getStatus().name().toLowerCase());
+        }
+        return toResponse(saved);
+    }
+
+    private void notifyComplaintParty(
+            Complaint complaint,
+            Long recipientId,
+            String title,
+            String message,
+            String transition) {
+        notificationEvents.publish(
+                recipientId,
+                title,
+                message,
+                NotificationType.COMPLAINT,
+                "COMPLAINT",
+                complaint.getComplaintId(),
+                "complaint:" + complaint.getComplaintId() + ":"
+                        + transition + ":user:" + recipientId);
     }
 
     private ComplaintResponse toResponse(Complaint complaint) {

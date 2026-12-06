@@ -1,0 +1,151 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">CONFIRMED WORK</span>
+            <h1>Active jobs</h1>
+            <p>Follow the backend job lifecycle. Final completion remains subject to customer review and OTP verification.</p>
+        </div>
+    </header>
+
+    <div class="worker-empty-state"
+         th:if="${workerJobsLoaded == true and #lists.isEmpty(workerJobs)}">
+        No jobs have been assigned yet. Jobs become available from customer-approved quotations.
+    </div>
+    <div class="worker-record-list"
+         th:if="${workerJobsLoaded == true and !#lists.isEmpty(workerJobs)}">
+        <article class="worker-record worker-record-column" th:each="job : ${workerJobs}">
+            <div class="worker-record-heading">
+                <div>
+                    <h2 th:text="${(job.bookedServiceName ?: 'Service repair') + ' · Job #' + job.jobId}">Service repair · Job #1</h2>
+                    <p>
+                        Booking <span th:text="${job.bookingId}">1</span>
+                        · Quotation <span th:text="${job.quotationId}">1</span>
+                        · Inspection <span th:text="${job.inspectionId}">1</span>
+                    </p>
+                </div>
+                <span class="badge text-bg-primary" th:text="${#strings.replace(job.jobStatus, '_', ' ')}">NOT STARTED</span>
+            </div>
+            <p th:text="${#strings.isEmpty(job.workDescription) ? 'No work description provided.' : job.workDescription}">Approved work description</p>
+            <div class="worker-amount-grid">
+                <span>Quotation total
+                    <strong><span th:text="${job.currencyCode == 'INR' ? '₹' : job.currencyCode}">₹</span>
+                        <span th:text="${#numbers.formatDecimal(job.totalAmount, 1, 2)}">0.00</span></strong>
+                </span>
+                <span>Inspection fee
+                    <strong><span th:text="${job.currencyCode == 'INR' ? '₹' : job.currencyCode}">₹</span>
+                        <span th:text="${#numbers.formatDecimal(job.inspectionFee, 1, 2)}">0.00</span></strong>
+                </span>
+                <span>Total payable
+                    <strong><span th:text="${job.currencyCode == 'INR' ? '₹' : job.currencyCode}">₹</span>
+                        <span th:text="${#numbers.formatDecimal(job.totalPayableAmount, 1, 2)}">0.00</span></strong>
+                </span>
+                <span>Payment method
+                    <strong th:text="${job.paymentMethod != null ? job.paymentMethod : 'Not confirmed'}">Not confirmed</strong>
+                </span>
+            </div>
+            <p>
+                Customer work decision:
+                <strong th:text="${job.customerWorkAccepted} ? 'Accepted' : 'Waiting for customer'">Waiting</strong>
+                <span th:if="${job.customerWorkIssue != null}"
+                      th:text="${' · Issue: ' + job.customerWorkIssue}"></span>
+            </p>
+            <p>
+                Offline payment confirmations:
+                Customer <strong th:text="${job.customerPaymentConfirmed}">false</strong>
+                · Worker <strong th:text="${job.workerPaymentConfirmed}">false</strong>
+                <span th:if="${job.confirmedPaymentAmount != null}">
+                    · Confirmed amount <strong th:text="${job.confirmedPaymentAmount}">0</strong>
+                </span>
+            </p>
+            <p>
+                Started <span th:text="${job.startedAt != null ? job.startedAtDisplay : 'Not started'}">Date</span>
+                · Completion requested
+                <span th:text="${job.completionSubmittedAt != null ? job.completionSubmittedAtDisplay : 'Not requested'}">Date</span>
+                · Completed <span th:text="${job.completedAt != null ? job.completedAtDisplay : 'Not completed'}">Date</span>
+            </p>
+
+            <form th:if="${job.jobStatus == 'NOT_STARTED'}"
+                  method="post"
+                  th:action="@{/worker/jobs/{id}/start(id=${job.jobId})}"
+                  data-confirm="Start this job?"
+                  data-confirm-te="ఈ పనిని ప్రారంభించాలా?"
+                  data-confirm-hi="क्या यह काम शुरू करें?">
+                <button class="btn btn-primary btn-sm" type="submit">Start job</button>
+            </form>
+            <form th:if="${job.jobStatus == 'IN_PROGRESS'}"
+                  method="post"
+                  th:action="@{/worker/jobs/{id}/request-completion(id=${job.jobId})}"
+                  data-confirm="Submit this job for customer completion review?"
+                  data-confirm-te="ఈ పనిని కస్టమర్ పూర్తి సమీక్షకు పంపాలా?"
+                  data-confirm-hi="क्या ग्राहक की पूर्णता समीक्षा के लिए काम भेजें?">
+                <button class="btn btn-success btn-sm" type="submit">Request completion review</button>
+            </form>
+
+            <section class="worker-payment-panel"
+                     th:if="${job.jobStatus == 'COMPLETION_PENDING' and job.customerWorkAccepted}">
+                <h3>Offline payment confirmation</h3>
+                <p>
+                    Total expected cost:
+                    <strong><span th:text="${job.currencyCode == 'INR' ? '₹' : job.currencyCode}">₹</span>
+                        <span th:text="${#numbers.formatDecimal(job.totalPayableAmount, 1, 2)}">0.00</span></strong>.
+                    Mutual confirmation is not gateway settlement.
+                </p>
+                <form th:if="${!job.workerPaymentConfirmed}"
+                      method="post"
+                      class="worker-payment-form"
+                      th:action="@{/worker/jobs/{id}/payment-confirmation(id=${job.jobId})}"
+                      data-confirm="Record your offline payment confirmation?"
+                      data-confirm-te="మీ ఆఫ్‌లైన్ చెల్లింపు నిర్ధారణను నమోదు చేయాలా?"
+                      data-confirm-hi="क्या अपनी ऑफ़लाइन भुगतान पुष्टि दर्ज करें?">
+                    <label class="form-label">Payment method</label>
+                    <select class="form-select" name="paymentMethod" required>
+                        <option value="">Choose a method</option>
+                        <option value="CASH" th:selected="${job.paymentMethod == 'CASH'}">Cash</option>
+                        <option value="UPI" th:selected="${job.paymentMethod == 'UPI'}">UPI</option>
+                        <option value="BANK_TRANSFER" th:selected="${job.paymentMethod == 'BANK_TRANSFER'}">Bank transfer</option>
+                        <option value="OTHER" th:selected="${job.paymentMethod == 'OTHER'}">Other</option>
+                    </select>
+                    <label class="form-label">Amount (must match total estimated cost)</label>
+                    <input class="form-control" name="amount" type="number" min="0.01" step="0.01"
+                           th:value="${job.confirmedPaymentAmount != null ? job.confirmedPaymentAmount : job.totalPayableAmount}"
+                           required>
+                    <button class="btn btn-outline-primary btn-sm" type="submit">Confirm offline payment</button>
+                </form>
+                <p th:if="${job.workerPaymentConfirmed}">
+                    Your confirmation is recorded. Waiting for the customer's matching confirmation.
+                </p>
+            </section>
+
+            <form th:if="${job.jobStatus == 'COMPLETION_PENDING' and job.customerWorkAccepted and job.customerPaymentConfirmed and job.workerPaymentConfirmed}"
+                  method="post"
+                  class="worker-otp-form"
+                  th:action="@{/worker/jobs/{id}/verify-otp(id=${job.jobId})}">
+                <label class="form-label" th:for="${'otp-' + job.jobId}">
+                    Enter the six-digit completion OTP shared by the customer
+                </label>
+                <input class="form-control" th:id="${'otp-' + job.jobId}"
+                       name="otp" type="password" inputmode="numeric"
+                       pattern="[0-9]{6}" minlength="6" maxlength="6"
+                       autocomplete="one-time-code" required>
+                <p class="form-text">The customer generates this code. It is sent directly to the backend for verification and is never stored in browser storage.</p>
+                <button class="btn btn-warning btn-sm" type="submit">Verify OTP</button>
+            </form>
+            <p th:if="${job.jobStatus == 'COMPLETION_PENDING' and !job.customerWorkAccepted}">
+                Waiting for the customer to review the completion request.
+            </p>
+
+            <details class="worker-progress-history">
+                <summary>Job progress history</summary>
+                <ol class="mt-3">
+                    <li th:each="progress : ${job.progressHistory}">
+                        <strong th:text="${progress.status}">STATUS</strong>
+                        · <span th:text="${progress.description}">Update</span>
+                        · <span th:text="${progress.updatedByRole}">WORKER</span>
+                        · <time th:text="${progress.createdAtDisplay ?: 'Not available'}">Date</time>
+                    </li>
+                    <li th:if="${#lists.isEmpty(job.progressHistory)}">No progress updates are available.</li>
+                </ol>
+            </details>
+        </article>
+    </div>
+</section>

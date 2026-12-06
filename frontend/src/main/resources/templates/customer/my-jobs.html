@@ -209,6 +209,12 @@
 
                 </div>
 
+                <p class="kc-custom-workflow-status"
+                   th:if="${job.status == 'FILLED' and job.workflowStatus != null}"
+                   th:text="${#strings.replace(job.workflowStatus, '_', ' ')}">
+                    WORKER_SELECTED
+                </p>
+
                 <p class="kc-my-job-description"
                    th:text="${job.description}">
                     Job description

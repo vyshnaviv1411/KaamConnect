@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assistance | KaamConnect</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/support.css}">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="kc-dashboard-body">
+<main class="kc-support-page"
+      th:classappend="${role == 'WORKER' ? 'is-worker' : (role == 'ADMIN' ? 'is-admin' : 'is-customer')}">
+    <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+    <section class="kc-support-content">
+        <header class="kc-support-heading">
+            <div>
+                <span>KAAMCONNECT HELP CENTER</span>
+                <h2>Help &amp; Support</h2>
+                <p th:if="${role == 'CUSTOMER'}">
+                    Helpful answers for finding services, managing bookings and completing jobs.
+                </p>
+                <p th:if="${role == 'WORKER'}">
+                    Guidance for service requests, professional workflows and account support.
+                </p>
+                <p th:if="${role == 'ADMIN'}">
+                    Quick guidance for platform operations, reviews and support requests.
+                </p>
+            </div>
+            <a class="kc-support-back"
+               th:if="${role == 'CUSTOMER'}"
+               th:href="@{/customer/dashboard}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Back to Dashboard
+            </a>
+            <a class="kc-support-back"
+               th:if="${role == 'WORKER'}"
+               th:href="@{/worker/dashboard}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Back to Dashboard
+            </a>
+            <a class="kc-support-back"
+               th:if="${role == 'ADMIN'}"
+               th:href="@{/admin/dashboard}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Back to Dashboard
+            </a>
+        </header>
+
+        <section class="kc-help-center" aria-labelledby="kcHelpCenterTitle">
+            <div class="kc-help-center-heading">
+                <div>
+                    <span>SELF-SERVICE GUIDANCE</span>
+                    <h3 id="kcHelpCenterTitle">How can we help?</h3>
+                </div>
+                <i class="bi bi-life-preserver" aria-hidden="true"></i>
+            </div>
+
+            <div class="kc-help-grid" th:if="${role == 'CUSTOMER'}">
+                <section class="kc-help-faqs" aria-label="Customer frequently asked questions">
+                    <details>
+                        <summary><i class="bi bi-search" aria-hidden="true"></i> Finding and booking a professional</summary>
+                        <p>Open Discover Services to browse categories, review professional profiles and request an available appointment. Follow your booking in My Bookings.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-receipt" aria-hidden="true"></i> Inspection fees and travel charges</summary>
+                        <p>Before confirming an inspection, KaamConnect shows the inspection fee and any applicable round-trip travel charge. After the inspection, review the professional’s itemized quotation before deciding about the work.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-check2-square" aria-hidden="true"></i> Approving or rejecting a quotation</summary>
+                        <p>Review the amounts and work description on the quotation page, then use its approval or rejection action. Approval allows the repair-job workflow to proceed; rejection closes further quotation creation for that inspection.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-calendar2-week" aria-hidden="true"></i> Cancelling or rescheduling</summary>
+                        <p>Open the relevant booking to review its current appointment and available actions. Cancellation and rescheduling controls depend on the booking’s status and any active reschedule request.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-shield-lock" aria-hidden="true"></i> Repair completion and OTP</summary>
+                        <p>When the job is eligible and both parties have confirmed matching payment details, generate the completion OTP, share it directly with the worker, and confirm completion after the worker verifies it.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-phone" aria-hidden="true"></i> Contact-sharing consent and privacy</summary>
+                        <p>Mobile numbers are shared only through the booking’s explicit contact-sharing consent. You can review or revoke your preference from booking details when the control is available.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-chat-square-text" aria-hidden="true"></i> Complaints and support</summary>
+                        <p>Submit a service complaint from an eligible repair job and track it in Complaints. For account, booking, payment or technical help, send a support request below and track its status here.</p>
+                    </details>
+                </section>
+                <nav class="kc-help-links" aria-label="Customer help links">
+                    <h4>Useful customer links</h4>
+                    <a th:href="@{/customer/dashboard(tab='discover')}"><i class="bi bi-search" aria-hidden="true"></i> Discover services</a>
+                    <a th:href="@{/customer/dashboard(tab='bookings')}"><i class="bi bi-calendar2-check" aria-hidden="true"></i> My bookings</a>
+                    <a th:href="@{/customer/dashboard(tab='inspections')}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Inspections</a>
+                    <a th:href="@{/customer/dashboard(tab='quotations')}"><i class="bi bi-receipt" aria-hidden="true"></i> Quotations</a>
+                    <a th:href="@{/customer/dashboard(tab='jobs')}"><i class="bi bi-tools" aria-hidden="true"></i> My jobs</a>
+                    <a th:href="@{/customer/repair-jobs}"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i> Repair jobs</a>
+                    <a th:href="@{/customer/dashboard(tab='complaints')}"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Complaints</a>
+                </nav>
+            </div>
+
+            <div class="kc-help-grid" th:if="${role == 'WORKER'}">
+                <section class="kc-help-faqs" aria-label="Worker frequently asked questions">
+                    <details>
+                        <summary><i class="bi bi-inbox" aria-hidden="true"></i> Accepting or declining bookings</summary>
+                        <p>Review pending requests in Booking Requests. Accept or decline using the actions shown for that request; appointment and inspection controls depend on the booking’s current status.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-clipboard-check" aria-hidden="true"></i> Inspections and quotations</summary>
+                        <p>Use Inspections to record findings for accepted bookings. Completed inspections eligible for a quotation appear under Quotations, where you can prepare and submit a draft for the customer to review.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-key" aria-hidden="true"></i> Repair completion and OTP verification</summary>
+                        <p>The customer generates the six-digit completion OTP after the required work and matching payment confirmations. Enter that code in Active Jobs to verify completion; do not ask for it before the work and payment are settled.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-patch-check" aria-hidden="true"></i> Identity and skill verification</summary>
+                        <p>Open Verification to submit and track identity and professional-skill documents. Review status and any requested action are shown there.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-geo-alt" aria-hidden="true"></i> Updating your travel origin</summary>
+                        <p>Choose your origin in Travel Settings and submit the change for Admin review. The new origin becomes active only after approval.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-shield-lock" aria-hidden="true"></i> Contact-sharing consent</summary>
+                        <p>Manage your own contact-sharing preference from the booking when its control is available. The customer manages their separate consent; do not assume a phone number is available without the consent state shown in the booking.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-person-circle" aria-hidden="true"></i> Account and support assistance</summary>
+                        <p>Use My Profile to manage your professional account. For account, booking, verification or technical help, submit a support request below and track Admin updates here.</p>
+                    </details>
+                </section>
+                <nav class="kc-help-links" aria-label="Worker help links">
+                    <h4>Useful worker links</h4>
+                    <a th:href="@{/worker/dashboard(tab='requests')}"><i class="bi bi-inbox" aria-hidden="true"></i> Booking requests</a>
+                    <a th:href="@{/worker/dashboard(tab='inspections')}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Inspections</a>
+                    <a th:href="@{/worker/dashboard(tab='quotations')}"><i class="bi bi-receipt" aria-hidden="true"></i> Quotations</a>
+                    <a th:href="@{/worker/dashboard(tab='active-jobs')}"><i class="bi bi-tools" aria-hidden="true"></i> Active jobs</a>
+                    <a th:href="@{/worker/dashboard(tab='verification')}"><i class="bi bi-patch-check" aria-hidden="true"></i> Verification</a>
+                    <a th:href="@{/worker/dashboard(tab='travel')}"><i class="bi bi-geo-alt" aria-hidden="true"></i> Travel settings</a>
+                    <a th:href="@{/worker/dashboard(tab='profile')}"><i class="bi bi-person-badge" aria-hidden="true"></i> My profile</a>
+                    <a th:href="@{/worker/dashboard(tab='reviews')}"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Reviews and complaints</a>
+                </nav>
+            </div>
+
+            <div class="kc-help-grid" th:if="${role == 'ADMIN'}">
+                <section class="kc-help-faqs" aria-label="Admin frequently asked questions">
+                    <details>
+                        <summary><i class="bi bi-people" aria-hidden="true"></i> Managing customer and worker accounts</summary>
+                        <p>Use the Customers and Workers sections of the Admin dashboard to review account records and the actions available for each account.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-person-vcard" aria-hidden="true"></i> Identity and skill verification</summary>
+                        <p>Review submitted identity documents and worker skill requests in their respective verification sections. The review controls and current status are shown with each request.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-geo-alt" aria-hidden="true"></i> Travel-origin reviews</summary>
+                        <p>Open Travel Origin Reviews to inspect requested and previously approved origins and review the address proof before recording a decision.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-sliders" aria-hidden="true"></i> Service categories and inspection fees</summary>
+                        <p>Manage service categories and their inspection-fee settings from the corresponding Admin dashboard sections. These settings are used by the existing discovery and booking workflows.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-chat-square-text" aria-hidden="true"></i> Complaints and support requests</summary>
+                        <p>Review and update complaints in Complaint Management. Customer and worker support requests appear in the Support Queue, where you can set a status and send an Admin response.</p>
+                    </details>
+                    <details>
+                        <summary><i class="bi bi-bar-chart" aria-hidden="true"></i> Understanding dashboard statistics</summary>
+                        <p>The Overview charts and counts summarize the current platform data available to the dashboard. They are snapshots, not historical trends or forecasts.</p>
+                    </details>
+                </section>
+                <nav class="kc-help-links" aria-label="Admin help links">
+                    <h4>Useful admin links</h4>
+                    <a th:href="@{/admin/dashboard(tab='customers')}"><i class="bi bi-people" aria-hidden="true"></i> Customers</a>
+                    <a th:href="@{/admin/dashboard(tab='workers')}"><i class="bi bi-person-workspace" aria-hidden="true"></i> Workers</a>
+                    <a th:href="@{/admin/dashboard(tab='identity')}"><i class="bi bi-person-vcard" aria-hidden="true"></i> Identity verification</a>
+                    <a th:href="@{/admin/dashboard(tab='skills')}"><i class="bi bi-patch-check" aria-hidden="true"></i> Skill verification</a>
+                    <a th:href="@{/admin/dashboard(tab='travel-origin')}"><i class="bi bi-geo-alt" aria-hidden="true"></i> Travel-origin reviews</a>
+                    <a th:href="@{/admin/dashboard(tab='categories')}"><i class="bi bi-collection" aria-hidden="true"></i> Service categories</a>
+                    <a th:href="@{/admin/dashboard(tab='fees')}"><i class="bi bi-cash-coin" aria-hidden="true"></i> Inspection fees</a>
+                    <a th:href="@{/admin/dashboard(tab='complaints')}"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Complaint management</a>
+                    <a href="#support-queue"><i class="bi bi-headset" aria-hidden="true"></i> Jump to support queue</a>
+                </nav>
+            </div>
+        </section>
+
+        <p class="kc-support-alert success"
+           th:if="${supportSuccess != null}"
+           th:text="${supportSuccess}"></p>
+        <p class="kc-support-alert error"
+           th:if="${supportError != null}"
+           th:text="${supportError}"></p>
+        <div th:if="${role != 'ADMIN'}" class="kc-support-form-card" id="submit-request">
+            <h3>Contact Support</h3>
+            <p class="kc-support-form-intro">Describe your issue and the support team will respond here. You can track request status below.</p>
+            <form th:action="@{/assistance/submit}" method="post">
+                <div class="kc-support-form-grid">
+                    <label>
+                        Category
+                        <select name="category" required>
+                            <option value="">Choose a category</option>
+                            <option value="ACCOUNT">Account</option>
+                            <option value="BOOKING">Booking</option>
+                            <option value="PAYMENT">Payment</option>
+                            <option value="VERIFICATION">Verification</option>
+                            <option value="TECHNICAL">Technical issue</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </label>
+                    <label>
+                        Subject
+                        <input name="subject" maxlength="150" required>
+                    </label>
+                </div>
+                <label>
+                    Describe the issue
+                    <textarea name="description" rows="4"
+                              maxlength="3000" required></textarea>
+                </label>
+                <button type="submit" class="kc-support-submit">
+                    Submit request
+                </button>
+            </form>
+        </div>
+
+        <section class="kc-support-queue" id="support-queue">
+            <div class="kc-support-queue-heading">
+                <h3 th:text="${role == 'ADMIN'} ? 'Support queue' : 'Your requests'">
+                    Your requests
+                </h3>
+                <form th:if="${role == 'ADMIN'}"
+                      th:action="@{/admin/assistance}" method="get"
+                      class="kc-support-filters">
+                    <select name="status" aria-label="Filter by status">
+                        <option value="">All statuses</option>
+                        <option value="OPEN">Open</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                    </select>
+                    <select name="role" aria-label="Filter by requester role">
+                        <option value="">All roles</option>
+                        <option value="CUSTOMER">Customer</option>
+                        <option value="WORKER">Worker</option>
+                    </select>
+                    <button type="submit">Filter</button>
+                </form>
+            </div>
+
+            <p class="kc-support-alert error"
+               th:if="${supportError != null}"
+               th:text="${supportError}"></p>
+
+            <div class="kc-support-empty"
+                 th:if="${supportRequests == null or #lists.isEmpty(supportRequests)}">
+                <i class="bi bi-chat-square-heart"></i>
+                <h4>No support requests yet</h4>
+                <p>Requests and their progress will appear here.</p>
+            </div>
+
+            <article class="kc-support-request"
+                     th:each="request : ${supportRequests}">
+                <div class="kc-support-request-top">
+                    <div>
+                        <span class="kc-support-category"
+                              th:text="${request.category}">ACCOUNT</span>
+                        <h4 th:text="${request.subject}">Request subject</h4>
+                        <small th:if="${role == 'ADMIN'}"
+                               th:text="${request.requesterName} + ' · ' + ${request.requesterRole}">
+                            Requester
+                        </small>
+                    </div>
+                    <span class="kc-support-status"
+                          th:text="${request.status}">OPEN</span>
+                </div>
+                <p class="kc-support-description"
+                   th:text="${request.description}">Request details</p>
+                <div class="kc-support-response"
+                     th:if="${request.adminResponse != null}">
+                    <strong th:text="${role == 'ADMIN'} ? 'Previous response' : 'Admin response'">
+                        Admin response
+                    </strong>
+                    <p th:text="${request.adminResponse}">Response details</p>
+                    <small th:if="${request.respondedByAdminName != null}"
+                           th:text="'Updated by ' + ${request.respondedByAdminName}">
+                        Updated
+                    </small>
+                </div>
+                <form th:if="${role == 'ADMIN'
+                            and request.status != 'RESOLVED'
+                            and request.status != 'CLOSED'}"
+                      th:action="@{/admin/assistance/{id}(id=${request.supportRequestId})}"
+                      method="post" class="kc-support-decision">
+                    <select name="status" required>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                    </select>
+                    <textarea name="adminResponse" rows="2" maxlength="3000"
+                              placeholder="Write an update for the requester"
+                              required></textarea>
+                    <button type="submit">Save response</button>
+                </form>
+                <footer>
+                    <span th:text="'Request #' + ${request.supportRequestId}">
+                        Request ID
+                    </span>
+                    <time th:text="${request.createdAt}">Created</time>
+                </footer>
+            </article>
+        </section>
+    </section>
+</main>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

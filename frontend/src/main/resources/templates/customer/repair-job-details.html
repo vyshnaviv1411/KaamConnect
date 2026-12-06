@@ -46,8 +46,8 @@
                     <div>
                         <span class="kc-repair-eyebrow">REPAIR JOB DETAILS</span>
 
-                        <h1 th:text="'Repair Job #' + ${repairJob['jobId']}">
-                            Repair Job
+                        <h1 th:text="${(repairJob['bookedServiceName'] ?: 'Service repair') + ' · Job #' + repairJob['jobId']}">
+                            Service repair · Job #1
                         </h1>
 
                         <p th:text="${repairJob['workDescription']}">
@@ -114,21 +114,21 @@
 
                         <div>
                             <span>Started</span>
-                            <strong th:text="${repairJob['startedAt'] != null ? repairJob['startedAt'] : 'Not started'}">
+                            <strong th:text="${repairJob['startedAt'] != null ? repairJob['startedAtDisplay'] : 'Not started'}">
                                 Not started
                             </strong>
                         </div>
 
                         <div>
                             <span>Completion requested</span>
-                            <strong th:text="${repairJob['completionSubmittedAt'] != null ? repairJob['completionSubmittedAt'] : 'Not requested'}">
+                            <strong th:text="${repairJob['completionSubmittedAt'] != null ? repairJob['completionSubmittedAtDisplay'] : 'Not requested'}">
                                 Not requested
                             </strong>
                         </div>
 
                         <div>
                             <span>Completed</span>
-                            <strong th:text="${repairJob['completedAt'] != null ? repairJob['completedAt'] : 'Not completed'}">
+                            <strong th:text="${repairJob['completedAt'] != null ? repairJob['completedAtDisplay'] : 'Not completed'}">
                                 Not completed
                             </strong>
                         </div>
@@ -167,7 +167,7 @@
                                 <small>
                                     <span th:text="${event['updatedByRole']}">CUSTOMER</span>
                                     ·
-                                    <span th:text="${event['createdAt']}">Date</span>
+                                    <span th:text="${event['createdAtDisplay'] ?: 'Not available'}">Date</span>
                                 </small>
                             </div>
 
@@ -278,18 +278,18 @@
                             <option value="OTHER">Other</option>
                         </select>
 
-                        <label for="customerPaymentAmount">Repair payment amount</label>
+                        <label for="customerPaymentAmount">Total repair payment amount</label>
 
                         <input id="customerPaymentAmount"
                                name="amount"
                                type="number"
                                min="0.01"
                                step="0.01"
-                               th:value="${repairJob['totalAmount']}"
+                               th:value="${repairJob['totalPayableAmount']}"
                                required>
 
                         <small>
-                            Inspection fee is separate from this repair amount.
+                            Includes the approved repair amount and inspection fee.
                         </small>
 
                         <button type="submit" class="kc-repair-button primary">
@@ -441,7 +441,8 @@
 
                 <section class="kc-repair-panel"
                          th:if="${repairJob['jobStatus'] == 'COMPLETED'
-                             and !reviewAlreadySubmitted}">
+                             and !reviewAlreadySubmitted
+                             and !reviewHistoryUnavailable}">
 
                     <div class="kc-repair-panel-heading">
                         <div>
@@ -484,6 +485,21 @@
 
                 </section>
 
+                <section class="kc-repair-panel"
+                         th:if="${repairJob['jobStatus'] == 'COMPLETED'
+                             and reviewHistoryUnavailable}">
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>YOUR FEEDBACK</span>
+                            <h2>Review availability could not be checked</h2>
+                        </div>
+                        <i class="bi bi-exclamation-circle"></i>
+                    </div>
+                    <p class="kc-repair-muted">
+                        Your review history is temporarily unavailable. Reload this page before submitting a review.
+                    </p>
+                </section>
+
                 <!-- REVIEW ALREADY SUBMITTED -->
 
                 <section class="kc-repair-panel"
@@ -504,6 +520,109 @@
                         Thank you for sharing your experience.
                     </p>
 
+                </section>
+
+                <section class="kc-repair-panel">
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>JOB DOCUMENTS</span>
+                            <h2>Material bills</h2>
+                        </div>
+                        <i class="bi bi-paperclip"></i>
+                    </div>
+
+                    <p class="kc-repair-muted"
+                       th:if="${materialBillsError != null}"
+                       th:text="${materialBillsError}">
+                        Material bills are temporarily unavailable.
+                    </p>
+
+                    <div class="kc-repair-bills"
+                         th:if="${materialBills != null and !#lists.isEmpty(materialBills)}">
+                        <article class="kc-repair-bill"
+                                 th:each="bill : ${materialBills}">
+                            <div>
+                                <strong th:text="${bill['originalFileName'] ?: 'Material bill'}">Material bill</strong>
+                                <span th:if="${bill['description'] != null}"
+                                      th:text="${bill['description']}">Description</span>
+                                <small th:if="${bill['uploadedAt'] != null}"
+                                       th:text="${bill['uploadedAt']}">Upload date</small>
+                            </div>
+                            <a class="kc-repair-button secondary"
+                               th:href="@{/customer/material-bills/{id}/download(id=${bill['materialBillId']})}">
+                                <i class="bi bi-download"></i> Download
+                            </a>
+                        </article>
+                    </div>
+
+                    <p class="kc-repair-muted"
+                       th:if="${materialBillsError == null and (materialBills == null or #lists.isEmpty(materialBills))}">
+                        No material bills are attached to this repair job.
+                    </p>
+                </section>
+
+                <section class="kc-repair-panel"
+                         th:if="${complaintHistoryUnavailable}">
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>CUSTOMER SUPPORT</span>
+                            <h2>Complaint history unavailable</h2>
+                        </div>
+                        <i class="bi bi-exclamation-circle"></i>
+                    </div>
+                    <p class="kc-repair-muted">
+                        We could not verify whether a complaint already exists for this job. Please reload before submitting one.
+                    </p>
+                </section>
+
+                <section class="kc-repair-panel"
+                         th:if="${!complaintHistoryUnavailable and jobComplaint == null}">
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>CUSTOMER SUPPORT</span>
+                            <h2>Report a concern</h2>
+                        </div>
+                        <i class="bi bi-chat-square-text"></i>
+                    </div>
+                    <form class="kc-repair-form"
+                          data-repair-form="complaint"
+                          th:attr="data-job-id=${repairJob['jobId']}">
+                        <label for="repairComplaintSubject">Subject</label>
+                        <input id="repairComplaintSubject"
+                               name="subject"
+                               type="text"
+                               maxlength="150"
+                               required>
+                        <label for="repairComplaintDescription">Description</label>
+                        <textarea id="repairComplaintDescription"
+                                  name="description"
+                                  rows="4"
+                                  maxlength="2000"
+                                  required></textarea>
+                        <button type="submit" class="kc-repair-button primary">
+                            Submit complaint
+                        </button>
+                    </form>
+                </section>
+
+                <section class="kc-repair-panel"
+                         th:if="${!complaintHistoryUnavailable and jobComplaint != null}">
+                    <div class="kc-repair-panel-heading">
+                        <div>
+                            <span>CUSTOMER SUPPORT</span>
+                            <h2 th:text="${jobComplaint['subject']}">Your complaint</h2>
+                        </div>
+                        <span class="kc-repair-status"
+                              th:text="${#strings.replace(jobComplaint['status'], '_', ' ')}">OPEN</span>
+                    </div>
+                    <p class="kc-repair-description"
+                       th:text="${jobComplaint['description']}">Complaint description</p>
+                    <p class="kc-repair-muted"
+                       th:if="${jobComplaint['createdAt'] != null}"
+                       th:text="${'Submitted ' + jobComplaint['createdAt']}">Submitted date</p>
+                    <p class="kc-repair-muted"
+                       th:if="${jobComplaint['resolutionNotes'] != null}"
+                       th:text="${jobComplaint['resolutionNotes']}">Resolution</p>
                 </section>
 
             </th:block>

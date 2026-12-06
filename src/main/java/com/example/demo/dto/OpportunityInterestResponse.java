@@ -13,5 +13,7 @@ public record OpportunityInterestResponse(
         String workerProfession,
         String message,
         OpportunityInterestStatus status,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long bookingId,
+        String workflowStatus
 ) {}

@@ -1,0 +1,164 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">PROFESSIONAL PROFILE</span>
+            <h1>Skills, qualifications and services</h1>
+            <p>Manage the experience and services shown on your professional profile.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel" th:if="${workerProfile != null}">
+        <h2>Skills</h2>
+        <div th:if="${workerProfile.skills == null or #lists.isEmpty(workerProfile.skills)}"
+             class="worker-empty-state">
+            No skills have been added yet.
+        </div>
+        <div class="worker-record-list" th:unless="${#lists.isEmpty(workerProfile.skills)}">
+            <article class="worker-record" th:each="skill : ${workerProfile.skills}">
+                <div>
+                    <h3 th:text="${skill.skillName}">Skill</h3>
+                    <p th:if="${skill.description != null}"
+                       th:text="${skill.description}"></p>
+                    <small th:if="${skill.experienceYears != null}"
+                           th:text="${skill.experienceYears} + ' years experience'"></small>
+                </div>
+                <form th:action="@{/worker/skills/{id}/delete(id=${skill.skillId})}"
+                      method="post">
+                    <button class="btn btn-outline-danger btn-sm" type="submit">
+                        Remove
+                    </button>
+                </form>
+            </article>
+        </div>
+        <form class="worker-inline-form" th:action="@{/worker/skills}" method="post">
+            <h3>Add a skill</h3>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="skillName">Skill name</label>
+                    <input class="form-control" id="skillName" name="skillName"
+                           required maxlength="100">
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label class="form-label" for="skillDescription">Description</label>
+                    <input class="form-control" id="skillDescription"
+                           name="description" maxlength="500">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="skillExperience">Experience (years)</label>
+                    <input class="form-control" id="skillExperience"
+                           name="experienceYears" type="number" min="0" max="60">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Add skill</button>
+        </form>
+    </section>
+
+    <section class="worker-panel" th:if="${workerProfile != null}">
+        <h2>Qualifications</h2>
+        <div th:if="${workerProfile.qualifications == null or #lists.isEmpty(workerProfile.qualifications)}"
+             class="worker-empty-state">
+            No qualifications have been added yet.
+        </div>
+        <div class="worker-record-list"
+             th:unless="${#lists.isEmpty(workerProfile.qualifications)}">
+            <article class="worker-record"
+                     th:each="qualification : ${workerProfile.qualifications}">
+                <div>
+                    <h3 th:text="${qualification.qualificationName}">Qualification</h3>
+                    <p th:if="${qualification.issuingOrganization != null}"
+                       th:text="${qualification.issuingOrganization}"></p>
+                    <small th:if="${qualification.yearObtained != null}"
+                           th:text="${qualification.yearObtained}"></small>
+                </div>
+                <form th:action="@{/worker/qualifications/{id}/delete(id=${qualification.qualificationId})}"
+                      method="post">
+                    <button class="btn btn-outline-danger btn-sm" type="submit">
+                        Remove
+                    </button>
+                </form>
+            </article>
+        </div>
+        <form class="worker-inline-form"
+              th:action="@{/worker/qualifications}" method="post">
+            <h3>Add a qualification</h3>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="qualificationName">Qualification</label>
+                    <input class="form-control" id="qualificationName"
+                           name="qualificationName" required maxlength="150">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="issuingOrganization">Issuing organization</label>
+                    <input class="form-control" id="issuingOrganization"
+                           name="issuingOrganization" maxlength="150">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label" for="yearObtained">Year obtained</label>
+                    <input class="form-control" id="yearObtained"
+                           name="yearObtained" type="number" min="1950" max="2100">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="certificateReference">Certificate reference</label>
+                    <input class="form-control" id="certificateReference"
+                           name="certificateReference" maxlength="255">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Add qualification</button>
+        </form>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Service offerings</h2>
+        <div th:if="${workerServices != null and #lists.isEmpty(workerServices)}"
+             class="worker-empty-state">
+            No services are currently linked to your profile.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerServices != null and !#lists.isEmpty(workerServices)}">
+            <article class="worker-record" th:each="service : ${workerServices}">
+                <div>
+                    <h3 th:text="${service.specialisationName}">Service</h3>
+                    <p th:text="${service.categoryName}">Category</p>
+                    <small th:text="${service.active} ? 'Active' : 'Inactive'">Active</small>
+                </div>
+                <form th:if="${service.active}"
+                      th:action="@{/worker/services/{id}/deactivate(id=${service.mappingId})}"
+                      method="post">
+                    <button class="btn btn-outline-danger btn-sm" type="submit">
+                        Deactivate
+                    </button>
+                </form>
+                <form th:unless="${service.active}"
+                      th:action="@{/worker/services/{id}/reactivate(id=${service.mappingId})}"
+                      method="post">
+                    <button class="btn btn-outline-primary btn-sm" type="submit">
+                        Reactivate
+                    </button>
+                </form>
+            </article>
+        </div>
+        <form class="worker-inline-form" th:action="@{/worker/services}" method="post">
+            <h3>Add an active service</h3>
+            <div class="mb-3">
+                <label class="form-label" for="serviceSpecialisation">
+                    Service category and specialisation
+                </label>
+                <select class="form-select" id="serviceSpecialisation"
+                        name="specialisationId" required>
+                    <option value="">Choose a service</option>
+                    <option th:each="specialisation : ${workerSpecialisations}"
+                            th:value="${specialisation.specialisationId}"
+                            th:text="${specialisation.categoryName + ' — ' + specialisation.specialisationName}">
+                    </option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit"
+                    th:disabled="${workerSpecialisations == null or #lists.isEmpty(workerSpecialisations)}">
+                Add service
+            </button>
+            <p class="form-text" th:if="${workerSpecialisations != null and #lists.isEmpty(workerSpecialisations)}">
+                No active services are available in the catalogue right now.
+            </p>
+        </form>
+    </section>
+</section>

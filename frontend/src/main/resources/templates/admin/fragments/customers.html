@@ -1,0 +1,72 @@
+<section class="kc-admin-workspace" th:fragment="customers">
+    <div class="kc-admin-page-intro">
+        <div>
+            <span class="kc-admin-section-label">USER MANAGEMENT</span>
+            <h2>Customer accounts</h2>
+            <p>Search customer records, inspect account history, and manage account status.</p>
+        </div>
+        <span class="kc-admin-count" th:text="${adminPage.totalElements} + ' customers'">0 customers</span>
+    </div>
+
+    <form class="kc-admin-toolbar" method="get" th:action="@{/admin/dashboard}">
+        <input type="hidden" name="tab" value="customers">
+        <label class="kc-admin-field">
+            <span>Search customers</span>
+            <input type="search" name="keyword" maxlength="100" th:value="${adminKeyword}" placeholder="Name, email or phone">
+        </label>
+        <label class="kc-admin-field">
+            <span>Account status</span>
+            <select name="status">
+                <option value="">All statuses</option>
+                <option value="ACTIVE" th:selected="${adminStatus == 'ACTIVE'}">Active</option>
+                <option value="INACTIVE" th:selected="${adminStatus == 'INACTIVE'}">Inactive</option>
+                <option value="BLOCKED" th:selected="${adminStatus == 'BLOCKED'}">Blocked</option>
+            </select>
+        </label>
+        <button class="kc-admin-button" type="submit"><i class="bi bi-search"></i> Search</button>
+    </form>
+
+    <div class="kc-admin-table-wrap">
+        <table class="kc-admin-table">
+            <thead><tr><th>Customer</th><th>Contact</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+            <tbody>
+            <tr th:each="user : ${adminUsers}">
+                <td><strong th:text="${user.fullName}">Customer</strong><small>ID <span th:text="${user.userId}">1</span></small></td>
+                <td><span th:text="${user.email}">email</span><small th:text="${user.phone}">phone</small></td>
+                <td><span class="kc-admin-badge" th:classappend="|status-${#strings.toLowerCase(user.accountStatus)}|" th:text="${user.accountStatus}">ACTIVE</span></td>
+                <td th:text="${user.createdAt}">Date</td>
+                <td><a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/dashboard(tab='customers', customerId=${user.userId}, page=${adminPage.page}, keyword=${adminKeyword}, status=${adminStatus})}">Details</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(adminUsers)}"><td colspan="5"><div class="kc-admin-empty"><i class="bi bi-people"></i><strong>No customers found</strong><span>Try changing the search or status filter.</span></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="kc-admin-pagination" th:if="${adminPage.totalPages > 1}" aria-label="Customer pages">
+        <a th:if="${!adminPage.first}" th:href="@{/admin/dashboard(tab='customers', page=${adminPage.page - 1}, keyword=${adminKeyword}, status=${adminStatus})}">Previous</a>
+        <span>Page <b th:text="${adminPage.page + 1}">1</b> of <b th:text="${adminPage.totalPages}">1</b></span>
+        <a th:if="${!adminPage.last}" th:href="@{/admin/dashboard(tab='customers', page=${adminPage.page + 1}, keyword=${adminKeyword}, status=${adminStatus})}">Next</a>
+    </nav>
+
+    <article class="kc-admin-panel" th:if="${adminSelectedUser != null}">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">CUSTOMER DETAILS</span><h3 th:text="${adminSelectedUser.fullName}">Customer</h3></div><a th:href="@{/admin/dashboard(tab='customers', page=${adminPage.page}, keyword=${adminKeyword}, status=${adminStatus})}">Close</a></div>
+        <div class="kc-admin-detail-grid">
+            <p><span>Email</span><strong th:text="${adminSelectedUser.email}">—</strong></p>
+            <p><span>Phone</span><strong th:text="${adminSelectedUser.phone}">—</strong></p>
+            <p><span>Account status</span><strong th:text="${adminSelectedUser.accountStatus}">—</strong></p>
+            <p><span>Created</span><strong th:text="${adminSelectedUser.createdAt}">—</strong></p>
+        </div>
+        <h4>Account actions</h4>
+        <div class="kc-admin-action-grid">
+            <form th:each="action : ${adminAccountActions}" th:if="${(action == 'activate' and adminSelectedUser.accountStatus == 'INACTIVE') or (action == 'deactivate' and adminSelectedUser.accountStatus == 'ACTIVE') or (action == 'block' and adminSelectedUser.accountStatus != 'BLOCKED') or (action == 'unblock' and adminSelectedUser.accountStatus == 'BLOCKED')}" method="post" th:action="@{/admin/workspace/users/customer/{id}/{action}(id=${adminSelectedUser.userId}, action=${action})}" data-confirm="Apply this account status action?">
+                <label class="kc-admin-field"><span>Reason</span><input name="reason" minlength="5" maxlength="500" required></label>
+                <button class="kc-admin-button kc-admin-button-light" type="submit" th:text="${#strings.capitalize(action)}">Action</button>
+            </form>
+        </div>
+        <h4>Account history</h4>
+        <div class="kc-admin-history-list">
+            <p th:each="entry : ${adminAccountHistory}"><strong th:text="${entry.newStatus}">Status</strong><span th:text="${entry.reason}">Reason</span><small th:text="${entry.actionAt}">Date</small></p>
+            <p class="kc-admin-muted" th:if="${#lists.isEmpty(adminAccountHistory)}">No account actions recorded.</p>
+        </div>
+    </article>
+</section>

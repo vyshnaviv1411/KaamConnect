@@ -70,8 +70,14 @@
 					</div>
 
 					<div class="kc-quotation-reference">
-						<span>QUOTATION REFERENCE</span>
-						<strong th:text="'#' + ${quotation['quotationId']}">#1</strong>
+						<strong class="kc-quotation-service-title"
+							th:text="${quotation['bookedServiceName'] ?: 'SERVICE QUOTATION'}">
+							SERVICE QUOTATION
+						</strong>
+						<span class="kc-quotation-reference-id"
+							th:text="'Quotation #' + ${quotation['quotationId']}">
+							Quotation #1
+						</span>
 					</div>
 
 					<span class="kc-quotation-status"
@@ -99,7 +105,7 @@
 
 					<div>
 						<span>Last updated</span>
-						<strong th:text="${quotation['updatedAt'] != null ? quotation['updatedAt'] : 'Not available'}">
+						<strong th:text="${quotation['updatedAtDisplay'] ?: 'Not available'}">
 							Date
 						</strong>
 					</div>
@@ -140,12 +146,14 @@
 				</div>
 
 
-				<div class="kc-quotation-no-results" id="quotationNoResults" hidden>
-					<i class="bi bi-search"></i>
-					<h3>No matching quotations</h3>
-					<p>Try another search term or status filter.</p>
-				</div>
-
+			</article>
 		</div>
+
+		<div class="kc-quotation-no-results" id="quotationNoResults" hidden>
+			<i class="bi bi-search"></i>
+			<h3>No matching quotations</h3>
+			<p>Try another search term or status filter.</p>
+		</div>
+	</div>
 
 </section>

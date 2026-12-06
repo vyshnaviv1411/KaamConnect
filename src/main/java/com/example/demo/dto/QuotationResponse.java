@@ -11,6 +11,7 @@ public class QuotationResponse {
     private Long quotationId;
     private Long inspectionId;
     private Long bookingId;
+    private String bookedServiceName;
 
     private Integer revisionNumber;
 
@@ -81,6 +82,14 @@ public class QuotationResponse {
 
     public Long getBookingId() {
         return bookingId;
+    }
+
+    public String getBookedServiceName() {
+        return bookedServiceName;
+    }
+
+    public void setBookedServiceName(String bookedServiceName) {
+        this.bookedServiceName = bookedServiceName;
     }
 
     public Integer getRevisionNumber() {

@@ -10,6 +10,7 @@ public class InspectionResponse {
     private Long bookingId;
     private Long customerProfileId;
     private Long workerProfileId;
+    private String bookedServiceName;
 
     private InspectionStatus inspectionStatus;
 
@@ -67,6 +68,14 @@ public class InspectionResponse {
 
     public Long getWorkerProfileId() {
         return workerProfileId;
+    }
+
+    public String getBookedServiceName() {
+        return bookedServiceName;
+    }
+
+    public void setBookedServiceName(String bookedServiceName) {
+        this.bookedServiceName = bookedServiceName;
     }
 
     public InspectionStatus getInspectionStatus() {

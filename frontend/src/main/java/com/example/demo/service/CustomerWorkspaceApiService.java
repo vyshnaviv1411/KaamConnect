@@ -23,6 +23,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
@@ -198,6 +199,10 @@ public class CustomerWorkspaceApiService {
 	// SERVICE CATALOGUE
 	// ---------------------------------------------------------
 
+	public JsonNode getDashboardStatistics(String jwt) {
+		return get(jwt, "/api/customer/dashboard/statistics");
+	}
+
 	public List<JsonNode> getServiceCategories(String jwt) {
 
 		JsonNode response = get(jwt, "/api/customer/catalog/categories");
@@ -331,8 +336,26 @@ public class CustomerWorkspaceApiService {
 	 * Backend: GET /api/customer/bookings/{bookingId}
 	 */
 	public JsonNode getCustomerBookingById(String jwt, Long bookingId) {
-
 		return get(jwt, "/api/customer/bookings/" + bookingId);
+	}
+
+	public JsonNode updateCustomerContactSharingConsent(
+			String jwt, Long bookingId, boolean consent) {
+		return send(jwt,
+				"/api/customer/bookings/" + bookingId
+						+ "/contact-sharing-consent",
+				org.springframework.http.HttpMethod.PATCH,
+				Map.of("consent", consent));
+	}
+
+	public ResponseEntity<byte[]> getBookedProfessionalPhoto(
+			String jwt, Long bookingId) {
+		return backendRestClient.get()
+				.uri("/api/customer/bookings/" + bookingId
+						+ "/professional/photo")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+				.retrieve()
+				.toEntity(byte[].class);
 	}
 
 	/**
@@ -459,6 +482,29 @@ public class CustomerWorkspaceApiService {
 		return get(jwt, "/api/customer/opportunities/" + opportunityId + "/interests");
 	}
 
+	public JsonNode getOpportunityInspectionFee(String jwt, Long opportunityId) {
+		return get(jwt, "/api/customer/opportunities/" + opportunityId + "/inspection-fee");
+	}
+
+	public JsonNode getOpportunityAvailability(
+			String jwt, Long opportunityId, String date) {
+		String endpoint = UriComponentsBuilder
+				.fromPath("/api/customer/opportunities/" + opportunityId + "/availability")
+				.queryParam("date", date)
+				.build()
+				.encode()
+				.toUriString();
+		return get(jwt, endpoint);
+	}
+
+	public JsonNode createOpportunityInspectionBooking(
+			String jwt, Long opportunityId, Map<String, Object> request) {
+		return send(jwt,
+				"/api/customer/opportunities/" + opportunityId + "/inspection-booking",
+				org.springframework.http.HttpMethod.POST,
+				request);
+	}
+
 	public JsonNode updateOpportunity(String jwt, Long opportunityId, Map<String, Object> request) {
 
 		return send(jwt, "/api/customer/opportunities/" + opportunityId, org.springframework.http.HttpMethod.PUT,
@@ -540,11 +586,12 @@ public class CustomerWorkspaceApiService {
 	}
 
 	public JsonNode approveCustomerQuotation(String jwt, Long quotationId) {
-	    return backendRestClient.post()
+	    String response = backendRestClient.post()
 	            .uri("/api/customer/quotations/" + quotationId + "/approve")
 	            .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
 	            .retrieve()
-	            .body(JsonNode.class);
+	            .body(String.class);
+	    return parse(response);
 	}
 
 	public JsonNode rejectCustomerQuotation(
@@ -611,14 +658,16 @@ public class CustomerWorkspaceApiService {
 	    );
 	}
 
-	public JsonNode generateCustomerRepairOtp(String jwt, Long jobId) {
+	public Map<String, Object> generateCustomerRepairOtp(String jwt, Long jobId) {
 
-	    return send(
+	    JsonNode response = send(
 	            jwt,
 	            "/api/customer/jobs/" + jobId + "/generate-otp",
 	            org.springframework.http.HttpMethod.POST,
 	            Map.of()
 	    );
+	    return objectMapper.convertValue(
+	            response, new TypeReference<Map<String, Object>>() {});
 	}
 
 	public JsonNode confirmCustomerRepairCompletion(String jwt, Long jobId) {
@@ -650,5 +699,51 @@ public class CustomerWorkspaceApiService {
 
 	public JsonNode getCustomerReviews(String jwt) {
 	    return get(jwt, "/api/customer/reviews");
+	}
+
+	public JsonNode getWorkerReviewSummary(String jwt, Long workerProfileId) {
+		return get(jwt, "/api/workers/" + workerProfileId + "/reviews");
+	}
+
+	public JsonNode getCustomerComplaints(String jwt) {
+		return get(jwt, "/api/customer/complaints");
+	}
+
+	public JsonNode createCustomerComplaint(
+			String jwt,
+			Long jobId,
+			Map<String, Object> request) {
+		return send(jwt, "/api/customer/complaints/jobs/" + jobId,
+				org.springframework.http.HttpMethod.POST, request);
+	}
+
+	public JsonNode getCustomerInspectionFeePayment(
+			String jwt,
+			Long bookingId) {
+		return get(jwt, "/api/customer/jobs/bookings/"
+				+ bookingId + "/inspection-fee-payment");
+	}
+
+	public JsonNode confirmCustomerInspectionFeePayment(
+			String jwt,
+			Long bookingId,
+			Map<String, Object> request) {
+		return send(jwt, "/api/customer/jobs/bookings/"
+				+ bookingId + "/inspection-fee-payment",
+				org.springframework.http.HttpMethod.POST, request);
+	}
+
+	public JsonNode getCustomerMaterialBills(String jwt, Long jobId) {
+		return get(jwt, "/api/customer/material-bills/jobs/" + jobId);
+	}
+
+	public ResponseEntity<byte[]> downloadCustomerMaterialBill(
+			String jwt,
+			Long materialBillId) {
+		return backendRestClient.get()
+				.uri("/api/customer/material-bills/" + materialBillId + "/download")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+				.retrieve()
+				.toEntity(byte[].class);
 	}
 }

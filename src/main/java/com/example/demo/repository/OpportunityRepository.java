@@ -55,4 +55,10 @@ public interface OpportunityRepository
     List<Opportunity> findByStatusAndPreferredDateIsNotNull(
             OpportunityStatus status
     );
+
+    long countByStatus(OpportunityStatus status);
+
+    long countByCustomerProfile_ProfileIdAndStatus(
+            Long customerProfileId,
+            OpportunityStatus status);
 }

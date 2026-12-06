@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import com.example.demo.entity.RescheduleStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.example.demo.entity.BookingStatus;
 
@@ -51,6 +52,15 @@ public class CustomerBookingResponse {
 	private String workerProfilePhoto;
 	private String workerCity;
 	private String workerLocality;
+	private String workerIdentityVerificationStatus;
+	private String workerSkillVerificationStatus;
+	private String effectiveServiceStatus;
+	private Boolean appointmentManagementOpen;
+	private String workerPhone;
+	private List<String> workerSkills;
+	private Long workerCompletedJobsCount;
+	private boolean customerContactSharingConsent;
+	private boolean contactSharingAvailable;
 
 	// Customer service address snapshots
 	private String addressLabel;
@@ -279,6 +289,47 @@ public class CustomerBookingResponse {
 		this.workerProfilePhoto = workerProfilePhoto;
 	}
 
+	public String getWorkerPhone() {
+		return workerPhone;
+	}
+
+	public void setWorkerPhone(String workerPhone) {
+		this.workerPhone = workerPhone;
+	}
+
+	public List<String> getWorkerSkills() {
+		return workerSkills;
+	}
+
+	public void setWorkerSkills(List<String> workerSkills) {
+		this.workerSkills = workerSkills;
+	}
+
+	public Long getWorkerCompletedJobsCount() {
+		return workerCompletedJobsCount;
+	}
+
+	public void setWorkerCompletedJobsCount(Long workerCompletedJobsCount) {
+		this.workerCompletedJobsCount = workerCompletedJobsCount;
+	}
+
+	public boolean isCustomerContactSharingConsent() {
+		return customerContactSharingConsent;
+	}
+
+	public void setCustomerContactSharingConsent(
+			boolean customerContactSharingConsent) {
+		this.customerContactSharingConsent = customerContactSharingConsent;
+	}
+
+	public boolean isContactSharingAvailable() {
+		return contactSharingAvailable;
+	}
+
+	public void setContactSharingAvailable(boolean contactSharingAvailable) {
+		this.contactSharingAvailable = contactSharingAvailable;
+	}
+
 	public String getWorkerCity() {
 		return workerCity;
 	}
@@ -293,6 +344,42 @@ public class CustomerBookingResponse {
 
 	public void setWorkerLocality(String workerLocality) {
 		this.workerLocality = workerLocality;
+	}
+
+	public String getWorkerIdentityVerificationStatus() {
+		return workerIdentityVerificationStatus;
+	}
+
+	public void setWorkerIdentityVerificationStatus(
+			String workerIdentityVerificationStatus) {
+		this.workerIdentityVerificationStatus =
+				workerIdentityVerificationStatus;
+	}
+
+	public String getWorkerSkillVerificationStatus() {
+		return workerSkillVerificationStatus;
+	}
+
+	public void setWorkerSkillVerificationStatus(
+			String workerSkillVerificationStatus) {
+		this.workerSkillVerificationStatus =
+				workerSkillVerificationStatus;
+	}
+
+	public String getEffectiveServiceStatus() {
+		return effectiveServiceStatus;
+	}
+
+	public void setEffectiveServiceStatus(String effectiveServiceStatus) {
+		this.effectiveServiceStatus = effectiveServiceStatus;
+	}
+
+	public Boolean getAppointmentManagementOpen() {
+		return appointmentManagementOpen;
+	}
+
+	public void setAppointmentManagementOpen(Boolean appointmentManagementOpen) {
+		this.appointmentManagementOpen = appointmentManagementOpen;
 	}
 
 	// --------------------------------------------------

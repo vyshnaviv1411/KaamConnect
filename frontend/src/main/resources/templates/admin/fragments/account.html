@@ -1,0 +1,42 @@
+<section class="kc-admin-workspace" th:fragment="account">
+    <div class="kc-admin-page-intro"><div><span class="kc-admin-section-label">ADMIN ACCOUNT</span><h2>Administrator profile</h2><p>Review and update your own administrator contact details.</p></div></div>
+    <article class="kc-admin-panel kc-admin-profile-panel" th:if="${adminProfile != null}">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">SIGNED-IN ADMIN</span><h3 th:text="${adminProfile.fullName}">Admin</h3></div><span class="kc-admin-badge" th:text="${adminProfile.accountStatus}">ACTIVE</span></div>
+        <div class="kc-admin-profile-photo">
+            <img th:if="${adminProfile.profilePhotoAvailable}"
+                 th:src="@{/admin/workspace/profile/photo}"
+                 alt="Administrator profile photo">
+            <div th:unless="${adminProfile.profilePhotoAvailable}"
+                 class="kc-admin-profile-photo-placeholder"
+                 aria-hidden="true">
+                <i class="bi bi-person"></i>
+            </div>
+            <div>
+                <strong>Profile photo</strong>
+                <p>Upload a JPEG or PNG image up to 5 MB.</p>
+                <form method="post" enctype="multipart/form-data"
+                      th:action="@{/admin/workspace/profile/photo}">
+                    <input type="file" name="file" accept="image/jpeg,image/png"
+                           required>
+                    <button class="kc-admin-button" type="submit">
+                        Upload photo
+                    </button>
+                </form>
+                <form method="post"
+                      th:action="@{/admin/workspace/profile/photo/delete}">
+                    <button class="kc-admin-button kc-admin-button-secondary"
+                            type="submit">Remove photo</button>
+                </form>
+            </div>
+        </div>
+        <form class="kc-admin-form-grid" method="post" th:action="@{/admin/workspace/profile}">
+            <label class="kc-admin-field"><span>Full name</span><input name="fullName" maxlength="100" required th:value="${adminProfile.fullName}"></label>
+            <label class="kc-admin-field"><span>Email</span><input type="email" disabled th:value="${adminProfile.email}"><small>Email is managed by the authentication account.</small></label>
+            <label class="kc-admin-field"><span>Phone number</span><input name="phone" type="tel" minlength="10" maxlength="15" pattern="[0-9+ -]{10,15}" required th:value="${adminProfile.phone}"></label>
+            <label class="kc-admin-field"><span>Role</span><input disabled th:value="${adminProfile.role}"></label>
+            <button class="kc-admin-button" type="submit">Save profile</button>
+        </form>
+        <p class="kc-admin-muted">Account created <span th:text="${adminProfile.createdAt}">date</span></p>
+    </article>
+    <div class="kc-admin-empty" th:if="${adminProfile == null}"><strong>Profile unavailable</strong><span>Your Admin profile could not be loaded.</span></div>
+</section>

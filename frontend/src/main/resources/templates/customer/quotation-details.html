@@ -40,7 +40,7 @@
                 <section class="kc-quotation-detail-hero">
                     <div>
                         <span class="kc-quotations-eyebrow">CUSTOMER WORKSPACE</span>
-                        <h1>Quotation Details</h1>
+                        <h1 th:text="${(quotation['bookedServiceName'] ?: 'Service') + ' · Quotation #' + quotation['quotationId']}">Service · Quotation #1</h1>
                         <p>Review the proposed work, itemized charges and terms before making your decision.</p>
                     </div>
 
@@ -74,11 +74,11 @@
                         </div>
                         <div>
                             <span>Submitted at</span>
-                            <strong th:text="${quotation['submittedAt'] != null ? quotation['submittedAt'] : 'Not available'}">Date</strong>
+                            <strong th:text="${quotation['submittedAtDisplay'] ?: 'Not available'}">Date</strong>
                         </div>
                         <div>
                             <span>Last updated</span>
-                            <strong th:text="${quotation['updatedAt'] != null ? quotation['updatedAt'] : 'Not available'}">Date</strong>
+                            <strong th:text="${quotation['updatedAtDisplay'] ?: 'Not available'}">Date</strong>
                         </div>
                     </div>
 
@@ -90,7 +90,7 @@
                     </div>
 
                     <p class="kc-quotation-work-description"
-                       th:text="${quotation['workDescription']}">
+                       th:text="${#strings.isEmpty(quotation['workDescription']) ? 'No work description provided.' : quotation['workDescription']}">
                         Work description
                     </p>
                 </section>
@@ -317,13 +317,90 @@
 
                         <p class="kc-quotation-muted">
                             These are the bill details currently attached to this quotation.
-                            Downloading quotation attachments is not available in this version.
                         </p>
                     </div>
 
                     <p class="kc-quotation-muted"
                        th:if="${quotation['materialBills'] == null or #lists.isEmpty(quotation['materialBills'])}">
                         No material bills have been attached to this quotation.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card"
+                         th:if="${inspectionFeePaymentError != null}">
+                    <h2>Inspection-fee payment</h2>
+                    <p class="kc-quotation-muted"
+                       th:text="${inspectionFeePaymentError}">
+                        Inspection-fee payment status is temporarily unavailable.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card"
+                         th:if="${inspectionFeePaymentEligible and inspectionFeePayment == null
+                             and booking != null and booking['inspectionFee'] != null}">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-cash-coin"></i> Inspection-fee payment</h2>
+                    </div>
+                    <p>
+                        This offline confirmation is available because the latest quotation was rejected and no repair job exists for it.
+                        Confirm only after paying the professional directly.
+                    </p>
+                    <div class="kc-quotation-cost-row">
+                        <span>Inspection fee from your booking</span>
+                        <strong>
+                            <span th:text="${booking['currencyCode']}">INR</span>
+                            <span th:text="${#numbers.formatDecimal(booking['inspectionFee'], 1, 2)}">0.00</span>
+                        </strong>
+                    </div>
+                    <form id="inspectionFeePaymentForm"
+                          class="kc-quotation-payment-form"
+                          th:attr="data-booking-id=${booking['bookingId']},
+                                   data-amount=${booking['inspectionFee']}">
+                        <label for="inspectionFeePaymentMethod">Offline payment method</label>
+                        <select id="inspectionFeePaymentMethod" name="paymentMethod" required>
+                            <option value="">Choose method</option>
+                            <option value="CASH">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="BANK_TRANSFER">Bank transfer</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                        <button type="submit" class="kc-quotation-action approve">
+                            Confirm offline payment
+                        </button>
+                        <div id="inspectionFeePaymentMessage"
+                             class="kc-quotation-action-message"
+                             role="status"
+                             aria-live="polite"></div>
+                    </form>
+                    <p class="kc-quotation-muted">
+                        KaamConnect does not process or settle this payment. The professional must also confirm the same payment.
+                    </p>
+                </section>
+
+                <section class="kc-quotation-detail-card"
+                         th:if="${inspectionFeePayment != null}">
+                    <div class="kc-quotation-detail-heading">
+                        <h2><i class="bi bi-cash-coin"></i> Inspection-fee payment</h2>
+                        <span class="kc-quotation-status"
+                              th:text="${#strings.replace(inspectionFeePayment.paymentStatus, '_', ' ')}">PENDING</span>
+                    </div>
+                    <p>
+                        Amount:
+                        <strong>
+                            <span th:text="${inspectionFeePayment.currencyCode}">INR</span>
+                            <span th:text="${#numbers.formatDecimal(inspectionFeePayment.amount, 1, 2)}">0.00</span>
+                        </strong>
+                    </p>
+                    <p th:text="${inspectionFeePayment.customerConfirmed
+                        ? 'You confirmed the offline payment.' : 'Your offline payment confirmation is pending.'}">
+                        Confirmation status
+                    </p>
+                    <p th:text="${inspectionFeePayment.workerConfirmed
+                        ? 'The professional confirmed the same offline payment.' : 'Waiting for the professional to confirm.'}">
+                        Professional confirmation status
+                    </p>
+                    <p class="kc-quotation-muted">
+                        These are confirmations between you and the professional, not a payment-gateway settlement.
                     </p>
                 </section>
 

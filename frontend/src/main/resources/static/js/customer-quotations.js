@@ -1,6 +1,87 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     // -----------------------------------------------------
+    // CUSTOMER INSPECTION-FEE OFFLINE CONFIRMATION
+    // -----------------------------------------------------
+
+    const inspectionPaymentForm =
+        document.getElementById("inspectionFeePaymentForm");
+
+    if (inspectionPaymentForm) {
+        inspectionPaymentForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const method = inspectionPaymentForm
+                .querySelector('[name="paymentMethod"]').value;
+            const amount = Number(inspectionPaymentForm.dataset.amount);
+            const bookingId = inspectionPaymentForm.dataset.bookingId;
+            const message = document.getElementById("inspectionFeePaymentMessage");
+            const button = inspectionPaymentForm.querySelector('button[type="submit"]');
+
+            if (!method || !Number.isFinite(amount) || amount <= 0 || !bookingId) {
+                if (message) {
+                    message.textContent = "The inspection-fee payment details are invalid.";
+                    message.classList.add("error");
+                }
+                return;
+            }
+
+            if (!window.confirm(
+                "Confirm only if you have actually paid this inspection fee directly to the professional. KaamConnect does not process this payment."
+            )) {
+                return;
+            }
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+            const headers = { "Accept": "application/json", "Content-Type": "application/json" };
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            button.disabled = true;
+            if (message) {
+                message.textContent = "Submitting your confirmation...";
+                message.classList.remove("error");
+            }
+
+            try {
+                const response = await fetch(
+                    `/customer/api/bookings/${bookingId}/inspection-fee-payment`,
+                    {
+                        method: "POST",
+                        headers,
+                        credentials: "same-origin",
+                        body: JSON.stringify({ paymentMethod: method, amount })
+                    }
+                );
+                const responseText = await response.text();
+                let data = {};
+                try {
+                    data = responseText ? JSON.parse(responseText) : {};
+                } catch {
+                    data = { message: responseText };
+                }
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || "Your payment confirmation could not be recorded."
+                    );
+                }
+                if (message) {
+                    message.textContent = "Your offline confirmation was recorded. Waiting for the professional's confirmation.";
+                }
+                window.setTimeout(() => window.location.reload(), 900);
+            } catch (error) {
+                if (message) {
+                    message.textContent = error.message;
+                    message.classList.add("error");
+                }
+                button.disabled = false;
+            }
+        });
+    }
+
+    // -----------------------------------------------------
     // QUOTATION LIST: SEARCH, FILTER AND PAGINATION
     // -----------------------------------------------------
 

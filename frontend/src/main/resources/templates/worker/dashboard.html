@@ -22,6 +22,16 @@
 
             <div class="kc-dashboard-content kc-worker-content">
 
+                <div class="alert alert-success" role="status"
+                     th:if="${workerSuccess != null}"
+                     th:text="${workerSuccess}"></div>
+                <div class="alert alert-danger" role="alert"
+                     th:if="${workerError != null}"
+                     th:text="${workerError}"></div>
+                <div class="alert alert-warning" role="alert"
+                     th:if="${workerLoadError != null}"
+                     th:text="${workerLoadError}"></div>
+
                 <!-- WORKER OVERVIEW -->
                 <th:block th:if="${isOverview}">
 
@@ -84,67 +94,132 @@
 
                     </section>
 
-                    <!-- WORK OVERVIEW SHORTCUTS -->
+                    <section class="kc-worker-section"
+                             th:if="${workerProfile != null}">
+                        <div class="kc-worker-section-heading">
+                            <div>
+                                <span class="kc-worker-section-label">PROFILE AND AVAILABILITY</span>
+                                <h2>Your professional status</h2>
+                            </div>
+                            <a class="kc-worker-text-link"
+                               th:href="@{/worker/dashboard(tab='profile')}">
+                                Manage profile
+                            </a>
+                        </div>
+                        <div class="worker-status-grid">
+                            <article class="worker-status-card">
+                                <span>Identity verification</span>
+                                <strong th:text="${workerProfile.identityVerificationStatus}">
+                                    NOT_SUBMITTED
+                                </strong>
+                            </article>
+                            <article class="worker-status-card">
+                                <span>Skills verification</span>
+                                <strong th:text="${workerProfile.skillVerificationStatus}">
+                                    NOT_SUBMITTED
+                                </strong>
+                            </article>
+                            <article class="worker-status-card"
+                                     th:if="${workerAvailabilityStatus != null}">
+                                <span>Overall availability</span>
+                                <strong th:text="${workerAvailabilityStatus.availableForWork} ? 'Available' : 'Not available'">
+                                    Available
+                                </strong>
+                            </article>
+                            <article class="worker-status-card"
+                                     th:if="${workerActiveServices != null}">
+                                <span>Active services</span>
+                                <strong th:text="${#lists.size(workerActiveServices)}">0</strong>
+                            </article>
+                            <article class="worker-status-card"
+                                     th:if="${workerActiveServiceAreas != null}">
+                                <span>Active service areas</span>
+                                <strong th:text="${#lists.size(workerActiveServiceAreas)}">0</strong>
+                            </article>
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='travel')}">
+                                <span>Approved travel origin</span>
+                                <strong th:text="${workerTravelOriginActive
+                                    ? workerTravelOrigin['addressLine']
+                                    : 'Not set'}">Not set</strong>
+                            </a>
+                            <a class="worker-status-card"
+                               th:if="${workerTravelOriginRequestsLoaded}"
+                               th:href="@{/worker/dashboard(tab='travel')}">
+                                <span>Latest origin request</span>
+                                <strong th:text="${workerLatestTravelOriginRequest != null
+                                    ? workerLatestTravelOriginRequest.status
+                                    : 'No requests'}">No requests</strong>
+                            </a>
+                            <article class="worker-status-card"
+                                     th:if="${workerDashboardStats != null}">
+                                <span>Customer rating</span>
+                                <strong th:text="${workerDashboardStats.path('averageRating').asText('No reviews')}">
+                                    No reviews
+                                </strong>
+                            </article>
+                            <article class="worker-status-card"
+                                     th:if="${workerDashboardStats != null}">
+                                <span>Review count</span>
+                                <strong th:text="${workerDashboardStats.path('reviewCount').asLong()}">0</strong>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- WORK PIPELINE -->
                     <section class="kc-worker-section">
 
                         <div class="kc-worker-section-heading">
                             <div>
                                 <span class="kc-worker-section-label">YOUR WORK AT A GLANCE</span>
-                                <h2>Keep your work moving</h2>
-                                <p>Quick access to the most important parts of your professional workspace.</p>
+                                <h2>Work pipeline</h2>
+                                <p>Live totals from your bookings, inspections, quotations and jobs.</p>
                             </div>
                         </div>
 
-                        <div class="kc-worker-action-grid">
-
-                            <a th:href="@{/worker/dashboard(tab='requests')}"
-                               class="kc-worker-action-card">
-                                <span class="kc-worker-action-icon worker-tone-sage">
-                                    <i class="bi bi-inbox"></i>
-                                </span>
-                                <span class="kc-worker-action-copy">
-                                    <strong>Booking Requests</strong>
-                                    <small>Review and respond to incoming service requests.</small>
-                                </span>
-                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                        <div class="worker-status-grid">
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='requests')}">
+                                <span>Booking requests</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('bookingRequests').asLong()
+                                    : '—'}">—</strong>
                             </a>
-
-                            <a th:href="@{/worker/dashboard(tab='inspections')}"
-                               class="kc-worker-action-card">
-                                <span class="kc-worker-action-icon worker-tone-blue">
-                                    <i class="bi bi-clipboard-check"></i>
-                                </span>
-                                <span class="kc-worker-action-copy">
-                                    <strong>Inspections</strong>
-                                    <small>Organize customer visits and inspection details.</small>
-                                </span>
-                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='inspections')}">
+                                <span>Pending inspections</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('pendingInspections').asLong()
+                                    : '—'}">—</strong>
                             </a>
-
-                            <a th:href="@{/worker/dashboard(tab='quotations')}"
-                               class="kc-worker-action-card">
-                                <span class="kc-worker-action-icon worker-tone-peach">
-                                    <i class="bi bi-receipt"></i>
-                                </span>
-                                <span class="kc-worker-action-copy">
-                                    <strong>Quotations</strong>
-                                    <small>Prepare, submit and manage your quotations.</small>
-                                </span>
-                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='quotations')}">
+                                <span>Quotations awaiting customer</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('quotationsAwaitingCustomer').asLong()
+                                    : '—'}">—</strong>
                             </a>
-
-                            <a th:href="@{/worker/dashboard(tab='active-jobs')}"
-                               class="kc-worker-action-card">
-                                <span class="kc-worker-action-icon worker-tone-lavender">
-                                    <i class="bi bi-tools"></i>
-                                </span>
-                                <span class="kc-worker-action-copy">
-                                    <strong>Active Jobs</strong>
-                                    <small>Keep track of accepted and ongoing work.</small>
-                                </span>
-                                <i class="bi bi-arrow-up-right worker-card-arrow"></i>
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='active-jobs')}">
+                                <span>Active jobs</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('activeJobs').asLong()
+                                    : '—'}">—</strong>
                             </a>
-
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='active-jobs')}">
+                                <span>Completed jobs</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('completedJobs').asLong()
+                                    : '—'}">—</strong>
+                            </a>
+                            <a class="worker-status-card"
+                               th:href="@{/worker/dashboard(tab='requests')}">
+                                <span>Upcoming appointments</span>
+                                <strong th:text="${workerDashboardStats != null
+                                    ? workerDashboardStats.path('upcomingAppointments').asLong()
+                                    : '—'}">—</strong>
+                            </a>
                         </div>
 
                     </section>
@@ -202,83 +277,6 @@
 
                     </section>
 
-                    <!-- PROFESSIONAL GROWTH -->
-                    <section class="kc-worker-section">
-
-                        <div class="kc-worker-section-heading">
-                            <div>
-                                <span class="kc-worker-section-label">BUILD YOUR PROFESSIONAL PRESENCE</span>
-                                <h2>Your professional toolkit</h2>
-                                <p>Keep your profile, services and work preferences up to date.</p>
-                            </div>
-                        </div>
-
-                        <div class="kc-worker-tool-grid">
-
-                            <a th:href="@{/worker/dashboard(tab='profile')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-peach">
-                                    <i class="bi bi-person-badge"></i>
-                                </span>
-                                <strong>Professional Profile</strong>
-                                <span>Manage your personal and professional details.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                            <a th:href="@{/worker/dashboard(tab='services')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-sage">
-                                    <i class="bi bi-wrench-adjustable"></i>
-                                </span>
-                                <strong>My Services</strong>
-                                <span>Manage your skills and service offerings.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                            <a th:href="@{/worker/dashboard(tab='service-areas')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-blue">
-                                    <i class="bi bi-geo-alt"></i>
-                                </span>
-                                <strong>Service Areas</strong>
-                                <span>Manage the locations where you work.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                            <a th:href="@{/worker/dashboard(tab='availability')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-yellow">
-                                    <i class="bi bi-calendar-week"></i>
-                                </span>
-                                <strong>Availability</strong>
-                                <span>Configure your working days and time slots.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                            <a th:href="@{/worker/dashboard(tab='verification')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-lavender">
-                                    <i class="bi bi-shield-check"></i>
-                                </span>
-                                <strong>Verification</strong>
-                                <span>Manage identity and professional documents.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                            <a th:href="@{/worker/dashboard(tab='travel')}"
-                               class="kc-worker-tool-card">
-                                <span class="kc-worker-tool-icon worker-tone-peach">
-                                    <i class="bi bi-signpost-2"></i>
-                                </span>
-                                <strong>Travel Settings</strong>
-                                <span>Manage your travel origin and service travel details.</span>
-                                <i class="bi bi-arrow-up-right"></i>
-                            </a>
-
-                        </div>
-
-                    </section>
-
                     <!-- REVIEWS -->
                     <section class="kc-worker-review-banner">
 
@@ -304,30 +302,45 @@
 
                 </th:block>
 
-                <!-- OTHER WORKER TABS: FEATURE PAGES WILL BE BUILT IN THEIR MODULE BATCHES -->
-                <section class="kc-worker-placeholder" th:unless="${isOverview}">
-
-                    <div class="kc-worker-placeholder-icon">
-                        <i class="bi bi-hammer"></i>
-                    </div>
-
-                    <span class="kc-worker-section-label">YOUR PROFESSIONAL WORKSPACE</span>
-
-                    <h2 th:text="${pageTitle}">Worker workspace</h2>
-
-                    <p>
-                        This workspace is part of KaamConnect's worker platform.
-                        Its complete functionality and backend integration will
-                        be implemented in the dedicated Worker module batches.
-                    </p>
-
-                    <a th:href="@{/worker/dashboard(tab='overview')}"
-                       class="kc-worker-btn-dark">
-                        <i class="bi bi-arrow-left"></i>
-                        Back to Overview
-                    </a>
-
-                </section>
+                <th:block th:if="${activeTab == 'profile'}">
+                    <th:block th:replace="~{worker/fragments/profile :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'services'}">
+                    <th:block th:replace="~{worker/fragments/services :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'verification'}">
+                    <th:block th:replace="~{worker/fragments/verification :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'service-areas'}">
+                    <th:block th:replace="~{worker/fragments/service-areas :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'travel'}">
+                    <th:block th:replace="~{worker/fragments/travel :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'availability'}">
+                    <th:block th:replace="~{worker/fragments/availability :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'requests'}">
+                    <th:block th:replace="~{worker/fragments/requests :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'inspections'}">
+                    <th:block th:replace="~{worker/fragments/inspections :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'quotations'}">
+                    <th:block th:replace="~{worker/fragments/quotations :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'active-jobs'}">
+                    <th:block th:replace="~{worker/fragments/jobs :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'opportunities'}">
+                    <th:block th:replace="~{worker/fragments/opportunities :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'interests'}">
+                    <th:block th:replace="~{worker/fragments/interests :: content}"></th:block>
+                </th:block>
+                <th:block th:if="${activeTab == 'reviews'}">
+                    <th:block th:replace="~{worker/fragments/reviews :: content}"></th:block>
+                </th:block>
 
             </div>
         </main>
@@ -336,6 +349,8 @@
     <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
     <script th:src="@{/js/dashboard.js}"></script>
     <script th:src="@{/js/worker-i18n.js}"></script>
+    <script th:src="@{/js/worker-lifecycle.js}"></script>
+    <script th:src="@{/js/worker-travel-location.js}"></script>
 
 </body>
 </html>

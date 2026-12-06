@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 import com.example.demo.dto.QuotationRequest;
 import com.example.demo.dto.QuotationResponse;
 import com.example.demo.entity.Role;
@@ -46,6 +48,15 @@ public class WorkerQuotationController {
         }
 
         return user.getUserId();
+    }
+
+    @GetMapping("/quotations")
+    public ResponseEntity<List<QuotationResponse>> getMyQuotations(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                quotationService.getWorkerQuotations(
+                        getLoggedInWorkerId(authentication)));
     }
 
     @PostMapping("/inspections/{inspectionId}/quotations")

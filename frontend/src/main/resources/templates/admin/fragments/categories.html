@@ -1,0 +1,60 @@
+<section class="kc-admin-workspace" th:fragment="categories">
+    <div class="kc-admin-page-intro">
+        <div><span class="kc-admin-section-label">PLATFORM SETTINGS</span><h2>Service categories</h2><p>Manage categories and their specialisations without changing their existing relationships.</p></div>
+    </div>
+    <div class="kc-admin-split-layout">
+        <section class="kc-admin-panel">
+            <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">CREATE</span><h3>New category</h3></div></div>
+            <form class="kc-admin-form-grid" method="post" th:action="@{/admin/workspace/categories}">
+                <label class="kc-admin-field"><span>Category name</span><input name="categoryName" maxlength="100" required></label>
+                <label class="kc-admin-field kc-admin-field-wide"><span>Description</span><textarea name="description" maxlength="500" rows="3"></textarea></label>
+                <button class="kc-admin-button" type="submit">Create category</button>
+            </form>
+            <div class="kc-admin-list-stack">
+                <article class="kc-admin-list-row" th:each="category : ${adminCategories}">
+                    <div><strong th:text="${category.categoryName}">Category</strong><small th:text="${category.description}">Description</small><span class="kc-admin-badge" th:text="${category.active ? 'Active' : 'Inactive'}">Active</span></div>
+                    <a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/dashboard(tab='categories', categoryId=${category.categoryId})}">Manage</a>
+                </article>
+                <div class="kc-admin-empty" th:if="${#lists.isEmpty(adminCategories)}"><strong>No categories returned</strong></div>
+            </div>
+        </section>
+
+        <section class="kc-admin-panel">
+            <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">EDIT</span><h3 th:text="${adminSelectedCategory != null ? adminSelectedCategory.categoryName : 'Choose a category'}">Choose a category</h3></div></div>
+            <form class="kc-admin-form-grid" method="post" th:if="${adminSelectedCategory != null}" th:action="@{/admin/workspace/categories/{id}(id=${adminSelectedCategory.categoryId})}">
+                <label class="kc-admin-field"><span>Category name</span><input name="categoryName" maxlength="100" required th:value="${adminSelectedCategory.categoryName}"></label>
+                <label class="kc-admin-field kc-admin-field-wide"><span>Description</span><textarea name="description" maxlength="500" rows="3" th:text="${adminSelectedCategory.description}"></textarea></label>
+                <button class="kc-admin-button" type="submit">Save category</button>
+            </form>
+            <form method="post" th:if="${adminSelectedCategory != null}" th:action="@{/admin/workspace/categories/{id}/status(id=${adminSelectedCategory.categoryId})}" data-confirm="Change this category's availability?">
+                <input type="hidden" name="active" th:value="${!adminSelectedCategory.active}">
+                <button class="kc-admin-button kc-admin-button-light" type="submit" th:text="${adminSelectedCategory.active ? 'Deactivate category' : 'Activate category'}">Change status</button>
+            </form>
+            <div th:if="${adminSelectedCategory != null}" class="kc-admin-divider"></div>
+            <div th:if="${adminSelectedCategory != null}">
+                <h4>Specialisations</h4>
+                <div class="kc-admin-list-stack">
+                    <article class="kc-admin-list-row" th:each="item : ${adminSpecialisations}">
+                        <form class="kc-admin-specialisation-form" method="post" th:action="@{/admin/workspace/specialisations/{id}(id=${item.specialisationId})}">
+                            <input type="hidden" name="categoryId" th:value="${adminSelectedCategory.categoryId}">
+                            <label class="kc-admin-field"><span>Name</span><input name="specialisationName" maxlength="100" required th:value="${item.specialisationName}"></label>
+                            <label class="kc-admin-field"><span>Description</span><input name="description" maxlength="500" th:value="${item.description}"></label>
+                            <button class="kc-admin-button kc-admin-button-light" type="submit">Save</button>
+                        </form>
+                        <form method="post" th:action="@{/admin/workspace/specialisations/{id}/status(id=${item.specialisationId})}" data-confirm="Change this specialisation's availability?">
+                            <input type="hidden" name="categoryId" th:value="${adminSelectedCategory.categoryId}">
+                            <input type="hidden" name="active" th:value="${!item.active}">
+                            <button class="kc-admin-button kc-admin-button-light" type="submit" th:text="${item.active ? 'Deactivate' : 'Activate'}">Status</button>
+                        </form>
+                    </article>
+                    <div class="kc-admin-empty" th:if="${#lists.isEmpty(adminSpecialisations)}"><span>No specialisations are mapped to this category yet.</span></div>
+                </div>
+                <form class="kc-admin-form-grid kc-admin-add-form" method="post" th:action="@{/admin/workspace/categories/{id}/specialisations(id=${adminSelectedCategory.categoryId})}">
+                    <label class="kc-admin-field"><span>New specialisation</span><input name="specialisationName" maxlength="100" required></label>
+                    <label class="kc-admin-field"><span>Description</span><input name="description" maxlength="500"></label>
+                    <button class="kc-admin-button" type="submit">Add specialisation</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</section>

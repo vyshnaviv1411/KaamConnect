@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 import com.example.demo.dto.OpportunityRepostRequest;
 import java.util.List;
+import java.time.LocalDate;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,9 +10,14 @@ import org.springframework.web.bind.annotation.*;
 
 import com.example.demo.dto.OpportunityRequest;
 import com.example.demo.dto.OpportunityResponse;
+import com.example.demo.dto.OpportunityBookingRequest;
+import com.example.demo.dto.CustomerInspectionFeeQuoteResponse;
+import com.example.demo.dto.CustomerBookingResponse;
+import com.example.demo.dto.WorkerDailySlotsResponse;
 import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.service.OpportunityService;
+import com.example.demo.service.BookingService;
 import com.example.demo.service.UserService;
 
 import jakarta.validation.Valid;
@@ -21,13 +27,16 @@ import jakarta.validation.Valid;
 public class CustomerOpportunityController {
 
     private final OpportunityService opportunityService;
+    private final BookingService bookingService;
     private final UserService userService;
 
     public CustomerOpportunityController(
             OpportunityService opportunityService,
+            BookingService bookingService,
             UserService userService) {
 
         this.opportunityService = opportunityService;
+        this.bookingService = bookingService;
         this.userService = userService;
     }
 
@@ -77,6 +86,33 @@ public class CustomerOpportunityController {
         return ResponseEntity.ok(
                 opportunityService.getCustomerOpportunities(
                         getLoggedInCustomerId(authentication)));
+    }
+
+    @GetMapping("/{opportunityId}/inspection-fee")
+    public ResponseEntity<CustomerInspectionFeeQuoteResponse> getInspectionFee(
+            Authentication authentication,
+            @PathVariable Long opportunityId) {
+        return ResponseEntity.ok(bookingService.getOpportunityInspectionFeeQuote(
+                getLoggedInCustomerId(authentication), opportunityId));
+    }
+
+    @GetMapping("/{opportunityId}/availability")
+    public ResponseEntity<WorkerDailySlotsResponse> getInspectionAvailability(
+            Authentication authentication,
+            @PathVariable Long opportunityId,
+            @RequestParam LocalDate date) {
+        return ResponseEntity.ok(bookingService.getOpportunityDailySlots(
+                getLoggedInCustomerId(authentication), opportunityId, date));
+    }
+
+    @PostMapping("/{opportunityId}/inspection-booking")
+    public ResponseEntity<CustomerBookingResponse> createInspectionBooking(
+            Authentication authentication,
+            @PathVariable Long opportunityId,
+            @RequestBody OpportunityBookingRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                bookingService.createOpportunityInspectionBooking(
+                        getLoggedInCustomerId(authentication), opportunityId, request));
     }
 
     @GetMapping("/{opportunityId}")

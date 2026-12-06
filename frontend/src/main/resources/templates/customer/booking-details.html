@@ -43,12 +43,23 @@
                 </a>
             </section>
 
+            <div class="alert alert-success"
+                 th:if="${param.contactSharingUpdated != null}">
+                Contact-sharing preference saved.
+            </div>
+            <div class="alert alert-danger"
+                 th:if="${param.contactSharingUpdateFailed != null}">
+                We couldn't save your contact-sharing preference. Please try again.
+            </div>
+
             <div th:if="${booking != null}">
 
                 <section class="kc-details-hero">
                     <div>
                         <span class="kc-details-eyebrow">CUSTOMER WORKSPACE</span>
-                        <h1>Booking Details</h1>
+                        <h1 th:text="${(booking['specialisationName'] ?: 'Service booking') + ' · Booking #' + booking['bookingId']}">
+                            Service booking · Booking #1
+                        </h1>
                         <p>
                             Review your service request, professional,
                             appointment and inspection fee information.
@@ -63,17 +74,38 @@
 
                 <section class="kc-details-status-card">
                     <div>
-                        <span class="kc-details-label">BOOKING STATUS</span>
-                        <h2 th:text="${booking['bookingStatus']}">REQUESTED</h2>
-                        <p>Current status of this service booking</p>
+                        <span class="kc-details-label">SERVICE STATUS</span>
+                        <h2 th:text="${#strings.replace(booking['effectiveServiceStatus'] ?: booking['bookingStatus'], '_', ' ')}">REQUESTED</h2>
+                        <p>
+                            Booking reference status:
+                            <span th:text="${#strings.replace(booking['bookingStatus'], '_', ' ')}">REQUESTED</span>
+                        </p>
                     </div>
 
                     <span class="kc-details-status"
-                          th:classappend="${' status-' + #strings.toLowerCase(booking['bookingStatus'])}"
-                          th:text="${booking['bookingStatus']}">
+                          th:classappend="${' status-' + #strings.toLowerCase(booking['effectiveServiceStatus'] ?: booking['bookingStatus'])}"
+                          th:text="${#strings.replace(booking['effectiveServiceStatus'] ?: booking['bookingStatus'], '_', ' ')}">
                         REQUESTED
                     </span>
                 </section>
+                <p th:if="${booking['appointmentManagementOpen'] != true}">
+                    Continue your service in
+                    <a th:if="${#strings.startsWith(booking['effectiveServiceStatus'], 'INSPECTION')}"
+                       th:href="@{/customer/dashboard(tab='inspections')}">Inspections</a>
+                    <a th:if="${booking['effectiveServiceStatus'] == 'REPAIR_PENDING'
+                                or booking['effectiveServiceStatus'] == 'QUOTATION_REJECTED'
+                                or booking['effectiveServiceStatus'] == 'QUOTATION_EXPIRED'}"
+                       th:href="@{/customer/dashboard(tab='quotations')}">Quotations</a>
+                    <a th:if="${booking['effectiveServiceStatus'] == 'JOB_NOT_STARTED'
+                                or booking['effectiveServiceStatus'] == 'REPAIR_CANCELLED'}"
+                       th:href="@{/customer/dashboard(tab='jobs')}">My Jobs</a>
+                    <a th:if="${booking['effectiveServiceStatus'] == 'IN_PROGRESS'
+                                or booking['effectiveServiceStatus'] == 'COMPLETION_PENDING'
+                                or booking['effectiveServiceStatus'] == 'COMPLETED'}"
+                       th:href="@{/customer/dashboard(tab='jobs')}">My Jobs</a>
+                    <a th:if="${booking['effectiveServiceStatus'] == 'ACCEPTED'}"
+                       th:href="@{/customer/dashboard(tab='inspections')}">Inspections</a>.
+                </p>
 
                 <div class="kc-details-grid">
 
@@ -102,18 +134,38 @@
                         <h3><i class="bi bi-person-badge"></i> Your professional</h3>
 
                         <div class="kc-details-professional">
+                            <img th:if="${booking['workerProfilePhoto'] != null}"
+                                 class="kc-details-avatar kc-booked-professional-photo"
+                                 style="object-fit: cover"
+                                 th:src="@{/customer/bookings/{id}/professional/photo(id=${booking['bookingId']})}"
+                                 alt="Professional profile photo">
                             <div class="kc-details-avatar"
-							     th:text="${#strings.isEmpty(booking['workerName']) ? 'P' : #strings.substring(booking['workerName'], 0, 1)}">
-							    P
-							</div>
+                                 th:if="${booking['workerProfilePhoto'] != null}"
+                                 hidden
+                                 th:text="${#strings.isEmpty(booking['workerName']) ? 'P' : #strings.substring(booking['workerName'], 0, 1)}">P</div>
+                            <div class="kc-details-avatar"
+                                 th:unless="${booking['workerProfilePhoto'] != null}"
+                                 th:text="${#strings.isEmpty(booking['workerName']) ? 'P' : #strings.substring(booking['workerName'], 0, 1)}">P</div>
 
                             <div>
                                 <strong th:text="${booking['workerName'] ?: 'Professional details unavailable'}">Arjun Kumar</strong>
                                 <span th:text="${booking['workerProfession'] ?: 'Service professional'}">Electrician</span>
+                                <span class="badge text-bg-success"
+                                      th:if="${booking['workerIdentityVerificationStatus'] == 'VERIFIED'
+                                              and booking['workerSkillVerificationStatus'] == 'VERIFIED'}">
+                                    Identity and skills verified
+                                </span>
                             </div>
                         </div>
 
                         <div class="kc-details-fields">
+                            <div>
+                                <span>Booked service</span>
+                                <strong th:text="${booking['specialisationName'] ?: booking['categoryName'] ?: 'Not available'}">
+                                    Service
+                                </strong>
+                            </div>
+
                             <div>
                                 <span>Specialisation</span>
                                 <strong th:text="${booking['workerSpecialization'] ?: 'Not available'}">Electrical</strong>
@@ -124,11 +176,109 @@
                                 <strong th:text="${booking['workerExperienceYears'] != null ? booking['workerExperienceYears'] + ' years' : 'Not available'}">5 years</strong>
                             </div>
 
+                            <div>
+                                <span>Completed jobs</span>
+                                <strong th:text="${booking['workerCompletedJobsCount'] != null ? booking['workerCompletedJobsCount'] : 'Not available'}">Not available</strong>
+                            </div>
+
+                            <div class="kc-details-full">
+                                <span>Skills</span>
+                                <strong th:if="${booking['workerSkills'] != null
+                                        and !#lists.isEmpty(booking['workerSkills'])}">
+                                    <span th:each="skill, stat : ${booking['workerSkills']}"
+                                          th:text="${skill + (stat.last ? '' : ', ')}">Skill</span>
+                                </strong>
+                                <strong th:if="${booking['workerSkills'] == null
+                                        or #lists.isEmpty(booking['workerSkills'])}">
+                                    No additional skills are listed.
+                                </strong>
+                            </div>
+
                             <div class="kc-details-full">
                                 <span>Professional location</span>
-                                <strong th:text="${(booking['workerLocality'] ?: '') + (booking['workerCity'] != null ? ', ' + booking['workerCity'] : '')}">Hanamkonda, Warangal</strong>
+                                <strong th:text="${(booking['workerLocality'] ?: 'Not available') + (booking['workerCity'] != null ? ', ' + booking['workerCity'] : '')}">Hanamkonda, Warangal</strong>
+                            </div>
+
+                            <div class="kc-details-full"
+                                 th:if="${workerReviewSummary != null
+                                         and workerReviewSummary['totalReviews'] != null}">
+                                <span>Customer ratings</span>
+                                <strong>
+                                    <span th:if="${workerReviewSummary['averageRating'] != null}"
+                                          th:text="${#numbers.formatDecimal(workerReviewSummary['averageRating'], 1, 1) + ' / 5'}">
+                                        Rating
+                                    </span>
+                                    <span th:if="${workerReviewSummary['averageRating'] == null}">
+                                        No ratings yet
+                                    </span>
+                                    ·
+                                    <span th:text="${workerReviewSummary['totalReviews'] + ' reviews'}">
+                                        Reviews
+                                    </span>
+                                </strong>
+                            </div>
+
+                            <div class="kc-details-full"
+                                 th:if="${booking['workerIdentityVerificationStatus'] != null
+                                         or booking['workerSkillVerificationStatus'] != null}">
+                                <span>Verification status</span>
+                                <strong>
+                                    Identity:
+                                    <span th:text="${booking['workerIdentityVerificationStatus'] ?: 'Not available'}">Not available</span>
+                                    · Skills:
+                                    <span th:text="${booking['workerSkillVerificationStatus'] ?: 'Not available'}">Not available</span>
+                                </strong>
                             </div>
                         </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a class="btn btn-outline-primary"
+                               th:if="${booking['workerPhone'] != null}"
+                               th:href="${'tel:' + booking['workerPhone']}">
+                                <i class="bi bi-telephone me-1"></i> Call Professional
+                            </a>
+                            <span class="text-secondary align-self-center"
+                                  th:if="${booking['workerPhone'] == null}">
+                                Phone number is unavailable or not shared.
+                            </span>
+                            <a class="btn btn-outline-secondary"
+                               th:href="@{/customer/bookings/{id}/professional(id=${booking['bookingId']})}">
+                                <i class="bi bi-person-lines-fill me-1"></i> View Profile
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="kc-details-card"
+                             th:if="${booking['contactSharingAvailable'] == true
+                                     or booking['customerContactSharingConsent'] == true}">
+                        <h3><i class="bi bi-shield-check"></i> Contact sharing</h3>
+                        <form method="post"
+                              th:if="${booking['contactSharingAvailable'] == true}"
+                              th:action="@{/customer/bookings/{id}/contact-sharing-consent(id=${booking['bookingId']})}">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       name="consent" value="true"
+                                       id="customerContactSharingConsent"
+                                       th:checked="${booking['customerContactSharingConsent'] == true}">
+                                <label class="form-check-label"
+                                       for="customerContactSharingConsent">
+                                    I agree to share my mobile number with the assigned service participant for service-related communication.
+                                </label>
+                            </div>
+                            <button class="btn btn-outline-primary btn-sm mt-2" type="submit">
+                                Save contact preference
+                            </button>
+                        </form>
+                        <form method="post"
+                              th:if="${booking['contactSharingAvailable'] != true
+                                      and booking['customerContactSharingConsent'] == true}"
+                              th:action="@{/customer/bookings/{id}/contact-sharing-consent(id=${booking['bookingId']})}">
+                            <input type="hidden" name="consent" value="false">
+                            <p class="mb-2">Your number is no longer shared for this service.</p>
+                            <button class="btn btn-outline-danger btn-sm" type="submit">
+                                Revoke contact-sharing consent
+                            </button>
+                        </form>
                     </section>
 
                     <section class="kc-details-card">
@@ -136,13 +286,12 @@
 
                         <div class="kc-details-fields">
                             <div class="kc-details-full">
-                                <span>Appointment start</span>
-                                <strong th:text="${booking['appointmentStartDateTime'] ?: 'Not available'}">Date and time</strong>
-                            </div>
-
-                            <div class="kc-details-full">
-                                <span>Appointment end</span>
-                                <strong th:text="${booking['appointmentEndDateTime'] ?: 'Not available'}">Date and time</strong>
+                                <span>Appointment</span>
+                                <strong>
+                                    <span th:text="${booking['appointmentDateDisplay']}">Date</span>
+                                    ·
+                                    <span th:text="${booking['appointmentTimeRangeDisplay']}">Time range</span>
+                                </strong>
                             </div>
 
                             <div>
@@ -170,6 +319,7 @@
 					         th:attr="
 					            data-booking-id=${booking['bookingId']},
 					            data-booking-status=${booking['bookingStatus']},
+					            data-appointment-management-open=${booking['appointmentManagementOpen']},
 					            data-appointment-start=${booking['appointmentStartDateTime']},
 					            data-reschedule-status=${booking['rescheduleStatus']},
 					            data-requested-by=${booking['rescheduleRequestedBy']},
@@ -319,7 +469,7 @@
                     <div class="kc-details-fee-rows">
                         <div>
                             <span>Base inspection fee</span>
-                            <strong th:text="${booking['baseInspectionFee'] != null ? '₹' + booking['baseInspectionFee'] : 'Not available'}">₹39</strong>
+                            <strong th:text="${booking['baseInspectionFeeDisplay'] != 'Not available' ? '₹' + booking['baseInspectionFeeDisplay'] : 'Not available'}">₹39.00</strong>
                         </div>
 
                         <div>
@@ -329,23 +479,23 @@
 
                         <div>
                             <span>Travel charge per km</span>
-                            <strong th:text="${booking['travelChargePerKm'] != null ? '₹' + booking['travelChargePerKm'] : 'Not available'}">₹5</strong>
+                            <strong th:text="${booking['travelChargePerKmDisplay'] != 'Not available' ? '₹' + booking['travelChargePerKmDisplay'] : 'Not available'}">₹5.00</strong>
                         </div>
 
                         <div>
                             <span>Travel charge</span>
-                            <strong th:text="${booking['travelCharge'] != null ? '₹' + booking['travelCharge'] : 'Not available'}">₹58.13</strong>
+                            <strong th:text="${booking['travelChargeDisplay'] != 'Not available' ? '₹' + booking['travelChargeDisplay'] : 'Not available'}">₹58.13</strong>
                         </div>
 
                         <div>
                             <span>Raw inspection fee</span>
-                            <strong th:text="${booking['rawInspectionFee'] != null ? '₹' + booking['rawInspectionFee'] : 'Not available'}">₹97.13</strong>
+                            <strong th:text="${booking['rawInspectionFeeDisplay'] != 'Not available' ? '₹' + booking['rawInspectionFeeDisplay'] : 'Not available'}">₹97.13</strong>
                         </div>
                     </div>
 
                     <div class="kc-details-fee-total">
                         <span>Final inspection fee</span>
-                        <strong th:text="${booking['inspectionFee'] != null ? '₹' + booking['inspectionFee'] : 'Not available'}">₹97</strong>
+                        <strong th:text="${booking['inspectionFeeDisplay'] != 'Not available' ? '₹' + booking['inspectionFeeDisplay'] : 'Not available'}">₹97.00</strong>
                     </div>
 
                     <p class="kc-details-fee-note"
@@ -360,17 +510,17 @@
                     <div class="kc-details-fields">
                         <div>
                             <span>Booking created</span>
-                            <strong th:text="${booking['createdAt'] ?: 'Not available'}">Date</strong>
+                            <strong th:text="${booking['createdAtDisplay']}">Date</strong>
                         </div>
 
                         <div>
                             <span>Fee accepted at</span>
-                            <strong th:text="${booking['inspectionFeeAcceptedAt'] ?: 'Not available'}">Date</strong>
+                            <strong th:text="${booking['inspectionFeeAcceptedAtDisplay']}">Date</strong>
                         </div>
 
                         <div>
                             <span>Currency</span>
-                            <strong th:text="${booking['currencyCode'] ?: 'INR'}">INR</strong>
+                            <strong th:text="${booking['currencyCode'] == 'INR' ? 'Indian Rupee (₹)' : booking['currencyCode']}">Indian Rupee (₹)</strong>
                         </div>
 
                         <div>
@@ -395,6 +545,6 @@
 <th:block th:replace="~{fragments/scripts :: scripts}"></th:block>
 <script th:src="@{/js/dashboard.js}"></script>
 <script th:src="@{/js/booking-reschedule.js}"></script>
-
+<script th:src="@{/js/booked-professional-profile.js}"></script>
 </body>
 </html>

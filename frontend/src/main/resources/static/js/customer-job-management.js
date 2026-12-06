@@ -113,7 +113,7 @@
         }
 
         const message = action === "accept"
-            ? "Select this worker? The opportunity will become FILLED and other pending interests will be rejected. This does not create a booking."
+            ? "Select this worker? The opportunity will become assigned and other pending interests will be rejected. You can then confirm an inspection time and its charges."
             : "Reject this worker's interest?";
 
         if (!window.confirm(message)) {
@@ -140,7 +140,7 @@
 
             window.alert(
                 action === "accept"
-                    ? "Worker selected. Continue through the booking workflow separately."
+                    ? "Worker selected. Review the inspection charges and choose an available time below."
                     : "Worker interest rejected."
             );
 
@@ -543,6 +543,149 @@
 
 	            submitButton.disabled = false;
 	            submitButton.querySelector("span").textContent = "Repost opportunity";
+	        }
+	    });
+	}
+
+	// -----------------------------------------------------
+	// ASSIGNED CUSTOM JOB INSPECTION BOOKING
+	// -----------------------------------------------------
+
+	const opportunityBooking = document.getElementById("kcOpportunityBooking");
+
+	if (opportunityBooking) {
+	    const opportunityId = opportunityBooking.dataset.jobId;
+	    const feeMessage = document.getElementById("kcOpportunityFeeMessage");
+	    const feeButton = document.getElementById("kcOpportunityLoadFee");
+	    const feeBreakdown = document.getElementById("kcOpportunityFeeBreakdown");
+	    const dateInput = document.getElementById("kcOpportunityDate");
+	    const slotSelect = document.getElementById("kcOpportunitySlot");
+	    const acceptedCheckbox = document.getElementById("kcOpportunityFeeAccepted");
+	    const confirmButton = document.getElementById("kcOpportunityConfirmBooking");
+	    let feeQuote = null;
+	    let availableSlots = [];
+
+	    const today = new Date();
+	    dateInput.min = [
+	        today.getFullYear(),
+	        String(today.getMonth() + 1).padStart(2, "0"),
+	        String(today.getDate()).padStart(2, "0")
+	    ].join("-");
+
+	    function setBookingMessage(message, isError) {
+	        feeMessage.textContent = message;
+	        feeMessage.classList.toggle("error", Boolean(isError));
+	    }
+
+	    feeButton.addEventListener("click", async function () {
+	        feeButton.disabled = true;
+	        feeButton.textContent = "Calculating charges...";
+	        setBookingMessage("", false);
+
+	        try {
+	            feeQuote = await readResponse(await fetch(
+	                `/customer/api/jobs/${encodeURIComponent(opportunityId)}/inspection-fee`,
+	                { method: "GET", headers: csrfHeaders() }
+	            ));
+	            document.getElementById("kcOpportunityDistance").textContent =
+	                `${feeQuote.roundTripDistanceKm} km`;
+	            document.getElementById("kcOpportunityBaseFee").textContent =
+	                `${feeQuote.currencyCode} ${Number(feeQuote.baseInspectionFee).toFixed(2)}`;
+	            document.getElementById("kcOpportunityTravelCharge").textContent =
+	                `${feeQuote.currencyCode} ${Number(feeQuote.travelCharge).toFixed(2)}`;
+	            document.getElementById("kcOpportunityInspectionFee").textContent =
+	                `${feeQuote.currencyCode} ${Number(feeQuote.finalInspectionFee).toFixed(2)}`;
+	            feeBreakdown.hidden = false;
+	            setBookingMessage(
+	                "Charges use the approved travel origin and current road-distance calculation.",
+	                false
+	            );
+	        } catch (error) {
+	            setBookingMessage(error.message || "Unable to calculate inspection charges.", true);
+	        } finally {
+	            feeButton.disabled = false;
+	            feeButton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh charges';
+	        }
+	    });
+
+	    dateInput.addEventListener("change", async function () {
+	        slotSelect.disabled = true;
+	        slotSelect.innerHTML = '<option value="">Loading available times...</option>';
+	        confirmButton.disabled = true;
+	        availableSlots = [];
+	        acceptedCheckbox.checked = false;
+
+	        if (!dateInput.value) {
+	            slotSelect.innerHTML = '<option value="">Choose a date first</option>';
+	            return;
+	        }
+
+	        try {
+	            const result = await readResponse(await fetch(
+	                `/customer/api/jobs/${encodeURIComponent(opportunityId)}/availability?date=${encodeURIComponent(dateInput.value)}`,
+	                { method: "GET", headers: csrfHeaders() }
+	            ));
+	            availableSlots = result.slots || [];
+	            slotSelect.innerHTML = "";
+
+	            if (availableSlots.length === 0) {
+	                slotSelect.add(new Option("No available times for this date", ""));
+	                setBookingMessage("Choose another date to see available inspection times.", false);
+	                return;
+	            }
+
+	            slotSelect.add(new Option("Select an available time", ""));
+	            availableSlots.forEach((slot, index) => {
+	                const start = new Date(slot.startDateTime);
+	                const end = new Date(slot.endDateTime);
+	                const label = `${start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – ${end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+	                slotSelect.add(new Option(label, String(index)));
+	            });
+	            slotSelect.disabled = false;
+	            setBookingMessage("", false);
+	        } catch (error) {
+	            slotSelect.innerHTML = '<option value="">Could not load available times</option>';
+	            setBookingMessage(error.message || "Unable to load available inspection times.", true);
+	        }
+	    });
+
+	    function updateConfirmAvailability() {
+	        confirmButton.disabled = !feeQuote
+	            || slotSelect.value === ""
+	            || !acceptedCheckbox.checked;
+	    }
+
+	    slotSelect.addEventListener("change", updateConfirmAvailability);
+	    acceptedCheckbox.addEventListener("change", updateConfirmAvailability);
+
+	    confirmButton.addEventListener("click", async function () {
+	        const slot = availableSlots[Number(slotSelect.value)];
+	        if (!slot || !feeQuote || !acceptedCheckbox.checked) {
+	            setBookingMessage("Review the charges, select a time and accept the amount.", true);
+	            return;
+	        }
+
+	        confirmButton.disabled = true;
+	        confirmButton.textContent = "Confirming appointment...";
+	        try {
+	            await readResponse(await fetch(
+	                `/customer/api/jobs/${encodeURIComponent(opportunityId)}/inspection-booking`,
+	                {
+	                    method: "POST",
+	                    headers: csrfHeaders(),
+	                    body: JSON.stringify({
+	                        appointmentStartDateTime: slot.startDateTime,
+	                        appointmentEndDateTime: slot.endDateTime,
+	                        inspectionFeeAccepted: true,
+	                        acceptedInspectionFee: feeQuote.finalInspectionFee
+	                    })
+	                }
+	            ));
+	            window.location.reload();
+	        } catch (error) {
+	            setBookingMessage(error.message || "Unable to confirm this inspection.", true);
+	            confirmButton.disabled = false;
+	            confirmButton.textContent = "Confirm inspection appointment";
 	        }
 	    });
 	}

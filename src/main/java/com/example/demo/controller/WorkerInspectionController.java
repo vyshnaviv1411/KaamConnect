@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -50,6 +51,17 @@ public class WorkerInspectionController {
         }
 
         return user.getUserId();
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<InspectionResponse>> getMyInspections(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        return ResponseEntity.ok(
+                inspectionService.getWorkerInspectionHistory(
+                        getLoggedInWorkerId(authentication), page, size));
     }
 
     // 1. CREATE INSPECTION FOR AN ACCEPTED BOOKING

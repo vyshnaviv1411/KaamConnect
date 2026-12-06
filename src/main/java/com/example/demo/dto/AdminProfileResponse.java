@@ -11,6 +11,7 @@ public class AdminProfileResponse {
     private String fullName;
     private String email;
     private String phone;
+    private boolean profilePhotoAvailable;
     private Role role;
     private AccountStatus accountStatus;
     private LocalDateTime createdAt;
@@ -24,6 +25,7 @@ public class AdminProfileResponse {
             String fullName,
             String email,
             String phone,
+            boolean profilePhotoAvailable,
             Role role,
             AccountStatus accountStatus,
             LocalDateTime createdAt,
@@ -33,6 +35,7 @@ public class AdminProfileResponse {
         this.fullName = fullName;
         this.email = email;
         this.phone = phone;
+        this.profilePhotoAvailable = profilePhotoAvailable;
         this.role = role;
         this.accountStatus = accountStatus;
         this.createdAt = createdAt;
@@ -53,6 +56,10 @@ public class AdminProfileResponse {
 
     public String getPhone() {
         return phone;
+    }
+
+    public boolean isProfilePhotoAvailable() {
+        return profilePhotoAvailable;
     }
 
     public Role getRole() {

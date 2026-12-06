@@ -53,6 +53,8 @@ import com.example.demo.dto.OfflinePaymentConfirmationRequest;
 
 import com.example.demo.entity.CustomerWorkDecision;
 import com.example.demo.entity.OfflinePaymentMethod;
+import com.example.demo.entity.NotificationType;
+import com.example.demo.service.NotificationEventPublisher;
 @Service
 @Transactional
 public class JobServiceImpl implements JobService {
@@ -72,6 +74,7 @@ public class JobServiceImpl implements JobService {
             new SecureRandom();
     private final BookingRepository bookingRepository;
     private final InspectionRepository inspectionRepository;
+    private final NotificationEventPublisher notificationEvents;
     private static final int OTP_EXPIRY_MINUTES = 10;
     private static final int MAX_OTP_ATTEMPTS = 5;
 
@@ -89,7 +92,8 @@ public class JobServiceImpl implements JobService {
             JobProgressRepository jobProgressRepository,
             InspectionFeePaymentRepository inspectionFeePaymentRepository,
             BookingRepository bookingRepository,
-            InspectionRepository inspectionRepository) {
+            InspectionRepository inspectionRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.jobRepository = jobRepository;
         this.quotationRepository = quotationRepository;
@@ -101,6 +105,7 @@ public class JobServiceImpl implements JobService {
         this.inspectionFeePaymentRepository = inspectionFeePaymentRepository;
         this.bookingRepository = bookingRepository;
         this.inspectionRepository = inspectionRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // =====================================================
@@ -160,7 +165,7 @@ public class JobServiceImpl implements JobService {
             Long userId,
             Long jobId) {
 
-        WorkerProfile worker = getActiveWorker(userId);
+        WorkerProfile worker = getWorkerForActiveAccount(userId);
 
         Job job = jobRepository
                 .findByJobIdAndQuotation_Inspection_Booking_WorkerProfile_WorkerProfileId(
@@ -202,7 +207,7 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public List<JobResponse> getWorkerJobs(Long userId) {
 
-        WorkerProfile worker = getActiveWorker(userId);
+        WorkerProfile worker = getWorkerForActiveAccount(userId);
 
         return jobRepository
                 .findByQuotation_Inspection_Booking_WorkerProfile_WorkerProfileIdOrderByCreatedAtDesc(
@@ -264,6 +269,9 @@ public class JobServiceImpl implements JobService {
                 userId,
                 "WORKER",
                 "Worker started the job");
+        notifyCustomer(updatedJob, "Job started",
+                "The Worker started job #" + updatedJob.getJobId() + ".",
+                "started");
 
         return convertToResponse(updatedJob);
     }
@@ -313,6 +321,10 @@ public class JobServiceImpl implements JobService {
                 userId,
                 "WORKER",
                 "Worker submitted the job for completion confirmation");
+        notifyCustomer(updatedJob, "Completion requested",
+                "The Worker submitted job #" + updatedJob.getJobId()
+                        + " for your review.",
+                "completion-requested");
 
         return convertToResponse(updatedJob);
     }
@@ -348,6 +360,10 @@ public class JobServiceImpl implements JobService {
                     userId,
                     "CUSTOMER",
                     "Customer accepted the submitted repair work");
+            notifyWorker(updated, "Work accepted",
+                    "The customer accepted the work for job #"
+                            + updated.getJobId() + ".",
+                    "work-accepted");
 
             return convertToResponse(updated);
         }
@@ -384,6 +400,10 @@ public class JobServiceImpl implements JobService {
                     "CUSTOMER",
                     "Customer reported an issue with the completed work: "
                             + issue.trim());
+            notifyWorker(updated, "Work issue reported",
+                    "The customer reported an issue with job #"
+                            + updated.getJobId() + ".",
+                    "work-issue");
 
             return convertToResponse(updated);
         }
@@ -669,8 +689,44 @@ public class JobServiceImpl implements JobService {
                 userId,
                 "CUSTOMER",
                 "Customer confirmed that the service work is completed");
+        notifyWorker(completedJob, "Job completed",
+                "Job #" + completedJob.getJobId()
+                        + " has been confirmed complete.",
+                "completed");
 
         return convertToResponse(completedJob);
+    }
+
+    private void notifyCustomer(
+            Job job,
+            String title,
+            String message,
+            String transition) {
+        notificationEvents.publish(
+                job.getQuotation().getInspection().getBooking()
+                        .getCustomerProfile().getUser().getUserId(),
+                title,
+                message,
+                NotificationType.JOB,
+                "JOB",
+                job.getJobId(),
+                "job:" + job.getJobId() + ":" + transition);
+    }
+
+    private void notifyWorker(
+            Job job,
+            String title,
+            String message,
+            String transition) {
+        notificationEvents.publish(
+                job.getQuotation().getInspection().getBooking()
+                        .getWorkerProfile().getUser().getUserId(),
+                title,
+                message,
+                NotificationType.JOB,
+                "JOB",
+                job.getJobId(),
+                "job:" + job.getJobId() + ":" + transition);
     }
 
     // =====================================================
@@ -752,6 +808,23 @@ public class JobServiceImpl implements JobService {
 
     private WorkerProfile getActiveWorker(Long userId) {
 
+        WorkerProfile worker = getWorkerForActiveAccount(userId);
+
+        if (worker.getIdentityVerificationStatus()
+                != IdentityVerificationStatus.VERIFIED
+                || worker.getSkillVerificationStatus()
+                        != SkillVerificationStatus.VERIFIED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Worker verification is required");
+        }
+
+        return worker;
+    }
+
+    private WorkerProfile getWorkerForActiveAccount(Long userId) {
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         notFound("Worker account not found"));
@@ -768,16 +841,6 @@ public class JobServiceImpl implements JobService {
                 .findByUserUserId(userId)
                 .orElseThrow(() ->
                         notFound("Worker profile not found"));
-
-        if (worker.getIdentityVerificationStatus()
-                != IdentityVerificationStatus.VERIFIED
-                || worker.getSkillVerificationStatus()
-                        != SkillVerificationStatus.VERIFIED) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Worker verification is required");
-        }
 
         return worker;
     }
@@ -821,7 +884,7 @@ public class JobServiceImpl implements JobService {
         BigDecimal totalPayableAmount =
                 quotation.getTotalAmount().add(inspectionFee);
 
-        return new JobResponse(
+        JobResponse response = new JobResponse(
                 job.getJobId(),
                 quotation.getQuotationId(),
                 inspection.getInspectionId(),
@@ -849,6 +912,9 @@ public class JobServiceImpl implements JobService {
                 job.getCreatedAt(),
                 job.getUpdatedAt()
         );
+        response.setBookedServiceName(
+                booking.getSpecialisationNameSnapshot());
+        return response;
     }
 
     // =====================================================

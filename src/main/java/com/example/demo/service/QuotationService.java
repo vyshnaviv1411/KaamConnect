@@ -13,6 +13,8 @@ public interface QuotationService {
     QuotationResponse getWorkerQuotation(
             Long userId, Long quotationId);
 
+    List<QuotationResponse> getWorkerQuotations(Long userId);
+
     QuotationResponse updateDraftQuotation(
             Long userId, Long quotationId, QuotationRequest request);
 

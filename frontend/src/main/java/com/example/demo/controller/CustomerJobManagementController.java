@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -324,6 +325,70 @@ public class CustomerJobManagementController {
 
         } catch (RestClientResponseException exception) {
 
+            return ResponseEntity.status(exception.getStatusCode())
+                    .body(errorBody(exception));
+        }
+    }
+
+    @GetMapping("/customer/api/jobs/{opportunityId}/inspection-fee")
+    @ResponseBody
+    public ResponseEntity<?> getOpportunityInspectionFee(
+            @PathVariable Long opportunityId,
+            HttpSession session) {
+        String jwt = getJwt(session);
+        if (jwt == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Session expired. Please log in again."));
+        }
+        try {
+            return ResponseEntity.ok(
+                    apiService.getOpportunityInspectionFee(jwt, opportunityId));
+        } catch (RestClientResponseException exception) {
+            return ResponseEntity.status(exception.getStatusCode())
+                    .body(errorBody(exception));
+        }
+    }
+
+    @GetMapping("/customer/api/jobs/{opportunityId}/availability")
+    @ResponseBody
+    public ResponseEntity<?> getOpportunityAvailability(
+            @PathVariable Long opportunityId,
+            @RequestParam LocalDate date,
+            HttpSession session) {
+        String jwt = getJwt(session);
+        if (jwt == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Session expired. Please log in again."));
+        }
+        try {
+            return ResponseEntity.ok(apiService.getOpportunityAvailability(
+                    jwt, opportunityId, date.toString()));
+        } catch (RestClientResponseException exception) {
+            return ResponseEntity.status(exception.getStatusCode())
+                    .body(errorBody(exception));
+        }
+    }
+
+    @PostMapping("/customer/api/jobs/{opportunityId}/inspection-booking")
+    @ResponseBody
+    public ResponseEntity<?> createOpportunityInspectionBooking(
+            @PathVariable Long opportunityId,
+            @RequestBody Map<String, Object> request,
+            HttpSession session) {
+        String jwt = getJwt(session);
+        if (jwt == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Session expired. Please log in again."));
+        }
+        if (request == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Inspection booking details are required."));
+        }
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(
+                    apiService.createOpportunityInspectionBooking(
+                            jwt, opportunityId, request));
+        } catch (RestClientResponseException exception) {
             return ResponseEntity.status(exception.getStatusCode())
                     .body(errorBody(exception));
         }

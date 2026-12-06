@@ -1,0 +1,74 @@
+<section class="kc-admin-workspace" th:fragment="workers">
+    <div class="kc-admin-page-intro">
+        <div><span class="kc-admin-section-label">USER MANAGEMENT</span><h2>Worker accounts</h2><p>Search professionals, review verification status and manage account status.</p></div>
+        <span class="kc-admin-count" th:text="${adminPage.totalElements} + ' workers'">0 workers</span>
+    </div>
+    <form class="kc-admin-toolbar" method="get" th:action="@{/admin/dashboard}">
+        <input type="hidden" name="tab" value="workers">
+        <label class="kc-admin-field"><span>Search workers</span><input type="search" name="keyword" maxlength="100" th:value="${adminKeyword}" placeholder="Name, email or phone"></label>
+        <label class="kc-admin-field"><span>Account status</span><select name="status"><option value="">All statuses</option><option value="ACTIVE" th:selected="${adminStatus == 'ACTIVE'}">Active</option><option value="INACTIVE" th:selected="${adminStatus == 'INACTIVE'}">Inactive</option><option value="BLOCKED" th:selected="${adminStatus == 'BLOCKED'}">Blocked</option></select></label>
+        <label class="kc-admin-field"><span>Identity</span><select name="identityStatus"><option value="">Any status</option><option value="NOT_SUBMITTED" th:selected="${adminIdentityStatus == 'NOT_SUBMITTED'}">Not submitted</option><option value="PENDING" th:selected="${adminIdentityStatus == 'PENDING'}">Pending</option><option value="VERIFIED" th:selected="${adminIdentityStatus == 'VERIFIED'}">Verified</option><option value="REJECTED" th:selected="${adminIdentityStatus == 'REJECTED'}">Rejected</option></select></label>
+        <label class="kc-admin-field"><span>Skills</span><select name="skillStatus"><option value="">Any status</option><option value="NOT_SUBMITTED" th:selected="${adminSkillStatus == 'NOT_SUBMITTED'}">Not submitted</option><option value="PENDING" th:selected="${adminSkillStatus == 'PENDING'}">Pending</option><option value="VERIFIED" th:selected="${adminSkillStatus == 'VERIFIED'}">Verified</option><option value="REJECTED" th:selected="${adminSkillStatus == 'REJECTED'}">Rejected</option></select></label>
+        <button class="kc-admin-button" type="submit"><i class="bi bi-search"></i> Search</button>
+    </form>
+    <div class="kc-admin-table-wrap">
+        <table class="kc-admin-table">
+            <thead><tr><th>Professional</th><th>Work</th><th>Verification</th><th>Account</th><th>Actions</th></tr></thead>
+            <tbody>
+            <tr th:each="user : ${adminUsers}">
+                <td><strong th:text="${user.fullName}">Worker</strong><small th:text="${user.email}">email</small><small th:text="${user.phone}">phone</small></td>
+                <td><span th:text="${user.profession ?: 'Profile not completed'}">Profession</span><small th:text="${user.specialization}">Specialization</small></td>
+                <td><span class="kc-admin-badge" th:text="|Identity: ${user.identityVerificationStatus}|">Identity</span><span class="kc-admin-badge" th:text="|Skills: ${user.skillVerificationStatus}|">Skills</span></td>
+                <td><span class="kc-admin-badge" th:text="${user.accountStatus}">ACTIVE</span></td>
+                <td><a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/dashboard(tab='workers', workerId=${user.userId}, page=${adminPage.page}, keyword=${adminKeyword}, status=${adminStatus}, identityStatus=${adminIdentityStatus}, skillStatus=${adminSkillStatus})}">Details</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(adminUsers)}"><td colspan="5"><div class="kc-admin-empty"><i class="bi bi-person-workspace"></i><strong>No workers found</strong><span>Try changing the filters.</span></div></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="kc-admin-pagination" th:if="${adminPage.totalPages > 1}" aria-label="Worker pages">
+        <a th:if="${!adminPage.first}" th:href="@{/admin/dashboard(tab='workers', page=${adminPage.page - 1}, keyword=${adminKeyword}, status=${adminStatus}, identityStatus=${adminIdentityStatus}, skillStatus=${adminSkillStatus})}">Previous</a>
+        <span>Page <b th:text="${adminPage.page + 1}">1</b> of <b th:text="${adminPage.totalPages}">1</b></span>
+        <a th:if="${!adminPage.last}" th:href="@{/admin/dashboard(tab='workers', page=${adminPage.page + 1}, keyword=${adminKeyword}, status=${adminStatus}, identityStatus=${adminIdentityStatus}, skillStatus=${adminSkillStatus})}">Next</a>
+    </nav>
+    <article class="kc-admin-panel" th:if="${adminSelectedUser != null}">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">WORKER DETAILS</span><h3 th:text="${adminSelectedUser.fullName}">Worker</h3></div><a th:href="@{/admin/dashboard(tab='workers', page=${adminPage.page}, keyword=${adminKeyword}, status=${adminStatus})}">Close</a></div>
+        <div class="kc-admin-detail-grid">
+            <p><span>Email / phone</span><strong th:text="|${adminSelectedUser.email} · ${adminSelectedUser.phone}|">—</strong></p>
+            <p><span>Profession</span><strong th:text="${adminSelectedUser.profession}">—</strong></p>
+            <p><span>Service</span><strong th:text="${adminSelectedUser.specialization}">—</strong></p>
+            <p><span>Experience</span><strong th:text="${adminSelectedUser.experienceYears}">—</strong></p>
+            <p><span>Identity verification</span><strong th:text="${adminSelectedUser.identityVerificationStatus}">—</strong></p>
+            <p><span>Skill verification</span><strong th:text="${adminSelectedUser.skillVerificationStatus}">—</strong></p>
+            <p><span>Location</span><strong th:text="|${adminSelectedUser.locality}, ${adminSelectedUser.city}|">—</strong></p>
+        </div>
+        <p th:text="${adminSelectedUser.professionalDescription}"></p>
+        <h4>Qualifications</h4>
+        <div class="kc-admin-chip-list"><span class="kc-admin-chip" th:each="qualification : ${adminSelectedUser.qualifications}" th:text="${qualification.qualificationName}">Qualification</span><span class="kc-admin-muted" th:if="${#lists.isEmpty(adminSelectedUser.qualifications)}">No qualifications submitted.</span></div>
+        <h4>Account actions</h4>
+        <div class="kc-admin-action-grid">
+            <form th:each="action : ${adminAccountActions}" th:if="${(action == 'activate' and adminSelectedUser.accountStatus == 'INACTIVE') or (action == 'deactivate' and adminSelectedUser.accountStatus == 'ACTIVE') or (action == 'block' and adminSelectedUser.accountStatus != 'BLOCKED') or (action == 'unblock' and adminSelectedUser.accountStatus == 'BLOCKED')}" method="post" th:action="@{/admin/workspace/users/worker/{id}/{action}(id=${adminSelectedUser.userId}, action=${action})}" data-confirm="Apply this account status action?">
+                <label class="kc-admin-field"><span>Reason</span><input name="reason" minlength="5" maxlength="500" required></label>
+                <button class="kc-admin-button kc-admin-button-light" type="submit" th:text="${#strings.capitalize(action)}">Action</button>
+            </form>
+        </div>
+        <h4>Request reverification</h4>
+        <div class="kc-admin-action-grid">
+            <form method="post" th:action="@{/admin/workspace/verification/identity/workers/{id}/request-reverification(id=${adminSelectedUser.userId})}">
+                <label class="kc-admin-field"><span>Identity reason</span><input name="reason" maxlength="500" required></label>
+                <button class="kc-admin-button kc-admin-button-light" type="submit" data-confirm="Request identity reverification?">Request identity review</button>
+            </form>
+            <form method="post" th:action="@{/admin/workspace/verification/skills/workers/{id}/request-reverification(id=${adminSelectedUser.userId})}">
+                <label class="kc-admin-field"><span>Skills reason</span><input name="reason" maxlength="500" required></label>
+                <button class="kc-admin-button kc-admin-button-light" type="submit" data-confirm="Request skill reverification?">Request skills review</button>
+            </form>
+        </div>
+        <h4>Verification history</h4>
+        <div class="kc-admin-history-list">
+            <p th:each="entry : ${adminIdentityHistory}"><strong>Identity · <span th:text="${entry.newStatus}">Status</span></strong><span th:text="${entry.reason}">Reason</span><small th:text="${entry.reviewedAt}">Date</small></p>
+            <p th:each="entry : ${adminSkillHistory}"><strong>Skills · <span th:text="${entry.newStatus}">Status</span></strong><span th:text="${entry.reason}">Reason</span><small th:text="${entry.reviewedAt}">Date</small></p>
+        </div>
+        <h4>Account history</h4>
+        <div class="kc-admin-history-list"><p th:each="entry : ${adminAccountHistory}"><strong th:text="${entry.newStatus}">Status</strong><span th:text="${entry.reason}">Reason</span><small th:text="${entry.actionAt}">Date</small></p></div>
+    </article>
+</section>

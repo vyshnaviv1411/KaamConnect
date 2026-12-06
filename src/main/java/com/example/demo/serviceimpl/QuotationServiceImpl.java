@@ -38,6 +38,8 @@ import com.example.demo.repository.QuotationChargeItemRepository;
 import com.example.demo.repository.QuotationMaterialBillRepository;
 
 import com.example.demo.service.QuotationService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 @Service
 @Transactional
@@ -50,6 +52,7 @@ public class QuotationServiceImpl implements QuotationService {
     private final CustomerProfileRepository customerProfileRepository;
     private final QuotationChargeItemRepository chargeItemRepository;
     private final QuotationMaterialBillRepository materialBillRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public QuotationServiceImpl(
             QuotationRepository quotationRepository,
@@ -58,7 +61,8 @@ public class QuotationServiceImpl implements QuotationService {
             WorkerProfileRepository workerProfileRepository,
             CustomerProfileRepository customerProfileRepository,
             QuotationChargeItemRepository chargeItemRepository,
-            QuotationMaterialBillRepository materialBillRepository) {
+            QuotationMaterialBillRepository materialBillRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.quotationRepository = quotationRepository;
         this.inspectionRepository = inspectionRepository;
@@ -67,6 +71,7 @@ public class QuotationServiceImpl implements QuotationService {
         this.customerProfileRepository = customerProfileRepository;
         this.chargeItemRepository = chargeItemRepository;
         this.materialBillRepository = materialBillRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // =========================================================
@@ -85,6 +90,7 @@ public class QuotationServiceImpl implements QuotationService {
 
         Inspection inspection = validateInspection(
                 inspectionId, worker);
+        ensureInspectionHasNoRejectedQuotation(inspection);
 
         List<Quotation> history =
         		quotationRepository
@@ -131,13 +137,26 @@ public class QuotationServiceImpl implements QuotationService {
 
         validateId(quotationId, "quotation");
 
-        WorkerProfile worker =
-                getActiveWorkerProfile(userId);
+        WorkerProfile worker = getWorkerProfileForRead(userId);
 
         Quotation quotation = getWorkerOwnedQuotation(
                 worker, quotationId);
 
         return convertToResponse(quotation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<QuotationResponse> getWorkerQuotations(Long userId) {
+
+        WorkerProfile worker = getWorkerProfileForRead(userId);
+
+        return quotationRepository
+                .findByInspection_Booking_WorkerProfile_WorkerProfileIdOrderByCreatedAtDesc(
+                        worker.getWorkerProfileId())
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
     // =========================================================
@@ -157,6 +176,8 @@ public class QuotationServiceImpl implements QuotationService {
 
         Quotation quotation = getWorkerOwnedQuotation(
                 worker, quotationId);
+        ensureInspectionHasNoRejectedQuotation(
+                quotation.getInspection());
 
         if (quotation.getQuotationStatus()
                 != QuotationStatus.DRAFT) {
@@ -186,6 +207,8 @@ public class QuotationServiceImpl implements QuotationService {
 
         Quotation quotation = getWorkerOwnedQuotation(
                 worker, quotationId);
+        ensureInspectionHasNoRejectedQuotation(
+                quotation.getInspection());
 
         if (quotation.getQuotationStatus()
                 != QuotationStatus.DRAFT) {
@@ -209,6 +232,12 @@ public class QuotationServiceImpl implements QuotationService {
                 LocalDateTime.now());
 
         quotationRepository.save(quotation);
+        notifyCounterparty(quotation,
+                quotation.getInspection().getBooking()
+                        .getCustomerProfile().getUser().getUserId(),
+                "Quotation submitted",
+                "The Worker submitted a quotation for your inspection.",
+                "submitted");
 
         return convertToResponse(quotation);
     }
@@ -306,6 +335,12 @@ public class QuotationServiceImpl implements QuotationService {
                 "Quotation approved by customer");
 
         quotationRepository.save(quotation);
+        notifyCounterparty(quotation,
+                quotation.getInspection().getBooking()
+                        .getWorkerProfile().getUser().getUserId(),
+                "Quotation approved",
+                "The customer approved your quotation.",
+                "approved");
 
         return convertToResponse(quotation);
     }
@@ -350,6 +385,12 @@ public class QuotationServiceImpl implements QuotationService {
                         : reason.trim());
 
         quotationRepository.save(quotation);
+        notifyCounterparty(quotation,
+                quotation.getInspection().getBooking()
+                        .getWorkerProfile().getUser().getUserId(),
+                "Quotation rejected",
+                "The customer rejected your quotation.",
+                "rejected");
 
         return convertToResponse(quotation);
     }
@@ -398,8 +439,30 @@ public class QuotationServiceImpl implements QuotationService {
                 reason.trim());
 
         quotationRepository.save(quotation);
+        notifyCounterparty(quotation,
+                quotation.getInspection().getBooking()
+                        .getWorkerProfile().getUser().getUserId(),
+                "Quotation revision requested",
+                "The customer asked you to revise your quotation.",
+                "revision-requested");
 
         return convertToResponse(quotation);
+    }
+
+    private void notifyCounterparty(
+            Quotation quotation,
+            Long recipientUserId,
+            String title,
+            String message,
+            String transition) {
+        notificationEvents.publish(
+                recipientUserId,
+                title,
+                message,
+                NotificationType.QUOTATION,
+                "QUOTATION",
+                quotation.getQuotationId(),
+                "quotation:" + quotation.getQuotationId() + ":" + transition);
     }
 
     // =========================================================
@@ -419,6 +482,8 @@ public class QuotationServiceImpl implements QuotationService {
 
         Quotation previous = getWorkerOwnedQuotation(
                 worker, quotationId);
+        ensureInspectionHasNoRejectedQuotation(
+                previous.getInspection());
 
         if (previous.getQuotationStatus()
                 != QuotationStatus.REVISION_REQUESTED) {
@@ -651,6 +716,28 @@ public class QuotationServiceImpl implements QuotationService {
     // =========================================================
 
     private WorkerProfile getActiveWorkerProfile(Long userId) {
+        WorkerProfile worker = getWorkerProfileForRead(userId);
+
+        if (worker.getIdentityVerificationStatus()
+                != IdentityVerificationStatus.VERIFIED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Worker identity verification is incomplete");
+        }
+
+        if (worker.getSkillVerificationStatus()
+                != SkillVerificationStatus.VERIFIED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Worker skill verification is incomplete");
+        }
+
+        return worker;
+    }
+
+    private WorkerProfile getWorkerProfileForRead(Long userId) {
 
         validateId(userId, "user");
 
@@ -671,22 +758,6 @@ public class QuotationServiceImpl implements QuotationService {
                 .findByUserUserId(userId)
                 .orElseThrow(() ->
                         notFound("Worker profile not found"));
-
-        if (worker.getIdentityVerificationStatus()
-                != IdentityVerificationStatus.VERIFIED) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Worker identity verification is incomplete");
-        }
-
-        if (worker.getSkillVerificationStatus()
-                != SkillVerificationStatus.VERIFIED) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Worker skill verification is incomplete");
-        }
 
         return worker;
     }
@@ -739,6 +810,21 @@ public class QuotationServiceImpl implements QuotationService {
                                 "Completed worker-owned inspection not found"));
     }
 
+    private void ensureInspectionHasNoRejectedQuotation(
+            Inspection inspection) {
+        boolean hasRejectedQuotation = quotationRepository
+                .findByInspection_InspectionIdOrderByRevisionNumberDesc(
+                        inspection.getInspectionId())
+                .stream()
+                .anyMatch(quotation ->
+                        quotation.getQuotationStatus()
+                                == QuotationStatus.REJECTED);
+        if (hasRejectedQuotation) {
+            throw conflict(
+                    "Quotation creation is closed after customer rejection");
+        }
+    }
+
     // =========================================================
     // 18. RESPONSE MAPPING
     // =========================================================
@@ -764,6 +850,8 @@ public class QuotationServiceImpl implements QuotationService {
                         quotation.getQuotationStatus(),
                         quotation.getCreatedAt(),
                         quotation.getUpdatedAt());
+        response.setBookedServiceName(
+                inspection.getBooking().getSpecialisationNameSnapshot());
 
         response.setSubmittedAt(
                 quotation.getSubmittedAt());
