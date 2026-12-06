@@ -1,0 +1,56 @@
+<section class="kc-feedback-workspace" th:fragment="myComplaints">
+    <header class="kc-feedback-heading">
+        <div>
+            <span class="kc-feedback-eyebrow">CUSTOMER SUPPORT</span>
+            <h1>Complaints</h1>
+            <p>Track complaints you submitted and any resolution updates.</p>
+        </div>
+        <a th:href="@{/customer/repair-jobs}" class="kc-feedback-action">
+            View repair jobs
+        </a>
+    </header>
+
+    <p class="kc-feedback-alert error"
+       th:if="${customerComplaintsError != null}"
+       th:text="${customerComplaintsError}"></p>
+
+    <div class="kc-feedback-empty"
+         th:if="${#lists.isEmpty(customerComplaints)
+             and customerComplaintsError == null}">
+        <i class="bi bi-chat-square-text"></i>
+        <h2>No complaints submitted</h2>
+        <p>Open an eligible repair job to submit a complaint about the service.</p>
+    </div>
+
+    <div class="kc-feedback-list"
+         th:if="${!#lists.isEmpty(customerComplaints)}">
+        <article class="kc-feedback-card" th:each="complaint : ${customerComplaints}">
+            <div class="kc-feedback-card-heading">
+                <div>
+                    <h2 th:text="${complaint.subject}">Complaint subject</h2>
+                    <p th:text="'Job #' + ${complaint.jobId}">Job</p>
+                </div>
+                <span class="kc-feedback-status"
+                      th:text="${complaint.status != null
+                          ? #strings.replace(complaint.status, '_', ' ')
+                          : 'Status unavailable'}">OPEN</span>
+            </div>
+            <p class="kc-feedback-comment" th:text="${complaint.description}"></p>
+            <div class="kc-feedback-resolution"
+                 th:if="${complaint.resolutionNotes != null
+                     and !#strings.isEmpty(complaint.resolutionNotes)}">
+                <strong>Resolution update</strong>
+                <p th:text="${complaint.resolutionNotes}"></p>
+                <small th:if="${complaint.reviewedByAdminName != null}"
+                       th:text="'Reviewed by ' + ${complaint.reviewedByAdminName}"></small>
+            </div>
+            <footer>
+                <time th:if="${complaint.createdAt != null}"
+                      th:text="${complaint.createdAt}">Date</time>
+                <a th:href="@{/customer/repair-jobs/{id}(id=${complaint.jobId})}">
+                    View repair job
+                </a>
+            </footer>
+        </article>
+    </div>
+</section>

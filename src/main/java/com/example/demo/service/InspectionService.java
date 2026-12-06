@@ -17,6 +17,12 @@ public interface InspectionService {
 
     InspectionResponse getWorkerInspection(Long userId, Long inspectionId);
 
+    Page<InspectionResponse> getWorkerInspectionHistory(
+            Long userId,
+            int page,
+            int size
+    );
+
     InspectionResponse getCustomerInspection(Long userId, Long inspectionId);
     
     Page<InspectionResponse> getCustomerInspectionHistory(

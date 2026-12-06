@@ -3,7 +3,11 @@ package com.example.demo.serviceimpl;
 import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import java.nio.file.Path;
 
 import com.example.demo.dto.InspectionFeeConfigurationRequest;
 import com.example.demo.dto.InspectionFeeConfigurationResponse;
@@ -28,9 +32,30 @@ import com.example.demo.dto.AdminDashboardResponse;
 import com.example.demo.entity.User;
 import com.example.demo.entity.Role;
 import com.example.demo.entity.AccountStatus;
+import com.example.demo.entity.BookingStatus;
+import com.example.demo.entity.ComplaintStatus;
+import com.example.demo.entity.OpportunityStatus;
+import com.example.demo.entity.JobStatus;
+import com.example.demo.entity.IdentityVerificationStatus;
+import com.example.demo.entity.SkillVerificationStatus;
+import com.example.demo.entity.WorkerTravelOriginRequestStatus;
+import com.example.demo.entity.SupportRequestStatus;
+import com.example.demo.entity.InspectionStatus;
+import com.example.demo.entity.QuotationStatus;
 
 import com.example.demo.repository.UserRepository;
+import com.example.demo.repository.BookingRepository;
+import com.example.demo.repository.ComplaintRepository;
+import com.example.demo.repository.OpportunityRepository;
+import com.example.demo.repository.ReviewRepository;
+import com.example.demo.repository.InspectionRepository;
+import com.example.demo.repository.QuotationRepository;
+import com.example.demo.repository.JobRepository;
+import com.example.demo.repository.WorkerProfileRepository;
+import com.example.demo.repository.WorkerTravelOriginChangeRequestRepository;
+import com.example.demo.repository.SupportRequestRepository;
 import com.example.demo.service.AdminService;
+import com.example.demo.service.AdminProfilePhotoStorageService;
 import com.example.demo.exception.ResourceNotFoundException;
 
 import com.example.demo.repository.AdminAccountActionRepository;
@@ -46,15 +71,48 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
     private final AdminAccountActionRepository actionRepository;
     private final InspectionFeeConfigurationRepository inspectionFeeConfigurationRepository;
+    private final AdminProfilePhotoStorageService photoStorageService;
+    private final BookingRepository bookingRepository;
+    private final OpportunityRepository opportunityRepository;
+    private final ComplaintRepository complaintRepository;
+    private final ReviewRepository reviewRepository;
+    private final InspectionRepository inspectionRepository;
+    private final QuotationRepository quotationRepository;
+    private final JobRepository jobRepository;
+    private final WorkerProfileRepository workerProfileRepository;
+    private final WorkerTravelOriginChangeRequestRepository travelOriginRequestRepository;
+    private final SupportRequestRepository supportRequestRepository;
     public AdminServiceImpl(
             UserRepository userRepository,
             AdminAccountActionRepository actionRepository,
-            InspectionFeeConfigurationRepository inspectionFeeConfigurationRepository) {
+            InspectionFeeConfigurationRepository inspectionFeeConfigurationRepository,
+            AdminProfilePhotoStorageService photoStorageService,
+            BookingRepository bookingRepository,
+            OpportunityRepository opportunityRepository,
+            ComplaintRepository complaintRepository,
+            ReviewRepository reviewRepository,
+            InspectionRepository inspectionRepository,
+            QuotationRepository quotationRepository,
+            JobRepository jobRepository,
+            WorkerProfileRepository workerProfileRepository,
+            WorkerTravelOriginChangeRequestRepository travelOriginRequestRepository,
+            SupportRequestRepository supportRequestRepository) {
 
         this.userRepository = userRepository;
         this.actionRepository = actionRepository;
         this.inspectionFeeConfigurationRepository =
                 inspectionFeeConfigurationRepository;
+        this.photoStorageService = photoStorageService;
+        this.bookingRepository = bookingRepository;
+        this.opportunityRepository = opportunityRepository;
+        this.complaintRepository = complaintRepository;
+        this.reviewRepository = reviewRepository;
+        this.inspectionRepository = inspectionRepository;
+        this.quotationRepository = quotationRepository;
+        this.jobRepository = jobRepository;
+        this.workerProfileRepository = workerProfileRepository;
+        this.travelOriginRequestRepository = travelOriginRequestRepository;
+        this.supportRequestRepository = supportRequestRepository;
     }
     // Get authenticated admin
     private User getAdminByEmail(String email) {
@@ -82,6 +140,8 @@ public class AdminServiceImpl implements AdminService {
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
+                user.getAdminProfilePhoto() != null
+                        && !user.getAdminProfilePhoto().isBlank(),
                 user.getRole(),
                 user.getAccountStatus(),
                 user.getCreatedAt(),
@@ -127,6 +187,67 @@ public class AdminServiceImpl implements AdminService {
         return convertToResponse(updatedAdmin);
     }
 
+    @Override
+    public void uploadProfilePhoto(String email, MultipartFile file) {
+        User admin = getAdminByEmail(email);
+        String oldPhoto = admin.getAdminProfilePhoto();
+        String newPhoto = photoStorageService.store(file);
+        try {
+            admin.setAdminProfilePhoto(newPhoto);
+            userRepository.saveAndFlush(admin);
+        } catch (RuntimeException exception) {
+            photoStorageService.delete(newPhoto);
+            throw exception;
+        }
+        if (oldPhoto != null && !oldPhoto.equals(newPhoto)) {
+            photoStorageService.delete(oldPhoto);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resource getProfilePhoto(String email) {
+        String fileName = getAdminByEmail(email).getAdminProfilePhoto();
+        if (fileName == null || fileName.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Admin has not uploaded a profile photo.");
+        }
+        Path photoPath = photoStorageService.load(fileName);
+        try {
+            return new UrlResource(photoPath.toUri());
+        } catch (Exception exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Admin profile photo not found.");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getProfilePhotoContentType(String email) {
+        String fileName = getAdminByEmail(email).getAdminProfilePhoto();
+        if (fileName == null || fileName.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Admin profile photo not found.");
+        }
+        return fileName.toLowerCase().endsWith(".png")
+                ? "image/png" : "image/jpeg";
+    }
+
+    @Override
+    public void deleteProfilePhoto(String email) {
+        User admin = getAdminByEmail(email);
+        String photo = admin.getAdminProfilePhoto();
+        if (photo == null || photo.isBlank()) {
+            return;
+        }
+        admin.setAdminProfilePhoto(null);
+        userRepository.saveAndFlush(admin);
+        photoStorageService.delete(photo);
+    }
+
     // 3. Get admin dashboard statistics
     @Override
     @Transactional(readOnly = true)
@@ -157,6 +278,43 @@ public class AdminServiceImpl implements AdminService {
                 userRepository.countByAccountStatus(
                         AccountStatus.BLOCKED
                 );
+        long totalBookings = bookingRepository.count();
+        long completedBookings =
+                bookingRepository.countByBookingStatus(BookingStatus.COMPLETED);
+        long openOpportunities =
+                opportunityRepository.countByStatus(OpportunityStatus.OPEN);
+        long openComplaints =
+                complaintRepository.countByStatus(ComplaintStatus.OPEN);
+        long totalReviews = reviewRepository.count();
+        long pendingBookingRequests =
+                bookingRepository.countByBookingStatus(BookingStatus.REQUESTED);
+        long totalInspections = inspectionRepository.count();
+        long totalQuotations = quotationRepository.count();
+        long activeJobs = jobRepository.countByJobStatusIn(Set.of(
+                JobStatus.NOT_STARTED,
+                JobStatus.IN_PROGRESS,
+                JobStatus.COMPLETION_PENDING));
+        long pendingIdentityVerifications =
+                workerProfileRepository.countByIdentityVerificationStatus(
+                        IdentityVerificationStatus.PENDING);
+        long pendingSkillVerifications =
+                workerProfileRepository.countBySkillVerificationStatus(
+                        SkillVerificationStatus.PENDING);
+        long pendingTravelOriginRequests =
+                travelOriginRequestRepository.countByStatus(
+                        WorkerTravelOriginRequestStatus.PENDING);
+        long openSupportRequests = supportRequestRepository.countByStatusIn(
+                Set.of(SupportRequestStatus.OPEN,
+                        SupportRequestStatus.IN_PROGRESS));
+        long pendingInspections =
+                inspectionRepository.countByInspectionStatusIn(
+                        Set.of(InspectionStatus.SCHEDULED,
+                                InspectionStatus.IN_PROGRESS));
+        long pendingQuotations =
+                quotationRepository.countByQuotationStatusIn(
+                        Set.of(QuotationStatus.SUBMITTED));
+        long completedJobs = jobRepository.countByJobStatusIn(
+                Set.of(JobStatus.COMPLETED));
 
         return new AdminDashboardResponse(
                 totalUsers,
@@ -165,7 +323,23 @@ public class AdminServiceImpl implements AdminService {
                 totalAdmins,
                 activeAccounts,
                 inactiveAccounts,
-                blockedAccounts
+                blockedAccounts,
+                totalBookings,
+                completedBookings,
+                openOpportunities,
+                openComplaints,
+                totalReviews,
+                pendingBookingRequests,
+                totalInspections,
+                totalQuotations,
+                activeJobs,
+                pendingIdentityVerifications,
+                pendingSkillVerifications,
+                pendingTravelOriginRequests,
+                openSupportRequests,
+                pendingInspections,
+                pendingQuotations,
+                completedJobs
         );
     }
 

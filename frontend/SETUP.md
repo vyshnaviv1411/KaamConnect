@@ -1,5 +1,8 @@
 # KaamConnect Frontend
 
+For shared Java/Maven requirements, XAMPP configuration, independent build
+commands, and troubleshooting, see the repository-root `DEVELOPMENT.md`.
+
 ## 1. Project Overview
 
 KaamConnect is a local services and skilled-worker connection
@@ -128,7 +131,7 @@ Files:
 
 ### Batch 2 — Authentication Experience
 
-Status: Implementation and testing in progress.
+Status: Implemented.
 
 Features:
 
@@ -218,27 +221,46 @@ to the backend.
 This avoids requiring browser-to-backend CORS
 configuration for authentication.
 
-## 7. Running the Application
+## 7. Admin Workspace
 
-Start the backend first.
+The Admin dashboard loads its statistics from
+`GET /api/admin/dashboard`. User management, identity and skill
+verification, service categories and specialisations, inspection fees,
+complaints, and the Admin profile use the existing `/api/admin/**` routes.
+The frontend forwards the Admin JWT from the server-side session and keeps
+browser mutations behind Spring Security CSRF-protected Thymeleaf forms.
+
+Verification files are previewed or downloaded through the frontend Admin
+workspace; document storage paths and direct backend document URLs are not
+rendered in the page. Qualification data can be viewed in worker details,
+but the backend does not expose a separate qualification review action.
+
+## 8. Running the Application
+
+Run the following commands from the corresponding module directories. Start
+the backend first in a separate terminal.
 
 Backend:
 
-mvnw.cmd spring-boot:run
+From the repository root:
 
-Start the frontend in a separate terminal.
+```powershell
+.\mvnw.cmd -Dspring-boot.run.profiles=local spring-boot:run
+```
+
+Start the frontend in a separate terminal from the `frontend` directory.
 
 Frontend:
 
-mvnw.cmd clean test
-
-mvnw.cmd spring-boot:run
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
 Open:
 
 http://localhost:8095/
 
-## 8. Authentication Testing Checklist
+## 9. Authentication Testing Checklist
 
 - [ ] Customer registration
 - [ ] Worker registration
@@ -261,20 +283,13 @@ http://localhost:8095/
 - [ ] Desktop layout
 - [ ] Mobile layout
 
-## 9. Git Workflow
+## 10. Publication and repository workflow
 
-At the end of every completed batch:
+Keep local credentials, uploaded files, database dumps containing records, and
+`application-local.properties` out of version control. The public setup files
+and example configuration should contain placeholders and safe defaults only.
 
-1. Review modified files.
-2. Run automated tests.
-3. Run the application.
-4. Test all relevant features manually.
-5. Update SETUP.md.
-6. Review the Git changes.
-7. Commit the completed batch.
-8. Push to the intended GitHub repository.
-
-## 10. External Resources
+## 11. External Resources
 
 The frontend currently uses:
 

@@ -1333,6 +1333,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         card.appendChild(header);
 
+        const reviews = createElement(
+            "section",
+            "kc-professional-reviews",
+            "Loading ratings and reviews..."
+        );
+        reviews.setAttribute("aria-live", "polite");
+        card.appendChild(reviews);
+        loadProfessionalReviews(worker.workerProfileId, reviews);
 
         /* EXPERIENCE */
 
@@ -1462,6 +1470,67 @@ document.addEventListener("DOMContentLoaded", function () {
 
         return card;
 
+    }
+
+    async function loadProfessionalReviews(workerProfileId, container) {
+        if (!workerProfileId) {
+            container.textContent = "Ratings and reviews are unavailable.";
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `/customer/discover/workers/${encodeURIComponent(workerProfileId)}/reviews`,
+                { credentials: "same-origin", headers: { "Accept": "application/json" } }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to load reviews.");
+            }
+
+            container.replaceChildren();
+            const heading = createElement("strong", "", "Customer reviews");
+            container.appendChild(heading);
+
+            if (data.averageRating !== null && data.averageRating !== undefined) {
+                container.appendChild(createElement(
+                    "p",
+                    "kc-professional-rating",
+                    `${Number(data.averageRating).toFixed(1)} / 5 · ${Number(data.totalReviews || 0)} reviews`
+                ));
+            } else {
+                container.appendChild(createElement(
+                    "p",
+                    "kc-professional-rating",
+                    "No customer ratings yet."
+                ));
+            }
+
+            const reviewList = Array.isArray(data.reviews) ? data.reviews : [];
+            reviewList.slice(0, 2).forEach(review => {
+                const item = createElement("blockquote", "kc-professional-review");
+                if (review.rating !== null && review.rating !== undefined) {
+                    item.appendChild(createElement(
+                        "strong",
+                        "",
+                        `${review.rating} / 5`
+                    ));
+                }
+                if (review.comment) {
+                    item.appendChild(createElement("p", "", review.comment));
+                }
+                if (review.customerName) {
+                    item.appendChild(createElement(
+                        "small",
+                        "",
+                        `— ${review.customerName}`
+                    ));
+                }
+                container.appendChild(item);
+            });
+        } catch {
+            container.textContent = "Ratings and reviews are temporarily unavailable.";
+        }
     }
 
 

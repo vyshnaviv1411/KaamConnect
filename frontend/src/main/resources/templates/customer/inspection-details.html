@@ -101,7 +101,9 @@
                                 CUSTOMER WORKSPACE
                             </span>
 
-                            <h1>Inspection Details</h1>
+                            <h1 th:text="${(inspection['bookedServiceName'] ?: 'Service inspection') + ' · Inspection #' + inspection['inspectionId']}">
+                                Service inspection · Inspection #1
+                            </h1>
 
                             <p>
                                 Review the professional's findings,
@@ -146,7 +148,7 @@
                                       #strings.toLowerCase(
                                           inspection['inspectionStatus']
                                       )}"
-                                  th:text="${inspection['inspectionStatus']}">
+                                  th:text="${#strings.replace(inspection['inspectionStatus'], '_', ' ')}">
 
                                 SCHEDULED
 
@@ -167,7 +169,7 @@
                                 <span>Created</span>
 
                                 <strong th:text="${inspection['createdAt'] != null
-                                    ? inspection['createdAt']
+                                    ? inspection['createdAtDisplay']
                                     : 'Not available'}">
 
                                     Date
@@ -184,7 +186,7 @@
                                 <span>Started</span>
 
                                 <strong th:text="${inspection['startedAt'] != null
-                                    ? inspection['startedAt']
+                                    ? inspection['startedAtDisplay']
                                     : 'Not started'}">
 
                                     Date
@@ -201,7 +203,7 @@
                                 <span>Completed</span>
 
                                 <strong th:text="${inspection['completedAt'] != null
-                                    ? inspection['completedAt']
+                                    ? inspection['completedAtDisplay']
                                     : 'Pending'}">
 
                                     Date
@@ -218,7 +220,7 @@
                                 <span>Last updated</span>
 
                                 <strong th:text="${inspection['updatedAt'] != null
-                                    ? inspection['updatedAt']
+                                    ? inspection['updatedAtDisplay']
                                     : 'Not available'}">
 
                                     Date

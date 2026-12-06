@@ -105,10 +105,10 @@
 
                             <div class="kc-repair-card-reference">
 
-                                <span>REPAIR JOB</span>
+                                <span th:text="${job['bookedServiceName'] ?: 'SERVICE REPAIR'}">SERVICE REPAIR</span>
 
-                                <strong th:text="'#' + ${job['jobId']}">
-                                    #1
+                                <strong th:text="'Job #' + ${job['jobId']}">
+                                    Job #1
                                 </strong>
 
                             </div>
@@ -122,9 +122,9 @@
                         </div>
 
                         <p class="kc-repair-description"
-                           th:text="${job['workDescription'] != null
+                           th:text="${!#strings.isEmpty(job['workDescription'])
                                 ? job['workDescription']
-                                : 'Repair work'}">
+                                : 'No repair description provided.'}">
                             Repair description
                         </p>
 
@@ -150,7 +150,7 @@
 
                             <div>
                                 <span>Created</span>
-                                <strong th:text="${job['createdAt'] != null ? job['createdAt'] : 'Not available'}">
+                                <strong th:text="${job['createdAtDisplay'] ?: 'Not available'}">
                                     Date
                                 </strong>
                             </div>

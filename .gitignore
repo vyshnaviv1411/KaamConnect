@@ -57,3 +57,10 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
+# KaamConnect local configuration and backups
+/src/main/resources/application-local.properties
+/frontend/src/main/resources/application-local.properties
+*_backup.sql
+*.sql.bak
+*.bundle
+*.patch

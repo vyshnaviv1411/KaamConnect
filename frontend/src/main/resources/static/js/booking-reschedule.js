@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const bookingId = panel.dataset.bookingId;
     const bookingStatus = panel.dataset.bookingStatus || "";
+    const appointmentManagementOpen =
+        panel.dataset.appointmentManagementOpen === "true";
     const appointmentStart = panel.dataset.appointmentStart || "";
     const rescheduleStatus = panel.dataset.rescheduleStatus || "";
     const requestedBy = panel.dataset.requestedBy || "";
@@ -163,7 +165,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 rescheduleReason || "No reason was provided.";
 
             // Only the customer can respond to a worker's proposal.
-            elements.decisionActions.hidden = !isWorkerProposal;
+            elements.decisionActions.hidden =
+                !isWorkerProposal || !appointmentManagementOpen;
 
             // Do not allow another request while a proposal is pending.
             elements.requestArea.hidden = true;
@@ -187,7 +190,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Only accepted bookings with future appointments can be proposed.
         elements.requestArea.hidden =
-            !(isAccepted && originalAppointmentIsFuture);
+            !(isAccepted && originalAppointmentIsFuture
+                && appointmentManagementOpen);
     }
 
     async function submitProposal(event) {

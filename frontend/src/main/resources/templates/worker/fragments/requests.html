@@ -1,0 +1,394 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">BOOKING MANAGEMENT</span>
+            <h1>Service requests</h1>
+            <p>Review incoming appointments and manage your booking history.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <h2>Incoming requests</h2>
+        <div class="worker-empty-state"
+             th:if="${workerBookingRequestsLoaded == true
+                     and #lists.isEmpty(workerBookingRequests)}">
+            No incoming booking requests on this page.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerBookingRequestsLoaded == true
+                     and !#lists.isEmpty(workerBookingRequests)}">
+            <article class="worker-record worker-record-column"
+                     th:each="booking : ${workerBookingRequests}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${booking.specialisationName ?: 'Service booking'}">
+                            Service request
+                        </h3>
+                        <p>
+                            Booking <span th:text="${booking.bookingId}">1</span>
+                            ·
+                            <span th:text="${booking.appointmentDateDisplay}">
+                                Appointment date
+                            </span>
+                            ·
+                            <span th:text="${booking.appointmentTimeRangeDisplay}">
+                                Appointment time
+                            </span>
+                        </p>
+                    </div>
+                    <span class="badge text-bg-warning"
+                          th:text="${#strings.replace(booking.bookingStatus, '_', ' ')}">REQUESTED</span>
+                </div>
+
+                <details class="worker-edit-details">
+                    <summary>View booking details</summary>
+                    <dl class="row mt-3 mb-0">
+                        <dt class="col-sm-3">Customer</dt>
+                        <dd class="col-sm-9"
+                            th:text="${booking.customerName ?: 'Customer'}">Customer</dd>
+                        <dt class="col-sm-3">Customer's description</dt>
+                        <dd class="col-sm-9"
+                            th:text="${booking.activeServiceAppointment == true
+                                ? (#strings.isEmpty(booking.problemDescription)
+                                    ? 'No service requirements were provided.'
+                                    : booking.problemDescription)
+                                : 'Service requirements are available after acceptance.'}">Service requirements</dd>
+                        <dt class="col-sm-3">Service</dt>
+                        <dd class="col-sm-9">
+                            <span th:text="${booking.categoryName}">Category</span>
+                            ·
+                            <span th:text="${booking.specialisationName}">Service</span>
+                        </dd>
+                        <dt class="col-sm-3"
+                            th:text="${booking.activeServiceAppointment == true ? 'Service address' : 'Approximate locality'}">
+                            Approximate locality
+                        </dt>
+                        <dd class="col-sm-9">
+                            <span th:if="${booking.activeServiceAppointment != true}"
+                                  th:text="${booking.locality + ', ' + booking.city}">
+                                Locality, city
+                            </span>
+                            <span th:if="${booking.activeServiceAppointment == true}">
+                                <span th:text="${booking.addressLabel}">Address label</span>,
+                                <span th:text="${booking.addressLine}">Address</span>,
+                                <span th:if="${booking.landmark != null}"
+                                      th:text="${booking.landmark}"></span>,
+                                <span th:text="${booking.locality}">Locality</span>,
+                                <span th:text="${booking.city}">City</span>,
+                                <span th:text="${booking.state}">State</span>
+                                <span th:if="${booking.pincode != null}"
+                                      th:text="${' ' + booking.pincode}"></span>
+                            </span>
+                        </dd>
+                        <dt class="col-sm-3" th:if="${booking.activeServiceAppointment == true}">
+                            Directions
+                        </dt>
+                        <dd class="col-sm-9" th:if="${booking.activeServiceAppointment == true}">
+                            <a class="btn btn-outline-primary btn-sm"
+                               th:if="${booking.directionsUrl != null}"
+                               th:href="${booking.directionsUrl}"
+                               target="_blank" rel="noopener noreferrer">
+                                Get Directions
+                            </a>
+                        </dd>
+                        <dt class="col-sm-3">Inspection fee</dt>
+                        <dd class="col-sm-9">
+                            <span th:text="${booking.currencyCode == 'INR' ? '₹' : booking.currencyCode + ' '}">₹</span>
+                            <span th:text="${booking.inspectionFeeDisplay}">0.00</span>
+                            ·
+                            <span th:text="${booking.inspectionFeeAccepted} ? 'Accepted' : 'Not accepted'">
+                                Fee status
+                            </span>
+                        </dd>
+                    </dl>
+                </details>
+
+                <div class="worker-record-actions worker-booking-actions">
+                    <form th:action="@{/worker/bookings/{id}/accept(id=${booking.bookingId})}"
+                          method="post" data-confirm="Accept this booking request?"
+                          data-confirm-te="ఈ బుకింగ్ అభ్యర్థనను అంగీకరించాలా?"
+                          data-confirm-hi="क्या इस बुकिंग अनुरोध को स्वीकार करें?">
+                        <button class="btn btn-success btn-sm" type="submit">Accept</button>
+                    </form>
+                    <form th:action="@{/worker/bookings/{id}/reject(id=${booking.bookingId})}"
+                          method="post" data-confirm="Decline this booking request?"
+                          data-confirm-te="ఈ బుకింగ్ అభ్యర్థనను తిరస్కరించాలా?"
+                          data-confirm-hi="क्या इस बुकिंग अनुरोध को अस्वीकार करें?">
+                        <label class="visually-hidden"
+                               th:for="${'reject-reason-' + booking.bookingId}">
+                            Reason for declining
+                        </label>
+                        <input class="form-control form-control-sm"
+                               th:id="${'reject-reason-' + booking.bookingId}"
+                               name="rejectionReason" maxlength="1000"
+                               placeholder="Reason for declining" required>
+                        <button class="btn btn-outline-danger btn-sm" type="submit">
+                            Decline
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </div>
+        <nav class="worker-pagination"
+             th:if="${workerRequestPage.totalPages > 1}"
+             aria-label="Incoming request pages">
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerRequestPage.number > 0}"
+               th:href="@{/worker/dashboard(tab='requests',requestPage=${workerRequestPage.number - 1},bookingPage=${workerHistoryPage.number})}">
+                Previous requests
+            </a>
+            <span th:text="${'Page ' + (workerRequestPage.number + 1) + ' of ' + workerRequestPage.totalPages}">
+                Page
+            </span>
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerRequestPage.number + 1 < workerRequestPage.totalPages}"
+               th:href="@{/worker/dashboard(tab='requests',requestPage=${workerRequestPage.number + 1},bookingPage=${workerHistoryPage.number})}">
+                Next requests
+            </a>
+        </nav>
+    </section>
+
+    <section class="worker-panel">
+        <h2>All bookings</h2>
+        <div class="worker-empty-state"
+             th:if="${workerBookingHistoryLoaded == true
+                     and #lists.isEmpty(workerBookingHistory)}">
+            No bookings on this page.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerBookingHistoryLoaded == true
+                     and !#lists.isEmpty(workerBookingHistory)}">
+            <article class="worker-record worker-record-column worker-booking-card"
+                     th:each="booking : ${workerBookingHistory}">
+                <header class="worker-booking-card-header">
+                    <div class="worker-booking-title">
+                        <h3 th:text="${booking.specialisationName ?: 'Service booking'}">Service booking</h3>
+                        <span class="worker-booking-reference"
+                              th:text="${'Booking #' + booking.bookingId}">Booking #1</span>
+                    </div>
+                    <span class="badge text-bg-secondary worker-booking-status"
+                          th:text="${#strings.replace(booking.effectiveServiceStatus ?: booking.bookingStatus, '_', ' ')}">STATUS</span>
+                    <div class="worker-booking-appointment">
+                        <span><i class="bi bi-calendar3"></i>
+                            <span th:text="${booking.appointmentDateDisplay}">Appointment date</span>
+                        </span>
+                        <span><i class="bi bi-clock"></i>
+                            <span th:text="${booking.appointmentTimeRangeDisplay}">Appointment time</span>
+                        </span>
+                    </div>
+                </header>
+
+                <div class="worker-booking-body">
+                    <section class="worker-booking-section worker-booking-customer">
+                        <h4><i class="bi bi-person"></i> Customer details</h4>
+                        <p class="worker-booking-customer-name"
+                           th:text="${booking.customerName ?: 'Customer'}">Customer</p>
+                        <div class="worker-booking-contact" th:if="${booking.customerPhone != null}">
+                            <a class="worker-booking-phone"
+                               th:href="${'tel:' + booking.customerPhone}"
+                               th:text="${booking.customerPhone}">Mobile number</a>
+                            <a class="btn btn-outline-primary btn-sm"
+                               th:href="${'tel:' + booking.customerPhone}">
+                                <i class="bi bi-telephone me-1"></i> Call Customer
+                            </a>
+                        </div>
+                        <p class="worker-booking-muted"
+                           th:if="${booking.activeServiceAppointment == true
+                               and booking.customerPhone == null}">
+                            Customer phone number has not been shared.
+                        </p>
+                        <p class="worker-booking-description"
+                           th:text="${#strings.isEmpty(booking.problemDescription)
+                               ? 'No problem description provided.'
+                               : booking.problemDescription}">
+                            Customer's service request
+                        </p>
+                        <p class="worker-booking-locality">
+                            <i class="bi bi-geo-alt"></i>
+                            <span th:text="${booking.locality}">Locality</span>,
+                            <span th:text="${booking.city}">City</span>
+                        </p>
+                        <p class="worker-booking-note"
+                           th:if="${booking.workerResponseReason != null}">
+                            Response: <span th:text="${booking.workerResponseReason}"></span>
+                        </p>
+                        <p class="worker-booking-note"
+                           th:if="${booking.cancellationReason != null}">
+                            Cancellation: <span th:text="${booking.cancellationReason}"></span>
+                        </p>
+                    </section>
+
+                    <section class="worker-booking-section worker-booking-address"
+                             th:if="${booking.activeServiceAppointment == true}">
+                        <h4><i class="bi bi-pin-map"></i> Service address</h4>
+                        <p class="worker-booking-address-text">
+                            <span th:text="${booking.addressLine}">Address</span>
+                            <span th:if="${booking.landmark != null
+                                    and !#strings.isEmpty(booking.landmark)}"
+                                  th:text="${' · Landmark: ' + booking.landmark}"></span>
+                            <span th:text="${' · ' + booking.locality + ', ' + booking.city + ', ' + booking.state}"></span>
+                        </p>
+                        <a class="btn btn-outline-primary btn-sm worker-booking-directions"
+                           th:if="${booking.directionsUrl != null}"
+                           th:href="${booking.directionsUrl}"
+                           target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-arrow-up-right-square me-1"></i> Get Directions
+                        </a>
+                    </section>
+                </div>
+
+                <section class="worker-booking-consent"
+                         th:if="${booking.activeServiceAppointment == true
+                             or (booking.activeServiceAppointment != true
+                                 and booking.workerContactSharingConsent == true)}">
+                    <form th:if="${booking.activeServiceAppointment == true}"
+                          method="post"
+                          th:action="@{/worker/bookings/{id}/contact-sharing-consent(id=${booking.bookingId})}">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox"
+                                   name="consent" value="true"
+                                   th:id="${'workerContactConsent-' + booking.bookingId}"
+                                   th:checked="${booking.workerContactSharingConsent == true}">
+                            <label class="form-check-label"
+                                   th:for="${'workerContactConsent-' + booking.bookingId}">
+                                I agree to share my mobile number with the assigned service participant for service-related communication.
+                            </label>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm mt-2" type="submit">
+                            Save contact preference
+                        </button>
+                    </form>
+                    <form th:if="${booking.activeServiceAppointment != true
+                                  and booking.workerContactSharingConsent == true}"
+                          method="post"
+                          th:action="@{/worker/bookings/{id}/contact-sharing-consent(id=${booking.bookingId})}">
+                        <input type="hidden" name="consent" value="false">
+                        <p class="mb-2">Your number is no longer shared for this service.</p>
+                        <button class="btn btn-outline-danger btn-sm" type="submit">
+                            Revoke contact-sharing consent
+                        </button>
+                    </form>
+                </section>
+
+                <aside class="worker-booking-next-step"
+                      th:if="${booking.bookingStatus == 'ACCEPTED'
+                              and booking.appointmentManagementOpen != true}">
+                    Appointment management has ended. Continue in
+                    <a th:if="${#strings.startsWith(booking.effectiveServiceStatus, 'INSPECTION')}"
+                       th:href="@{/worker/dashboard(tab='inspections')}">Inspections</a>
+                    <a th:if="${booking.effectiveServiceStatus == 'REPAIR_PENDING'
+                                or booking.effectiveServiceStatus == 'QUOTATION_REJECTED'
+                                or booking.effectiveServiceStatus == 'QUOTATION_EXPIRED'}"
+                       th:href="@{/worker/dashboard(tab='quotations')}">Quotations or jobs</a>
+                    <a th:if="${booking.effectiveServiceStatus == 'JOB_NOT_STARTED'
+                                or booking.effectiveServiceStatus == 'REPAIR_CANCELLED'}"
+                       th:href="@{/worker/dashboard(tab='active-jobs')}">My Jobs</a>
+                    <a th:if="${booking.effectiveServiceStatus == 'IN_PROGRESS'
+                                or booking.effectiveServiceStatus == 'COMPLETION_PENDING'
+                                or booking.effectiveServiceStatus == 'COMPLETED'}"
+                       th:href="@{/worker/dashboard(tab='active-jobs')}">My Jobs</a>
+                    <a th:if="${booking.effectiveServiceStatus == 'ACCEPTED'}"
+                       th:href="@{/worker/dashboard(tab='inspections')}">Inspections</a>.
+                </aside>
+                <section class="worker-booking-actions-section"
+                     th:if="${booking.bookingStatus == 'ACCEPTED'
+                             and booking.appointmentManagementOpen == true}">
+                    <div class="worker-booking-cancel">
+                        <h4><i class="bi bi-x-circle"></i> Cancel booking</h4>
+                        <form th:action="@{/worker/bookings/{id}/cancel(id=${booking.bookingId})}"
+                              method="post" data-confirm="Cancel this accepted booking?"
+                              data-confirm-te="ఈ అంగీకరించిన బుకింగ్‌ను రద్దు చేయాలా?"
+                              data-confirm-hi="क्या इस स्वीकृत बुकिंग को रद्द करें?">
+                            <label class="visually-hidden"
+                                   th:for="${'cancel-reason-' + booking.bookingId}">
+                                Cancellation reason
+                            </label>
+                            <input class="form-control form-control-sm"
+                                   th:id="${'cancel-reason-' + booking.bookingId}"
+                                   name="cancellationReason" maxlength="1000"
+                                   placeholder="Cancellation reason" required>
+                            <button class="btn btn-outline-danger btn-sm" type="submit">
+                                Cancel booking
+                            </button>
+                        </form>
+                    </div>
+                    <div class="worker-booking-reschedule"
+                         th:if="${booking.rescheduleStatus == null or booking.rescheduleStatus != 'PENDING'}">
+                        <h4><i class="bi bi-calendar2-week"></i> Propose a new time</h4>
+                        <form th:action="@{/worker/bookings/{id}/reschedule(id=${booking.bookingId})}"
+                              method="post" data-confirm="Send this rescheduling proposal?"
+                              data-confirm-te="ఈ సమయ మార్పు ప్రతిపాదనను పంపాలా?"
+                              data-confirm-hi="क्या समय बदलने का यह प्रस्ताव भेजें?">
+                            <div class="worker-booking-form-field">
+                                <label class="form-label"
+                                       th:for="${'reschedule-start-' + booking.bookingId}">Proposed start</label>
+                                <input class="form-control form-control-sm"
+                                       th:id="${'reschedule-start-' + booking.bookingId}"
+                                       name="proposedStartDateTime" type="datetime-local" required>
+                            </div>
+                            <div class="worker-booking-form-field">
+                                <label class="form-label"
+                                       th:for="${'reschedule-end-' + booking.bookingId}">Proposed end</label>
+                                <input class="form-control form-control-sm"
+                                       th:id="${'reschedule-end-' + booking.bookingId}"
+                                       name="proposedEndDateTime" type="datetime-local" required>
+                            </div>
+                            <div class="worker-booking-form-field worker-booking-reason-field">
+                                <label class="visually-hidden"
+                                       th:for="${'reschedule-reason-' + booking.bookingId}">Rescheduling reason</label>
+                                <input class="form-control form-control-sm"
+                                       th:id="${'reschedule-reason-' + booking.bookingId}"
+                                       name="reason" maxlength="1000"
+                                       placeholder="Reason for rescheduling" required>
+                            </div>
+                            <button class="btn btn-primary btn-sm" type="submit">Propose new time</button>
+                        </form>
+                    </div>
+                    <div th:if="${booking.rescheduleStatus == 'PENDING'}"
+                         class="worker-booking-proposal">
+                        <h4><i class="bi bi-calendar2-check"></i> Rescheduling proposal</h4>
+                        <p>Proposed: <strong th:text="${booking.proposedAppointmentDisplay}">Date and time</strong></p>
+                        <p th:text="${booking.rescheduleReason}">Reason</p>
+                        <div th:if="${booking.rescheduleRequestedBy == 'CUSTOMER'}"
+                             class="worker-record-actions worker-booking-actions">
+                            <form th:action="@{/worker/bookings/{id}/reschedule/respond(id=${booking.bookingId})}"
+                                  method="post" data-confirm="Approve the customer's proposed time?"
+                                  data-confirm-te="కస్టమర్ ప్రతిపాదించిన సమయాన్ని ఆమోదించాలా?"
+                                  data-confirm-hi="क्या ग्राहक द्वारा प्रस्तावित समय स्वीकार करें?">
+                                <input type="hidden" name="approved" value="true">
+                                <button class="btn btn-success btn-sm" type="submit">Approve proposed time</button>
+                            </form>
+                            <form th:action="@{/worker/bookings/{id}/reschedule/respond(id=${booking.bookingId})}"
+                                  method="post" data-confirm="Decline the customer's proposed time?"
+                                  data-confirm-te="కస్టమర్ ప్రతిపాదించిన సమయాన్ని తిరస్కరించాలా?"
+                                  data-confirm-hi="क्या ग्राहक द्वारा प्रस्तावित समय अस्वीकार करें?">
+                                <input type="hidden" name="approved" value="false">
+                                <input class="form-control form-control-sm"
+                                       name="responseReason" maxlength="1000"
+                                       placeholder="Optional response">
+                                <button class="btn btn-outline-danger btn-sm" type="submit">Decline proposed time</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </article>
+        </div>
+        <nav class="worker-pagination"
+             th:if="${workerHistoryPage.totalPages > 1}"
+             aria-label="Booking history pages">
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerHistoryPage.number > 0}"
+               th:href="@{/worker/dashboard(tab='requests',requestPage=${workerRequestPage.number},bookingPage=${workerHistoryPage.number - 1})}">
+                Previous bookings
+            </a>
+            <span th:text="${'Page ' + (workerHistoryPage.number + 1) + ' of ' + workerHistoryPage.totalPages}">
+                Page
+            </span>
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerHistoryPage.number + 1 < workerHistoryPage.totalPages}"
+               th:href="@{/worker/dashboard(tab='requests',requestPage=${workerRequestPage.number},bookingPage=${workerHistoryPage.number + 1})}">
+                Next bookings
+            </a>
+        </nav>
+    </section>
+</section>

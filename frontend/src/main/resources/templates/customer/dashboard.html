@@ -13,6 +13,7 @@
 	<link rel="stylesheet" th:href="@{/css/my-inspections.css}">
 	<link rel="stylesheet"
 	th:href="@{/css/customer-quotations.css(v=2)}">
+	<link rel="stylesheet" th:href="@{/css/customer-feedback.css}">
 </head>
 
 <body class="kc-dashboard-body">
@@ -93,73 +94,6 @@
 					</div>
 				</section>
 
-				<!-- QUICK ACCESS -->
-				<section class="kc-customer-section" th:if="${isOverview}">
-
-					<div class="kc-section-heading">
-						<div>
-							<span class="kc-section-eyebrow">YOUR WORKSPACE</span>
-							<h2>Everything in one place</h2>
-							<p>
-								Pick up where you left off or explore
-								your customer workspace.
-							</p>
-						</div>
-					</div>
-
-					<div class="kc-quick-access-grid">
-
-						<a th:href="@{/customer/dashboard(tab='bookings')}" class="kc-quick-card">
-							<div class="kc-quick-card-icon kc-icon-green">
-								<i class="bi bi-calendar2-check"></i>
-							</div>
-							<h3>My Bookings</h3>
-							<p>View and manage your service requests.</p>
-							<i class="bi bi-arrow-up-right kc-card-arrow"></i>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='quotations')}" class="kc-quick-card">
-							<div class="kc-quick-card-icon kc-icon-orange">
-								<i class="bi bi-receipt"></i>
-							</div>
-							<h3>Quotations</h3>
-							<p>Review estimates and quotation details.</p>
-							<i class="bi bi-arrow-up-right kc-card-arrow"></i>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='jobs')}" class="kc-quick-card">
-							<div class="kc-quick-card-icon kc-icon-blue">
-								<i class="bi bi-briefcase"></i>
-							</div>
-							<h3>My Jobs</h3>
-							<p>Keep track of your ongoing work.</p>
-							<i class="bi bi-arrow-up-right kc-card-arrow"></i>
-						</a>
-						<a th:href="@{/customer/repair-jobs}" class="kc-quick-card">
-
-						    <div class="kc-quick-card-icon kc-icon-green">
-						        <i class="bi bi-wrench-adjustable-circle"></i>
-						    </div>
-
-						    <h3>My Repair Jobs</h3>
-
-						    <p>Track approved repair work, payments and completion.</p>
-
-						    <i class="bi bi-arrow-up-right kc-card-arrow"></i>
-
-						</a>
-						<a th:href="@{/customer/dashboard(tab='responses')}" class="kc-quick-card">
-							<div class="kc-quick-card-icon kc-icon-purple">
-								<i class="bi bi-chat-square-dots"></i>
-							</div>
-							<h3>Worker Responses</h3>
-							<p>Explore responses to your posted jobs.</p>
-							<i class="bi bi-arrow-up-right kc-card-arrow"></i>
-						</a>
-
-					</div>
-				</section>
-
 				<!-- SERVICE DISCOVERY -->
 				<section class="kc-customer-section" th:if="${isOverview}">
 
@@ -179,57 +113,120 @@
 						</a>
 					</div>
 
-					<div class="kc-services-grid">
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewLoadError != null}"
+					   th:text="${overviewLoadError}"></p>
 
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-plumbing">
-								<i class="bi bi-droplet-half"></i>
+					<div class="kc-services-grid"
+					     th:if="${!#lists.isEmpty(overviewCategories)}">
+						<a th:each="category : ${overviewCategories}"
+						   th:href="@{/customer/category/{id}(id=${category.categoryId})}"
+						   class="kc-service-card">
+							<div class="kc-service-icon kc-icon-green">
+								<i class="bi bi-tools"></i>
 							</div>
-							<h3>Plumbing</h3>
-							<span>Leaks, taps and repairs</span>
+							<h3 th:text="${category.categoryName}">Service category</h3>
+							<span th:text="${category.description != null
+								? category.description
+								: 'Explore available specialisations'}">
+								Explore available specialisations
+							</span>
 						</a>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-electrical">
-								<i class="bi bi-lightning-charge"></i>
-							</div>
-							<h3>Electrical</h3>
-							<span>Wiring and electrical work</span>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-cleaning">
-								<i class="bi bi-stars"></i>
-							</div>
-							<h3>House Cleaning</h3>
-							<span>Cleaning and maintenance</span>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-painting">
-								<i class="bi bi-brush"></i>
-							</div>
-							<h3>Painting</h3>
-							<span>Walls and home interiors</span>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-vehicle">
-								<i class="bi bi-car-front"></i>
-							</div>
-							<h3>Vehicle Repair</h3>
-							<span>Vehicle servicing and repairs</span>
-						</a>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-service-card">
-							<div class="kc-service-icon kc-service-carpentry">
-								<i class="bi bi-hammer"></i>
-							</div>
-							<h3>Carpentry</h3>
-							<span>Furniture and woodwork</span>
-						</a>
-
 					</div>
+
+					<div class="kc-activity-empty"
+					     th:if="${#lists.isEmpty(overviewCategories)
+					         and overviewLoadError == null}">
+						<h3>No service categories are available yet</h3>
+						<p>Active services will appear here when they are available.</p>
+					</div>
+				</section>
+
+				<section class="kc-customer-section kc-customer-overview-stats"
+				         th:if="${isOverview}">
+					<div class="kc-section-heading">
+						<div>
+							<span class="kc-section-eyebrow">YOUR ACTIVITY</span>
+							<h2>Service activity</h2>
+						</div>
+					</div>
+					<div class="kc-overview-stat-grid">
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-calendar2-check"></i></span>
+							<span>Total bookings</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('totalBookings').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='bookings')}">View bookings</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+							<span>Pending booking requests</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('pendingBookings').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='bookings')}">Review requests</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>
+							<span>Upcoming bookings</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('upcomingBookings').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='bookings')}">View schedule</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-check-circle"></i></span>
+							<span>Completed bookings</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('completedBookings').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='bookings')}">Booking history</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></span>
+							<span>Inspections</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('inspections').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='inspections')}">View inspections</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+							<span>Quotations awaiting your decision</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('quotationsAwaitingDecision').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='quotations')}">Review quotations</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-tools"></i></span>
+							<span>Active repair jobs</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('activeJobs').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/repair-jobs}">View repair jobs</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-check2-square"></i></span>
+							<span>Completed repair jobs</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('completedJobs').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/repair-jobs}">View completed work</a>
+						</article>
+						<article class="kc-overview-stat-card">
+							<span class="kc-overview-stat-icon" aria-hidden="true"><i class="bi bi-megaphone"></i></span>
+							<span>Open posted jobs</span>
+							<strong th:text="${customerDashboardStats != null
+								? customerDashboardStats.path('openPostedJobs').asLong() : '—'}">—</strong>
+							<a th:href="@{/customer/dashboard(tab='jobs')}">View posted jobs</a>
+						</article>
+					</div>
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewStatisticsError != null}"
+					   th:text="${overviewStatisticsError}"></p>
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewQuotationError != null}"
+					   th:text="${overviewQuotationError}"></p>
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewRepairJobError != null}"
+					   th:text="${overviewRepairJobError}"></p>
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewOpportunityError != null}"
+					   th:text="${overviewOpportunityError}"></p>
 				</section>
 
 				<!-- TRANSPARENT PRICING PROMISE -->
@@ -261,40 +258,50 @@
 
 				</section>
 
-				<!-- RECENT ACTIVITY -->
-				<section class="kc-customer-section" th:if="${isOverview}">
+				<!-- CUSTOMER BOOKING ACTIVITY -->
+				<section class="kc-customer-section kc-customer-overview-bookings" th:if="${isOverview}">
 
 					<div class="kc-section-heading">
 						<div>
 							<span class="kc-section-eyebrow">YOUR ACTIVITY</span>
-							<h2>Recent activity</h2>
-							<p>
-								Your bookings, service updates and
-								important interactions will appear here.
-							</p>
+							<h2>Your bookings</h2>
+							<p>Booking information is loaded from your account.</p>
 						</div>
 					</div>
 
-					<div class="kc-activity-empty">
-
-						<div class="kc-activity-empty-icon">
-							<i class="bi bi-calendar2-week"></i>
-						</div>
-
-						<h3>Your activity will appear here</h3>
-
-						<p>
-							Once you start booking services or posting jobs,
-							you'll be able to follow your activity from
-							this space.
-						</p>
-
-						<a th:href="@{/customer/dashboard(tab='discover')}" class="kc-btn-primary">
-							<i class="bi bi-search"></i>
-							Explore Professionals
-						</a>
-
+					<div class="kc-customer-booking-list"
+					     th:if="${!#lists.isEmpty(overviewBookings)}">
+						<article th:each="booking : ${overviewBookings}"
+						         th:with="serviceStatus=${booking['effectiveServiceStatus'] ?: booking['bookingStatus']}">
+							<div>
+								<strong th:text="${booking['specialisationName'] != null
+									? booking['specialisationName']
+									: 'Service booking'}">Service booking</strong>
+								<span class="kc-overview-booking-professional" th:text="${booking['workerName'] != null
+									? booking['workerName']
+									: 'Professional details unavailable'}">Professional</span>
+							</div>
+							<span class="kc-feedback-status kc-overview-booking-status"
+							      th:classappend="${serviceStatus == 'COMPLETED' or serviceStatus == 'INSPECTION_COMPLETED' ? 'kc-overview-status--complete' : (serviceStatus == 'REJECTED' or serviceStatus == 'CANCELLED' or serviceStatus == 'INSPECTION_CANCELLED' or serviceStatus == 'REPAIR_CANCELLED' or serviceStatus == 'QUOTATION_REJECTED' or serviceStatus == 'QUOTATION_EXPIRED' ? 'kc-overview-status--closed' : (serviceStatus == 'REQUESTED' or serviceStatus == 'PENDING' or serviceStatus == 'INSPECTION_SCHEDULED' or serviceStatus == 'JOB_NOT_STARTED' or serviceStatus == 'REPAIR_PENDING' ? 'kc-overview-status--pending' : 'kc-overview-status--active'))}"
+							      th:text="${(booking['effectiveServiceStatus'] ?: booking['bookingStatus']) != null
+							          ? #strings.replace(booking['effectiveServiceStatus'] ?: booking['bookingStatus'], '_', ' ')
+							          : 'Status unavailable'}">REQUESTED</span>
+							<a th:href="@{/customer/bookings/{id}(id=${booking['bookingId']})}">
+								<i class="bi bi-arrow-up-right"></i> View booking
+							</a>
+						</article>
 					</div>
+					<div class="kc-activity-empty"
+					     th:if="${#lists.isEmpty(overviewBookings)
+					         and overviewBookingError == null}">
+						<h3>No bookings yet</h3>
+						<p>Your service bookings will appear here once you book a professional.</p>
+						<a th:href="@{/customer/dashboard(tab='discover')}"
+						   class="kc-btn-primary">Explore professionals</a>
+					</div>
+					<p class="kc-customer-dashboard-error"
+					   th:if="${overviewBookingError != null}"
+					   th:text="${overviewBookingError}"></p>
 				</section>
 
 				<!-- CUSTOMER DISCOVER SERVICES WORKSPACE -->
@@ -351,6 +358,18 @@
 				    </section>
 
 				</th:block>
+
+				<th:block th:if="${activeTab == 'reviews'}">
+					<section th:replace="~{customer/my-reviews :: myReviews}"></section>
+				</th:block>
+
+				<th:block th:if="${activeTab == 'complaints'}">
+					<section th:replace="~{customer/my-complaints :: myComplaints}"></section>
+				</th:block>
+
+				<th:block th:if="${activeTab == 'responses'}">
+					<section th:replace="~{customer/worker-responses :: workerResponses}"></section>
+				</th:block>
 				
 				<!-- OTHER CUSTOMER TABS -->
 				<section class="kc-section-placeholder" th:if="${!isOverview
@@ -359,7 +378,10 @@
 				        and activeTab != 'bookings'
 				        and activeTab != 'inspections'
 				        and activeTab != 'jobs'
-					and activeTab != 'quotations'}">
+					and activeTab != 'quotations'
+					and activeTab != 'reviews'
+					and activeTab != 'complaints'
+					and activeTab != 'responses'}">
 					<div class="kc-placeholder-icon">
 						<i class="bi bi-stars"></i>
 					</div>
@@ -411,7 +433,8 @@
 	<!-- Customer My Bookings -->
 	<script th:src="@{/js/my-bookings.js}"></script>
 	<script th:src="@{/js/customer-job-management.js}"></script>
-		<script th:src="@{/js/customer-quotations.js}"></script>
+	<script th:src="@{/js/customer-quotations.js}"></script>
+	<script th:src="@{/js/customer-feedback.js}"></script>
 </body>
 
 </html>

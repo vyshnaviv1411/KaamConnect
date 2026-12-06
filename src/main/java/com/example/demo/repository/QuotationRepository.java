@@ -3,15 +3,27 @@ package com.example.demo.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.example.demo.entity.Quotation;
+import com.example.demo.entity.QuotationStatus;
 
 @Repository
 public interface QuotationRepository
         extends JpaRepository<Quotation, Long> {
+
+    long countByQuotationStatusIn(Collection<QuotationStatus> statuses);
+
+    long countByInspection_Booking_WorkerProfile_WorkerProfileIdAndQuotationStatusIn(
+            Long workerProfileId,
+            Collection<QuotationStatus> statuses);
+
+    long countByInspection_Booking_CustomerProfile_ProfileIdAndQuotationStatusIn(
+            Long customerProfileId,
+            Collection<QuotationStatus> statuses);
 
     Optional<Quotation> findTopByInspection_InspectionIdOrderByRevisionNumberDesc(
             Long inspectionId);

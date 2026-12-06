@@ -35,6 +35,14 @@ public class WorkerBookingResponse {
     private String city;
     private String state;
     private String pincode;
+    private String customerName;
+    private String customerPhone;
+    private boolean workerContactSharingConsent;
+    private Boolean activeServiceAppointment;
+    private Boolean appointmentManagementOpen;
+    private String effectiveServiceStatus;
+    private Double latitudeSnapshot;
+    private Double longitudeSnapshot;
 
     private BigDecimal roundTripDistanceKm;
     private BigDecimal inspectionFee;
@@ -118,6 +126,37 @@ public class WorkerBookingResponse {
     public String getCity() { return city; }
     public String getState() { return state; }
     public String getPincode() { return pincode; }
+    public String getCustomerName() { return customerName; }
+    public void setCustomerName(String customerName) { this.customerName = customerName; }
+    public String getCustomerPhone() { return customerPhone; }
+    public void setCustomerPhone(String customerPhone) { this.customerPhone = customerPhone; }
+    public boolean isWorkerContactSharingConsent() {
+        return workerContactSharingConsent;
+    }
+    public void setWorkerContactSharingConsent(
+            boolean workerContactSharingConsent) {
+        this.workerContactSharingConsent = workerContactSharingConsent;
+    }
+    public Boolean getActiveServiceAppointment() { return activeServiceAppointment; }
+    public void setActiveServiceAppointment(Boolean activeServiceAppointment) {
+        this.activeServiceAppointment = activeServiceAppointment;
+    }
+    public Double getLatitudeSnapshot() { return latitudeSnapshot; }
+    public void setLatitudeSnapshot(Double latitudeSnapshot) {
+        this.latitudeSnapshot = latitudeSnapshot;
+    }
+    public Double getLongitudeSnapshot() { return longitudeSnapshot; }
+    public void setLongitudeSnapshot(Double longitudeSnapshot) {
+        this.longitudeSnapshot = longitudeSnapshot;
+    }
+    public Boolean getAppointmentManagementOpen() { return appointmentManagementOpen; }
+    public void setAppointmentManagementOpen(Boolean appointmentManagementOpen) {
+        this.appointmentManagementOpen = appointmentManagementOpen;
+    }
+    public String getEffectiveServiceStatus() { return effectiveServiceStatus; }
+    public void setEffectiveServiceStatus(String effectiveServiceStatus) {
+        this.effectiveServiceStatus = effectiveServiceStatus;
+    }
     public BigDecimal getRoundTripDistanceKm() { return roundTripDistanceKm; }
     public BigDecimal getInspectionFee() { return inspectionFee; }
     public String getCurrencyCode() { return currencyCode; }

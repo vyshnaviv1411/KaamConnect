@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.demo.dto.WorkerBookingResponse;
+import com.example.demo.dto.ContactSharingConsentRequest;
 import com.example.demo.dto.WorkerBookingRejectionRequest;
 import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
@@ -74,6 +75,19 @@ public class WorkerBookingController {
         return ResponseEntity.ok(response);
     }
 
+    // GET ALL BOOKINGS ASSIGNED TO THE WORKER
+
+    @GetMapping
+    public ResponseEntity<Page<WorkerBookingResponse>> getWorkerBookings(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Long userId = getLoggedInWorkerId(authentication);
+        return ResponseEntity.ok(
+                bookingService.getWorkerBookings(userId, page, size));
+    }
+
 
     // 2. GET BOOKING DETAILS
 
@@ -88,6 +102,17 @@ public class WorkerBookingController {
                 bookingService.getWorkerBookingById(userId, bookingId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{bookingId}/contact-sharing-consent")
+    public ResponseEntity<WorkerBookingResponse> updateContactSharingConsent(
+            Authentication authentication,
+            @PathVariable Long bookingId,
+            @Valid @RequestBody ContactSharingConsentRequest request) {
+        Long userId = getLoggedInWorkerId(authentication);
+        return ResponseEntity.ok(
+                bookingService.updateWorkerContactSharingConsent(
+                        userId, bookingId, request));
     }
 
 

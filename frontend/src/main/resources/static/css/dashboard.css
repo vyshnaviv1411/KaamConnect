@@ -22,6 +22,18 @@
 
 /* Base */
 
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 body.kc-dashboard-body {
     margin: 0;
     min-height: 100vh;
@@ -416,6 +428,8 @@ body.kc-dashboard-body {
 }
 
 .kc-profile-avatar {
+    position: relative;
+    overflow: hidden;
     display: grid;
     place-items: center;
     width: 39px;
@@ -428,6 +442,158 @@ body.kc-dashboard-body {
     font-size: 14px;
     font-weight: 800;
     text-transform: uppercase;
+}
+
+.kc-profile-avatar-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.kc-profile-avatar-fallback[hidden] {
+    display: none;
+}
+
+.kc-notification-menu {
+    position: relative;
+}
+
+.kc-notification-trigger {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--kc-charcoal);
+    background: var(--kc-white);
+    border: 1px solid var(--kc-border);
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.kc-notification-trigger:hover,
+.kc-notification-trigger[aria-expanded="true"] {
+    color: var(--kc-green);
+    background: var(--kc-green-soft);
+}
+
+.kc-notification-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    padding: 2px 4px;
+    color: #fff;
+    background: #b94b3f;
+    border: 2px solid var(--kc-white);
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.kc-notification-panel {
+    position: absolute;
+    z-index: 1100;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(360px, calc(100vw - 24px));
+    overflow: hidden;
+    color: var(--kc-charcoal);
+    background: var(--kc-white);
+    border: 1px solid var(--kc-border);
+    border-radius: 14px;
+    box-shadow: var(--kc-shadow);
+}
+
+.kc-notification-panel[hidden] {
+    display: none;
+}
+
+.kc-notification-panel > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--kc-border);
+}
+
+.kc-notification-panel > header strong,
+.kc-notification-panel > header span {
+    display: block;
+}
+
+.kc-notification-panel > header span {
+    margin-top: 3px;
+    color: var(--kc-muted);
+    font-size: 11px;
+}
+
+.kc-notification-mark-all,
+.kc-notification-history {
+    color: var(--kc-green);
+    background: transparent;
+    border: 0;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.kc-notification-items {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.kc-notification-item {
+    display: block;
+    padding: 12px 14px;
+    color: inherit;
+    border-bottom: 1px solid var(--kc-border);
+}
+
+.kc-notification-item:hover,
+.kc-notification-item.is-unread {
+    background: var(--kc-green-soft);
+}
+
+.kc-notification-item strong,
+.kc-notification-item span,
+.kc-notification-item time {
+    display: block;
+}
+
+.kc-notification-item strong {
+    font-size: 12px;
+}
+
+.kc-notification-item span {
+    margin-top: 4px;
+    color: var(--kc-muted);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.kc-notification-item time {
+    margin-top: 6px;
+    color: var(--kc-muted);
+    font-size: 10px;
+}
+
+.kc-notification-message {
+    margin: 0;
+    padding: 20px 14px;
+    color: var(--kc-muted);
+    font-size: 12px;
+}
+
+.kc-notification-history {
+    display: block;
+    padding: 12px 14px;
+    text-align: center;
 }
 
 .kc-profile-details strong,
@@ -903,9 +1069,8 @@ html[data-kc-theme="dark"] .kc-dashboard-content textarea::placeholder {
 
 
 /* =========================================================
-   KAAMCONNECT - SHARED SIDEBAR ASSISTANCE CARD
+   KAAMCONNECT - SHARED SIDEBAR ASSISTANCE LINK
    Visible for CUSTOMER, WORKER and ADMIN
-   Static information only - NOT clickable
    ========================================================= */
 
 .kc-sidebar-footer {
@@ -927,9 +1092,32 @@ html[data-kc-theme="dark"] .kc-dashboard-content textarea::placeholder {
     border: 1px solid #e8dfd3;
     border-radius: 16px;
 
-    cursor: default;
-    pointer-events: none;
-    user-select: none;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    pointer-events: auto;
+    user-select: auto;
+    transition: transform 160ms ease, border-color 160ms ease,
+        box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.kc-sidebar-help:hover {
+    transform: translateY(-2px);
+    border-color: var(--kc-green);
+    box-shadow: 0 8px 20px rgba(30, 55, 43, .1);
+}
+
+.kc-sidebar-help:focus-visible {
+    outline: 3px solid var(--kc-green-soft);
+    outline-offset: 3px;
+}
+
+.kc-admin-dashboard .kc-sidebar-help:hover {
+    border-color: var(--admin-lilac);
+}
+
+.kc-admin-dashboard .kc-sidebar-help:focus-visible {
+    outline-color: var(--admin-lilac);
 }
 
 .kc-help-icon {

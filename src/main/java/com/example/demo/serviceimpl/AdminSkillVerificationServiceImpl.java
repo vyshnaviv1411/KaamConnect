@@ -27,6 +27,8 @@ import com.example.demo.repository.WorkerDocumentRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 
 import com.example.demo.service.AdminSkillVerificationService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 @Service
 @Transactional(readOnly = true)
@@ -37,17 +39,20 @@ public class AdminSkillVerificationServiceImpl
     private final SkillVerificationReviewRepository reviewRepository;
     private final UserRepository userRepository;
     private final WorkerProfileRepository workerProfileRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public AdminSkillVerificationServiceImpl(
             WorkerDocumentRepository documentRepository,
             SkillVerificationReviewRepository reviewRepository,
             UserRepository userRepository,
-            WorkerProfileRepository workerProfileRepository) {
+            WorkerProfileRepository workerProfileRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.documentRepository = documentRepository;
         this.reviewRepository = reviewRepository;
         this.userRepository = userRepository;
         this.workerProfileRepository = workerProfileRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // --------------------------------------------------
@@ -160,6 +165,19 @@ public class AdminSkillVerificationServiceImpl
         review.setReason(request.getReason().trim());
 
         review = reviewRepository.saveAndFlush(review);
+        notificationEvents.publish(
+                profile.getUser().getUserId(),
+                newStatus == SkillVerificationStatus.VERIFIED
+                        ? "Skill verification approved"
+                        : "Skill verification rejected",
+                "Your skill verification was "
+                        + newStatus.name().toLowerCase()
+                        + ". Review note: " + request.getReason().trim(),
+                NotificationType.VERIFICATION,
+                "WORKER_DOCUMENT",
+                document.getDocumentId(),
+                "skill-review:" + review.getReviewId()
+                        + ":worker:" + profile.getUser().getUserId());
 
         return new AdminSkillVerificationHistoryResponse(
                 review.getReviewId(),

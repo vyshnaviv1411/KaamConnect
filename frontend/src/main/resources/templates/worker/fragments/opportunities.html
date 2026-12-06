@@ -1,0 +1,80 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">LOCAL CUSTOMER WORK</span>
+            <h1>Job opportunities</h1>
+            <p>Browse open opportunities matching your city and active service categories.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm"
+           th:href="@{/worker/dashboard(tab='interests')}">View my interests</a>
+    </header>
+
+    <div class="worker-empty-state"
+         th:if="${workerOpportunitiesLoaded == true
+                 and #lists.isEmpty(workerOpportunities)}">
+        No matching open opportunities are available right now.
+    </div>
+    <div class="worker-record-list"
+         th:if="${workerOpportunitiesLoaded == true
+                 and !#lists.isEmpty(workerOpportunities)}">
+        <article class="worker-record worker-record-column"
+                 th:each="opportunity : ${workerOpportunities}">
+            <div class="worker-record-heading">
+                <div>
+                    <h2 th:text="${opportunity.title}">Opportunity</h2>
+                    <p>
+                        <span th:text="${opportunity.categoryName}">Category</span>
+                        · <span th:text="${opportunity.city}">City</span>
+                        · <span th:text="${opportunity.status}">OPEN</span>
+                    </p>
+                </div>
+                <span class="badge text-bg-success"
+                      th:text="${opportunity.interestCount + ' interested'}">0 interested</span>
+            </div>
+            <p th:text="${opportunity.description}">Work details</p>
+            <div class="worker-amount-grid">
+                <span>Budget from
+                    <strong th:text="${opportunity.minimumBudget != null ? opportunity.minimumBudget : 'Not specified'}">Budget</strong>
+                </span>
+                <span>Budget to
+                    <strong th:text="${opportunity.maximumBudget != null ? opportunity.maximumBudget : 'Not specified'}">Budget</strong>
+                </span>
+                <span>Preferred date
+                    <strong th:text="${opportunity.preferredDate != null ? opportunity.preferredDate : 'Flexible'}">Date</strong>
+                </span>
+                <span>Preferred time
+                    <strong th:text="${opportunity.preferredTimeSlot != null ? opportunity.preferredTimeSlot : 'Not specified'}">Time</strong>
+                </span>
+            </div>
+            <details>
+                <summary>Opportunity details and area</summary>
+                <p class="mt-3">
+                    General area:
+                    <span th:text="${opportunity.city}">City</span>
+                </p>
+                <p>Precise address and directions are available only after the customer selects you and confirms the inspection.</p>
+                <p>Posted <time th:text="${opportunity.createdAt}">Date</time></p>
+            </details>
+            <form th:if="${!opportunity.alreadyInterested}"
+                  method="post" class="worker-form-grid"
+                  th:action="@{/worker/opportunities/{id}/interest(id=${opportunity.opportunityId})}">
+                <label class="form-label"
+                       th:for="${'interest-message-' + opportunity.opportunityId}">
+                    Optional message to the customer
+                </label>
+                <textarea class="form-control"
+                          th:id="${'interest-message-' + opportunity.opportunityId}"
+                          name="message" maxlength="1000"></textarea>
+                <button class="btn btn-primary btn-sm" type="submit"
+                        data-confirm="Express interest in this opportunity?"
+                        data-confirm-te="ఈ అవకాశంపై ఆసక్తి చూపాలా?"
+                        data-confirm-hi="क्या इस अवसर में रुचि दिखाएं?">
+                    Express interest
+                </button>
+            </form>
+            <p th:if="${opportunity.alreadyInterested}" class="form-text">
+                You have already expressed interest. Check My Interests for its status.
+            </p>
+        </article>
+    </div>
+</section>

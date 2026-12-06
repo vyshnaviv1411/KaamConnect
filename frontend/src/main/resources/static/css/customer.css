@@ -71,6 +71,283 @@
     color: var(--kc-customer-green-dark);
 }
 
+/* Customer overview statistics and recent bookings */
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas:
+        "icon label"
+        "icon count"
+        "link link";
+    align-items: center;
+    gap: 4px 13px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--kc-customer-line);
+    border-radius: 15px;
+    background: #fffefa;
+    box-shadow: 0 7px 20px rgba(32, 42, 39, .045);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card:hover {
+    transform: translateY(-2px);
+    border-color: #cbd9ce;
+    box-shadow: 0 12px 25px rgba(32, 42, 39, .08);
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-icon {
+    display: grid;
+    grid-area: icon;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: #eaf2eb;
+    color: var(--kc-customer-green);
+    font-size: 19px;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > span:not(.kc-overview-stat-icon) {
+    grid-area: label;
+    color: var(--kc-customer-muted);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.45;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > strong {
+    grid-area: count;
+    color: var(--kc-customer-ink);
+    font-size: 27px;
+    font-weight: 850;
+    line-height: 1.15;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > a {
+    display: flex;
+    grid-area: link;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 9px;
+    padding-top: 10px;
+    border-top: 1px solid var(--kc-customer-line);
+    color: var(--kc-customer-green);
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > a::after {
+    content: "→";
+    font-size: 15px;
+    transition: transform .2s ease;
+}
+
+.kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > a:hover::after {
+    transform: translateX(3px);
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list {
+    display: grid;
+    gap: 11px;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px 18px;
+    min-width: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--kc-customer-line);
+    border-radius: 14px;
+    background: #fffefa;
+    box-shadow: 0 5px 16px rgba(32, 42, 39, .04);
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article strong {
+    overflow-wrap: anywhere;
+    color: var(--kc-customer-ink);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-booking-professional {
+    color: var(--kc-customer-muted);
+    font-size: 12px;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-booking-status {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 100px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 850;
+    line-height: 1.25;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--complete {
+    border-color: #c9e3ce;
+    background: #e9f5eb;
+    color: #28643b;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--closed {
+    border-color: #efd0c9;
+    background: #fbefec;
+    color: #984c3d;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--pending {
+    border-color: #eadbbd;
+    background: #faf4e7;
+    color: #80622d;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--active {
+    border-color: #c9ddd1;
+    background: #edf5ef;
+    color: #315e49;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid #c9d9cf;
+    border-radius: 9px;
+    color: var(--kc-customer-green);
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > a:hover {
+    border-color: var(--kc-customer-green);
+    background: var(--kc-customer-green);
+    color: #fff;
+}
+
+@media (max-width: 950px) {
+    .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 620px) {
+    .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card {
+        grid-template-columns: 40px minmax(0, 1fr);
+        padding: 15px;
+    }
+
+    .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        padding: 14px;
+    }
+
+    .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-booking-status {
+        min-width: 0;
+        max-width: 150px;
+    }
+
+    .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > a {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card,
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article {
+    border-color: #35413b;
+    background: #202927;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > strong,
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article strong {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > span:not(.kc-overview-stat-icon),
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-booking-professional {
+    color: #a5b2aa;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-icon {
+    background: #293b30;
+    color: #a9d6b2;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-stats .kc-overview-stat-card > a {
+    border-color: #35413b;
+    color: #a8d4b8;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > a {
+    border-color: #455b49;
+    color: #b8d9c0;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-customer-booking-list article > a:hover {
+    border-color: #55876a;
+    background: #286044;
+    color: #fff;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--complete {
+    border-color: #42654b;
+    background: #263d2c;
+    color: #c0e5c5;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--closed {
+    border-color: #704543;
+    background: #402b29;
+    color: #f0b7b0;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--pending {
+    border-color: #6b5938;
+    background: #3a3325;
+    color: #e6cc98;
+}
+
+html[data-kc-theme="dark"] .kc-dashboard-body .kc-customer-overview-bookings .kc-overview-status--active {
+    border-color: #405b4c;
+    background: #24342d;
+    color: #b8d9c0;
+}
+
 /* =========================================================
    WELCOME HERO
    ========================================================= */

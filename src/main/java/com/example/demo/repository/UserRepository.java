@@ -16,6 +16,7 @@ import com.example.demo.entity.Role;
 import com.example.demo.entity.SkillVerificationStatus;
 import com.example.demo.entity.User;
 import com.example.demo.entity.WorkerProfile;
+import java.util.List;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -34,6 +35,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUserId(Long userId);
 
     Optional<User> findByUserIdAndRole(Long userId, Role role);
+
+    List<User> findAllByRole(Role role);
 
     boolean existsByRole(Role role);
 

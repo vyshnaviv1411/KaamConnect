@@ -1,4 +1,87 @@
 
+.kc-custom-booking-panel {
+    border-left: 4px solid #347a5a;
+}
+
+.kc-custom-booking-panel > div > p,
+.kc-custom-booking-progress p {
+    color: var(--kc-muted, #667085);
+    line-height: 1.6;
+}
+
+.kc-custom-booking-message {
+    margin: 12px 0;
+    color: var(--kc-muted, #667085);
+}
+
+.kc-custom-fee-breakdown {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid var(--kc-border, #dce3dd);
+    border-radius: 12px;
+    background: var(--kc-green-soft, #f7f8f6);
+}
+
+.kc-custom-fee-breakdown p {
+    margin: 0;
+}
+
+.kc-custom-fee-breakdown label {
+    font-weight: 600;
+}
+
+.kc-custom-fee-breakdown input[type="date"],
+.kc-custom-fee-breakdown select {
+    width: 100%;
+    max-width: 420px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--kc-border, #dce3dd);
+    border-radius: 8px;
+    color: var(--kc-charcoal, #202b42);
+    background: var(--kc-white, #fff);
+}
+
+.kc-custom-fee-accept {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: 620px;
+    line-height: 1.5;
+}
+
+.kc-custom-booking-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.kc-custom-booking-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border: 1px solid var(--kc-border, #dce3dd);
+    border-radius: 9px;
+    color: var(--kc-charcoal, #202b42);
+    text-decoration: none;
+}
+
+.kc-custom-booking-links a:hover {
+    border-color: #347a5a;
+    color: #286347;
+}
+
+.kc-custom-workflow-status {
+    margin: 12px 0 0;
+    color: var(--kc-muted, #667085);
+    font-size: 13px;
+    font-weight: 650;
+}
+
 .kc-my-jobs-page {
     padding: 28px 0;
 }

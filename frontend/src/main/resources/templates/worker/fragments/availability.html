@@ -1,0 +1,256 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">WORK SCHEDULE</span>
+            <h1>Availability</h1>
+            <p>Manage your working windows and blocked periods. Appointment previews come directly from the backend.</p>
+        </div>
+    </header>
+
+    <div class="worker-module-grid">
+        <section class="worker-panel">
+            <h2>Overall availability</h2>
+            <form th:if="${workerAvailabilityStatus != null}"
+                  th:action="@{/worker/availability/status}" method="post">
+                <label class="form-label" for="availableForWork">Available for work</label>
+                <select class="form-select mb-3" id="availableForWork"
+                        name="availableForWork" required>
+                    <option value="true"
+                            th:selected="${workerAvailabilityStatus != null and workerAvailabilityStatus.availableForWork}">
+                        Available
+                    </option>
+                    <option value="false"
+                            th:selected="${workerAvailabilityStatus != null and !workerAvailabilityStatus.availableForWork}">
+                        Not available
+                    </option>
+                </select>
+                <button class="btn btn-primary" type="submit">Save availability</button>
+            </form>
+        </section>
+
+        <section class="worker-panel">
+            <h2>Appointment duration</h2>
+            <form th:if="${workerSlotSettings != null}"
+                  th:action="@{/worker/availability/slot-settings}" method="post">
+                <label class="form-label" for="appointmentDuration">Duration in minutes</label>
+                <input class="form-control mb-3" id="appointmentDuration"
+                       name="appointmentDurationMinutes" type="number"
+                       min="15" max="240" step="15" required
+                       th:value="${workerSlotSettings.appointmentDurationMinutes}">
+                <button class="btn btn-primary" type="submit">Save duration</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="worker-panel">
+        <h2>Weekly working windows</h2>
+        <div class="worker-empty-state"
+             th:if="${workerWeeklySchedules != null and #lists.isEmpty(workerWeeklySchedules)}">
+            No weekly schedule has been configured.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerWeeklySchedules != null and !#lists.isEmpty(workerWeeklySchedules)}">
+            <article class="worker-record worker-record-column"
+                     th:each="schedule : ${workerWeeklySchedules}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${schedule.dayOfWeek}">MONDAY</h3>
+                        <p>
+                            <span th:text="${#strings.substring(schedule.startTime, 0, 5)}">09:00</span>
+                            –
+                            <span th:text="${#strings.substring(schedule.endTime, 0, 5)}">17:00</span>
+                            <span th:text="${schedule.active} ? ' · Active' : ' · Inactive'"></span>
+                        </p>
+                    </div>
+                    <div class="worker-record-actions">
+                        <form th:if="${schedule.active}"
+                              th:action="@{/worker/availability/weekly-schedules/{id}/deactivate(id=${schedule.scheduleId})}"
+                              method="post">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Deactivate</button>
+                        </form>
+                        <form th:unless="${schedule.active}"
+                              th:action="@{/worker/availability/weekly-schedules/{id}/reactivate(id=${schedule.scheduleId})}"
+                              method="post">
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Reactivate</button>
+                        </form>
+                    </div>
+                </div>
+                <details class="worker-edit-details">
+                    <summary>Edit working window</summary>
+                    <form th:action="@{/worker/availability/weekly-schedules/{id}(id=${schedule.scheduleId})}"
+                          method="post" class="worker-inline-form">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Day</label>
+                                <select class="form-select" name="dayOfWeek" required>
+                                    <option value="MONDAY" th:selected="${schedule.dayOfWeek == 'MONDAY'}">Monday</option>
+                                    <option value="TUESDAY" th:selected="${schedule.dayOfWeek == 'TUESDAY'}">Tuesday</option>
+                                    <option value="WEDNESDAY" th:selected="${schedule.dayOfWeek == 'WEDNESDAY'}">Wednesday</option>
+                                    <option value="THURSDAY" th:selected="${schedule.dayOfWeek == 'THURSDAY'}">Thursday</option>
+                                    <option value="FRIDAY" th:selected="${schedule.dayOfWeek == 'FRIDAY'}">Friday</option>
+                                    <option value="SATURDAY" th:selected="${schedule.dayOfWeek == 'SATURDAY'}">Saturday</option>
+                                    <option value="SUNDAY" th:selected="${schedule.dayOfWeek == 'SUNDAY'}">Sunday</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Start time</label>
+                                <input class="form-control" name="startTime"
+                                       type="time" required
+                                       th:value="${#strings.substring(schedule.startTime, 0, 5)}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">End time</label>
+                                <input class="form-control" name="endTime"
+                                       type="time" required
+                                       th:value="${#strings.substring(schedule.endTime, 0, 5)}">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Save window</button>
+                    </form>
+                </details>
+            </article>
+        </div>
+        <form class="worker-inline-form"
+              th:action="@{/worker/availability/weekly-schedules}" method="post">
+            <h3>Add a working window</h3>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="newScheduleDay">Day</label>
+                    <select class="form-select" id="newScheduleDay"
+                            name="dayOfWeek" required>
+                        <option value="MONDAY">Monday</option>
+                        <option value="TUESDAY">Tuesday</option>
+                        <option value="WEDNESDAY">Wednesday</option>
+                        <option value="THURSDAY">Thursday</option>
+                        <option value="FRIDAY">Friday</option>
+                        <option value="SATURDAY">Saturday</option>
+                        <option value="SUNDAY">Sunday</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="newScheduleStart">Start time</label>
+                    <input class="form-control" id="newScheduleStart"
+                           name="startTime" type="time" required>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="newScheduleEnd">End time</label>
+                    <input class="form-control" id="newScheduleEnd"
+                           name="endTime" type="time" required>
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Add working window</button>
+        </form>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Blocked periods</h2>
+        <div class="worker-empty-state"
+             th:if="${workerBlockedPeriods != null and #lists.isEmpty(workerBlockedPeriods)}">
+            No blocked periods have been added.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerBlockedPeriods != null and !#lists.isEmpty(workerBlockedPeriods)}">
+            <article class="worker-record worker-record-column"
+                     th:each="period : ${workerBlockedPeriods}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3>
+                            <span th:text="${#strings.substring(period.startDateTime, 0, 16)}"></span>
+                            –
+                            <span th:text="${#strings.substring(period.endDateTime, 0, 16)}"></span>
+                        </h3>
+                        <p th:if="${period.reason != null}" th:text="${period.reason}"></p>
+                        <small th:text="${period.active} ? 'Active' : 'Inactive'">Active</small>
+                    </div>
+                    <form th:if="${period.active}"
+                          th:action="@{/worker/availability/blocked-periods/{id}/deactivate(id=${period.blockedPeriodId})}"
+                          method="post">
+                        <button class="btn btn-outline-danger btn-sm" type="submit">
+                            Deactivate
+                        </button>
+                    </form>
+                </div>
+                <details class="worker-edit-details">
+                    <summary>Edit blocked period</summary>
+                    <form th:action="@{/worker/availability/blocked-periods/{id}(id=${period.blockedPeriodId})}"
+                          method="post" class="worker-inline-form">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Start</label>
+                                <input class="form-control" name="startDateTime"
+                                       type="datetime-local" required
+                                       th:value="${#strings.substring(period.startDateTime, 0, 16)}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">End</label>
+                                <input class="form-control" name="endDateTime"
+                                       type="datetime-local" required
+                                       th:value="${#strings.substring(period.endDateTime, 0, 16)}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Reason (optional)</label>
+                                <input class="form-control" name="reason"
+                                       maxlength="255" th:value="${period.reason}">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Save blocked period</button>
+                    </form>
+                </details>
+            </article>
+        </div>
+        <form class="worker-inline-form"
+              th:action="@{/worker/availability/blocked-periods}" method="post">
+            <h3>Block time</h3>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="blockedStart">Start</label>
+                    <input class="form-control" id="blockedStart"
+                           name="startDateTime" type="datetime-local" required>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="blockedEnd">End</label>
+                    <input class="form-control" id="blockedEnd"
+                           name="endDateTime" type="datetime-local" required>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="blockedReason">Reason (optional)</label>
+                    <input class="form-control" id="blockedReason" name="reason"
+                           maxlength="255">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Add blocked period</button>
+        </form>
+    </section>
+
+    <section class="worker-panel">
+        <div class="worker-module-heading">
+            <div>
+                <h2>Appointment slot preview</h2>
+                <p>Select a date to view the exact slots generated by the backend.</p>
+            </div>
+        </div>
+        <form th:action="@{/worker/dashboard}" method="get" class="worker-date-form">
+            <input type="hidden" name="tab" value="availability">
+            <label class="form-label" for="availabilityDate">Date</label>
+            <input class="form-control" id="availabilityDate"
+                   name="availabilityDate" type="date" required
+                   th:value="${availabilityDate}">
+            <button class="btn btn-primary" type="submit">Show slots</button>
+        </form>
+        <p class="form-text" th:if="${workerDailySlots != null}"
+           th:text="${workerDailySlots.availableForWork} ? 'Available for work on this date.' : 'Not available for work on this date.'">
+        </p>
+        <div class="worker-empty-state"
+             th:if="${workerDailySlots != null and #lists.isEmpty(workerDailySlots.slots)}">
+            No appointment slots are available for this date.
+        </div>
+        <ul class="worker-slot-list"
+            th:if="${workerDailySlots != null and !#lists.isEmpty(workerDailySlots.slots)}">
+            <li th:each="slot : ${workerDailySlots.slots}">
+                <span th:text="${#strings.substring(slot.startDateTime, 0, 16)}"></span>
+                –
+                <span th:text="${#strings.substring(slot.endDateTime, 0, 16)}"></span>
+            </li>
+        </ul>
+    </section>
+</section>

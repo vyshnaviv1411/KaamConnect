@@ -940,6 +940,193 @@
 
 }
 
+/* Discover-only category carousel and getting-started steps */
+.kc-discover-page {
+    min-width: 0;
+    overflow-x: clip;
+}
+
+.kc-discover-carousel {
+    min-width: 0;
+}
+
+.kc-discover-category-track {
+    min-width: 0;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+}
+
+.kc-discover-category-track.is-autoplaying {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+}
+
+.kc-carousel-controls button:focus-visible,
+.kc-discover-category-track:focus-visible {
+    outline: 3px solid rgba(36, 92, 70, .4);
+    outline-offset: 3px;
+}
+
+.kc-how-it-works-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.kc-how-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 235px;
+    padding: 23px;
+    overflow: hidden;
+    border: 1px solid var(--discover-border);
+    border-radius: 17px;
+    background: linear-gradient(145deg, #fffefa, #f8f7f1);
+    box-shadow: 0 8px 22px rgba(32, 42, 39, .05);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.kc-how-card:hover {
+    transform: translateY(-3px);
+    border-color: #cbd9ce;
+    box-shadow: 0 14px 28px rgba(30, 55, 43, .09);
+}
+
+.kc-how-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 18px;
+    border: 1px solid #dce9df;
+    border-radius: 14px;
+    background: var(--discover-green-light);
+    color: var(--discover-green);
+    font-size: 20px;
+}
+
+.kc-how-number {
+    position: absolute;
+    top: 20px;
+    right: 21px;
+    color: #b6c4b8;
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.kc-how-card h3 {
+    margin: 0 0 8px;
+    color: var(--discover-ink);
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.kc-how-card p {
+    margin: 0;
+    color: var(--discover-muted);
+    font-size: 12px;
+    line-height: 1.75;
+}
+
+html[data-kc-theme="dark"] .kc-discover-page {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-discover-category-track .kc-discover-category-card,
+html[data-kc-theme="dark"] .kc-how-card {
+    border-color: #35413b;
+    background: #202927;
+    color: #edf2ee;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+html[data-kc-theme="dark"] .kc-discover-category-info h3,
+html[data-kc-theme="dark"] .kc-how-card h3 {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-discover-category-info p,
+html[data-kc-theme="dark"] .kc-how-card p {
+    color: #a5b2aa;
+}
+
+html[data-kc-theme="dark"] .kc-discover-category-section .kc-discover-section-heading h2,
+html[data-kc-theme="dark"] .kc-how-it-works .kc-discover-section-heading h2 {
+    color: #edf2ee;
+}
+
+html[data-kc-theme="dark"] .kc-discover-category-section .kc-discover-section-heading p,
+html[data-kc-theme="dark"] .kc-how-it-works .kc-discover-section-heading p,
+html[data-kc-theme="dark"] .kc-discover-category-section .kc-discover-section-eyebrow,
+html[data-kc-theme="dark"] .kc-how-it-works .kc-discover-section-eyebrow {
+    color: #a9d6b2;
+}
+
+html[data-kc-theme="dark"] .kc-how-icon {
+    border-color: #405a47;
+    background: #293b30;
+    color: #a9d6b2;
+}
+
+html[data-kc-theme="dark"] .kc-carousel-controls button {
+    border-color: #455b49;
+    background: #202927;
+    color: #a9d6b2;
+}
+
+html[data-kc-theme="dark"] .kc-carousel-controls button:hover:not(:disabled) {
+    border-color: #55876a;
+    background: #286044;
+    color: #fff;
+}
+
+html[data-kc-theme="dark"] .kc-how-number {
+    color: #7f9b86;
+}
+
+@media (max-width: 900px) {
+    .kc-how-it-works-grid {
+        gap: 13px;
+    }
+
+    .kc-how-card {
+        min-height: 220px;
+        padding: 19px;
+    }
+}
+
+@media (max-width: 700px) {
+    .kc-how-it-works-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 11px;
+    }
+
+    .kc-how-card {
+        min-height: 0;
+        padding: 18px;
+    }
+
+    .kc-how-icon {
+        width: 42px;
+        height: 42px;
+        margin-bottom: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kc-discover-category-track {
+        scroll-behavior: auto !important;
+    }
+
+    .kc-how-card {
+        transition: none;
+    }
+}
+
 
 @media (max-width: 380px) {
 

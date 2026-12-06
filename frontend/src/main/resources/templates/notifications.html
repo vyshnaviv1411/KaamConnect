@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications | KaamConnect</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/notifications.css}">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="kc-dashboard-body">
+<main class="kc-notifications-page"
+      th:classappend="${role == 'WORKER' ? 'is-worker' : (role == 'ADMIN' ? 'is-admin' : 'is-customer')}">
+    <div th:replace="~{fragments/dashboard-topbar :: topbar(${pageTitle}, ${userName}, ${userEmail}, ${role})}"></div>
+    <section class="kc-notifications-content">
+        <div class="kc-notifications-heading">
+            <div>
+                <span>YOUR WORKSPACE</span>
+                <h2>Notification history</h2>
+                <p>Updates about your activity and decisions that need your attention.</p>
+            </div>
+            <div class="kc-notifications-heading-actions">
+                <a class="kc-notifications-back"
+                   th:if="${role == 'CUSTOMER'}"
+                   th:href="@{/customer/dashboard}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <a class="kc-notifications-back"
+                   th:if="${role == 'WORKER'}"
+                   th:href="@{/worker/dashboard}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <a class="kc-notifications-back"
+                   th:if="${role == 'ADMIN'}"
+                   th:href="@{/admin/dashboard}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <button type="button" id="kcNotificationHistoryMarkAll">
+                    <i class="bi bi-check2-all" aria-hidden="true"></i>
+                    <span>Mark all as read</span>
+                </button>
+            </div>
+        </div>
+
+        <p class="kc-notifications-error"
+           th:if="${notificationsError != null}"
+           th:text="${notificationsError}">
+            Notifications could not be loaded.
+        </p>
+
+        <div class="kc-notifications-empty"
+             th:if="${notificationsError == null and #lists.isEmpty(notifications)}">
+            <i class="bi bi-bell-slash"></i>
+            <h3>No notifications yet</h3>
+            <p>Updates from your KaamConnect activity will appear here.</p>
+        </div>
+
+        <div class="kc-notifications-list"
+             th:if="${notificationsError == null and !#lists.isEmpty(notifications)}">
+            <article class="kc-notification-history-item"
+                     th:each="notification : ${notifications}"
+                     th:classappend="${!notification.read} ? ' is-unread' : ''">
+                <div class="kc-notification-history-icon"
+                     th:switch="${notification.type}">
+                    <i class="bi bi-calendar-check" th:case="'BOOKING'" aria-hidden="true"></i>
+                    <i class="bi bi-clipboard2-check" th:case="'INSPECTION'" aria-hidden="true"></i>
+                    <i class="bi bi-receipt" th:case="'QUOTATION'" aria-hidden="true"></i>
+                    <i class="bi bi-tools" th:case="'JOB'" aria-hidden="true"></i>
+                    <i class="bi bi-briefcase" th:case="'OPPORTUNITY'" aria-hidden="true"></i>
+                    <i class="bi bi-chat-square-text" th:case="'COMPLAINT'" aria-hidden="true"></i>
+                    <i class="bi bi-patch-check" th:case="'VERIFICATION'" aria-hidden="true"></i>
+                    <i class="bi bi-geo-alt" th:case="'TRAVEL_ORIGIN'" aria-hidden="true"></i>
+                    <i class="bi bi-person" th:case="'ACCOUNT'" aria-hidden="true"></i>
+                    <i class="bi bi-bell" th:case="*" aria-hidden="true"></i>
+                </div>
+                <div class="kc-notification-history-body">
+                    <strong th:text="${notification.title}">Update</strong>
+                    <p th:text="${notification.message}">Notification message</p>
+                    <time class="kc-notification-history-time"
+                          th:attr="datetime=${notification.createdAt},
+                                   data-notification-date=${notification.createdAt}">
+                        Date unavailable
+                    </time>
+                </div>
+                <button type="button"
+                        class="kc-notification-history-read"
+                        th:if="${!notification.read}"
+                        aria-label="Mark notification as read"
+                        th:attr="data-notification-id=${notification.notificationId}">
+                    <i class="bi bi-check2" aria-hidden="true"></i>
+                    <span>Mark read</span>
+                </button>
+                <span class="kc-notification-read-label"
+                      th:if="${notification.read}">
+                    <i class="bi bi-check2" aria-hidden="true"></i>
+                    Read
+                </span>
+            </article>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/notifications.js}"></script>
+</body>
+</html>

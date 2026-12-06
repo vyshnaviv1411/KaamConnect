@@ -1,0 +1,57 @@
+<section class="kc-admin-workspace" th:fragment="fees">
+    <div class="kc-admin-page-intro">
+        <div><span class="kc-admin-section-label">PLATFORM SETTINGS</span><h2>Inspection fee configuration</h2><p>Set the existing global and category-specific fee values used by the backend calculator.</p></div>
+    </div>
+    <div class="kc-admin-panel">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">GLOBAL DEFAULT</span><h3>Default inspection fees</h3></div><span class="kc-admin-badge" th:if="${adminGlobalFeeConfiguration != null}" th:text="${adminGlobalFeeConfiguration.active ? 'Active' : 'Inactive'}">Active</span></div>
+        <p class="kc-admin-inline-error" th:if="${adminGlobalFeeConfiguration == null}">No global configuration was returned. You can create one using the backend's existing create operation.</p>
+        <form class="kc-admin-fee-grid" method="post" th:action="@{/admin/workspace/fees/global}">
+            <input type="hidden" name="operation" th:value="${adminGlobalFeeConfiguration == null ? 'create' : 'update'}">
+            <label class="kc-admin-field"><span>Base inspection fee</span><input type="number" name="baseInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${adminGlobalFeeConfiguration != null ? adminGlobalFeeConfiguration.baseInspectionFee : ''}"></label>
+            <label class="kc-admin-field"><span>Travel charge per kilometre</span><input type="number" name="travelChargePerKm" min="0" max="99999999.99" step="0.01" required th:value="${adminGlobalFeeConfiguration != null ? adminGlobalFeeConfiguration.travelChargePerKm : ''}"></label>
+            <label class="kc-admin-field"><span>Minimum inspection fee</span><input type="number" name="minimumInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${adminGlobalFeeConfiguration != null ? adminGlobalFeeConfiguration.minimumInspectionFee : ''}"></label>
+            <label class="kc-admin-field"><span>Maximum inspection fee</span><input type="number" name="maximumInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${adminGlobalFeeConfiguration != null ? adminGlobalFeeConfiguration.maximumInspectionFee : ''}"></label>
+            <p class="kc-admin-muted kc-admin-field-wide" th:if="${adminGlobalFeeConfiguration != null}">Currency: <strong th:text="${adminGlobalFeeConfiguration.currencyCode}">INR</strong>. Backend validation remains authoritative.</p>
+            <button class="kc-admin-button kc-admin-field-wide" type="submit" data-confirm="Save the global inspection fee configuration?">Save global configuration</button>
+        </form>
+    </div>
+
+    <div class="kc-admin-panel">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">CATEGORY OVERRIDES</span><h3>Fees by service category</h3></div></div>
+        <div class="kc-admin-list-stack">
+            <article class="kc-admin-fee-row" th:each="configuration : ${adminCategoryFees}">
+                <div class="kc-admin-panel-heading">
+                    <div><h4 th:text="${configuration.categoryName}">Category</h4><span class="kc-admin-badge" th:text="${configuration.active ? 'Active' : 'Inactive'}">Active</span></div>
+                    <form method="post" th:action="@{/admin/workspace/fees/categories/{id}/status(id=${configuration.categoryId})}" data-confirm="Change this category fee configuration's status?">
+                        <input type="hidden" name="active" th:value="${!configuration.active}">
+                        <button class="kc-admin-button kc-admin-button-light" type="submit" th:text="${configuration.active ? 'Deactivate' : 'Activate'}">Change status</button>
+                    </form>
+                </div>
+                <form class="kc-admin-fee-grid" method="post" th:action="@{/admin/workspace/fees/categories/{id}(id=${configuration.categoryId})}">
+                    <input type="hidden" name="operation" value="update">
+                    <label class="kc-admin-field"><span>Base inspection fee</span><input type="number" name="baseInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${configuration.baseInspectionFee}"></label>
+                    <label class="kc-admin-field"><span>Travel charge per kilometre</span><input type="number" name="travelChargePerKm" min="0" max="99999999.99" step="0.01" required th:value="${configuration.travelChargePerKm}"></label>
+                    <label class="kc-admin-field"><span>Minimum inspection fee</span><input type="number" name="minimumInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${configuration.minimumInspectionFee}"></label>
+                    <label class="kc-admin-field"><span>Maximum inspection fee</span><input type="number" name="maximumInspectionFee" min="0" max="99999999.99" step="0.01" required th:value="${configuration.maximumInspectionFee}"></label>
+                    <input type="hidden" name="active" th:value="${configuration.active}">
+                    <button class="kc-admin-button kc-admin-field-wide" type="submit" data-confirm="Save this category fee configuration?">Save category fees</button>
+                </form>
+            </article>
+        </div>
+        <div class="kc-admin-empty" th:if="${#lists.isEmpty(adminCategoryFees)}"><span>No category-specific fee configurations are currently returned.</span></div>
+        <div class="kc-admin-divider"></div>
+        <h4>Add a category fee configuration</h4>
+        <div class="kc-admin-list-stack">
+            <form class="kc-admin-fee-grid kc-admin-add-form" method="post" th:each="category : ${adminCategoriesWithoutFees}" th:action="@{/admin/workspace/fees/categories/{id}(id=${category.categoryId})}">
+                <input type="hidden" name="operation" value="create">
+                <input type="hidden" name="active" value="true">
+                <strong class="kc-admin-field-wide" th:text="${category.categoryName}">Category</strong>
+                <label class="kc-admin-field"><span>Base fee</span><input type="number" name="baseInspectionFee" min="0" max="99999999.99" step="0.01" required></label>
+                <label class="kc-admin-field"><span>Travel / km</span><input type="number" name="travelChargePerKm" min="0" max="99999999.99" step="0.01" required></label>
+                <label class="kc-admin-field"><span>Minimum</span><input type="number" name="minimumInspectionFee" min="0" max="99999999.99" step="0.01" required></label>
+                <label class="kc-admin-field"><span>Maximum</span><input type="number" name="maximumInspectionFee" min="0" max="99999999.99" step="0.01" required></label>
+                <button class="kc-admin-button kc-admin-field-wide" type="submit" data-confirm="Create a fee configuration for this category?">Create category fees</button>
+            </form>
+        </div>
+    </div>
+</section>

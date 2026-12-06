@@ -5,7 +5,9 @@
 <body>
 
 <header th:fragment="topbar(pageTitle, userName, userEmail, role)"
-        class="kc-dashboard-topbar">
+        class="kc-dashboard-topbar"
+        th:attr="data-csrf-token=${_csrf != null ? _csrf.token : ''},
+                 data-csrf-header=${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}">
 
     <div class="kc-topbar-left">
 
@@ -72,6 +74,43 @@
 
 		</button>
 
+        <div class="kc-notification-menu">
+            <button type="button"
+                    class="kc-notification-trigger"
+                    id="kcNotificationToggle"
+                    aria-label="Notifications"
+                    aria-controls="kcNotificationPanel"
+                    aria-expanded="false">
+                <i class="bi bi-bell"></i>
+                <span class="kc-notification-count"
+                      id="kcNotificationCount"
+                      hidden>0</span>
+            </button>
+            <section class="kc-notification-panel"
+                     id="kcNotificationPanel"
+                     aria-labelledby="kcNotificationHeading"
+                     hidden>
+                <header>
+                    <div>
+                        <strong id="kcNotificationHeading">Notifications</strong>
+                        <span id="kcNotificationUnread">Loading…</span>
+                    </div>
+                    <button type="button"
+                            id="kcNotificationMarkAll"
+                            class="kc-notification-mark-all">
+                        Mark all read
+                    </button>
+                </header>
+                <div class="kc-notification-items"
+                     id="kcNotificationItems"
+                     aria-live="polite">
+                    <p class="kc-notification-message">Loading notifications…</p>
+                </div>
+                <a class="kc-notification-history"
+                   th:href="@{/notifications}">View all notifications</a>
+            </section>
+        </div>
+
         <!-- User profile menu -->
         <details class="kc-profile-menu">
 
@@ -79,7 +118,26 @@
 
                 <span class="kc-profile-avatar">
 
-                    <span th:text="${#strings.substring(userName, 0, 1)}">
+                    <img class="kc-profile-avatar-image"
+                         th:if="${role == 'CUSTOMER'}"
+                         th:src="@{/customer/account/photo}"
+                         alt=""
+                         aria-hidden="true">
+
+                    <img class="kc-profile-avatar-image"
+                         th:if="${role == 'WORKER'}"
+                         th:src="@{/worker/profile/photo}"
+                         alt=""
+                         aria-hidden="true">
+
+                    <img class="kc-profile-avatar-image"
+                         th:if="${role == 'ADMIN'}"
+                         th:src="@{/admin/workspace/profile/photo}"
+                         alt=""
+                         aria-hidden="true">
+
+                    <span class="kc-profile-avatar-fallback"
+                          th:text="${#strings.substring(userName, 0, 1)}">
                         U
                     </span>
 

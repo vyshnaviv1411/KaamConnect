@@ -1,0 +1,145 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">SERVICE LOCATIONS</span>
+            <h1>Service areas</h1>
+            <p>Manage the locations where customers can request your services.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <h2>Your service areas</h2>
+        <div class="worker-empty-state"
+             th:if="${workerServiceAreas != null and #lists.isEmpty(workerServiceAreas)}">
+            No service areas have been added.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerServiceAreas != null and !#lists.isEmpty(workerServiceAreas)}">
+            <article class="worker-record worker-record-column"
+                     th:each="area : ${workerServiceAreas}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${area.locality + ', ' + area.city}">Locality, city</h3>
+                        <p th:text="${area.state + ' · ' + area.pincode}">State · PIN</p>
+                        <small th:text="${area.active} ? 'Active' : 'Inactive'">Active</small>
+                    </div>
+                    <div class="worker-record-actions">
+                        <form th:if="${area.active}"
+                              th:action="@{/worker/service-areas/{id}/deactivate(id=${area.serviceAreaId})}"
+                              method="post">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">
+                                Deactivate
+                            </button>
+                        </form>
+                        <form th:unless="${area.active}"
+                              th:action="@{/worker/service-areas/{id}/reactivate(id=${area.serviceAreaId})}"
+                              method="post">
+                            <button class="btn btn-outline-primary btn-sm" type="submit">
+                                Reactivate
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <details class="worker-edit-details">
+                    <summary>Edit service area</summary>
+                    <form th:action="@{/worker/service-areas/{id}(id=${area.serviceAreaId})}"
+                          method="post" class="mt-3">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'locality-' + area.serviceAreaId}">Locality</label>
+                                <input class="form-control"
+                                       th:id="${'locality-' + area.serviceAreaId}"
+                                       name="locality" required maxlength="100"
+                                       th:value="${area.locality}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'city-' + area.serviceAreaId}">City</label>
+                                <input class="form-control"
+                                       th:id="${'city-' + area.serviceAreaId}"
+                                       name="city" required maxlength="100"
+                                       th:value="${area.city}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'state-' + area.serviceAreaId}">State</label>
+                                <input class="form-control"
+                                       th:id="${'state-' + area.serviceAreaId}"
+                                       name="state" required maxlength="100"
+                                       th:value="${area.state}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'pincode-' + area.serviceAreaId}">PIN code</label>
+                                <input class="form-control"
+                                       th:id="${'pincode-' + area.serviceAreaId}"
+                                       name="pincode" required pattern="[A-Za-z0-9 -]{3,10}"
+                                       maxlength="10" th:value="${area.pincode}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'latitude-' + area.serviceAreaId}">Latitude (optional)</label>
+                                <input class="form-control"
+                                       th:id="${'latitude-' + area.serviceAreaId}"
+                                       name="latitude" type="number" step="any"
+                                       min="-90" max="90" th:value="${area.latitude}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label"
+                                       th:for="${'longitude-' + area.serviceAreaId}">Longitude (optional)</label>
+                                <input class="form-control"
+                                       th:id="${'longitude-' + area.serviceAreaId}"
+                                       name="longitude" type="number" step="any"
+                                       min="-180" max="180" th:value="${area.longitude}">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">
+                            Save changes
+                        </button>
+                    </form>
+                </details>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Add a service area</h2>
+        <form th:action="@{/worker/service-areas}" method="post">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="areaLocality">Locality</label>
+                    <input class="form-control" id="areaLocality" name="locality"
+                           required maxlength="100">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="areaCity">City</label>
+                    <input class="form-control" id="areaCity" name="city"
+                           required maxlength="100">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="areaState">State</label>
+                    <input class="form-control" id="areaState" name="state"
+                           required maxlength="100">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="areaPincode">PIN code</label>
+                    <input class="form-control" id="areaPincode" name="pincode"
+                           required pattern="[A-Za-z0-9 -]{3,10}" maxlength="10">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="areaLatitude">Latitude (optional)</label>
+                    <input class="form-control" id="areaLatitude" name="latitude"
+                           type="number" step="any" min="-90" max="90">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="areaLongitude">Longitude (optional)</label>
+                    <input class="form-control" id="areaLongitude" name="longitude"
+                           type="number" step="any" min="-180" max="180">
+                </div>
+            </div>
+            <p class="form-text">If you provide coordinates, enter both latitude and longitude.</p>
+            <button class="btn btn-primary" type="submit">Add service area</button>
+        </form>
+    </section>
+</section>

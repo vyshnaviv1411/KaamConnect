@@ -416,4 +416,141 @@ public ResponseEntity<WorkerServiceMappingResponse> addService(
              workerService.getMyDailySlots(userId, date)
      );
  }
+
+ @GetMapping("/availability/weekly-schedules")
+ public ResponseEntity<List<WorkerWeeklyAvailabilityResponse>>
+         getWeeklySchedules(Authentication authentication) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(workerService.getWeeklySchedules(userId));
+ }
+
+ @GetMapping("/availability/weekly-schedules/active")
+ public ResponseEntity<List<WorkerWeeklyAvailabilityResponse>>
+         getActiveWeeklySchedules(Authentication authentication) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.getActiveWeeklySchedules(userId));
+ }
+
+ @PostMapping("/availability/weekly-schedules")
+ public ResponseEntity<WorkerWeeklyAvailabilityResponse> addWeeklySchedule(
+         Authentication authentication,
+         @Valid @RequestBody WorkerWeeklyAvailabilityRequest request) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.status(HttpStatus.CREATED)
+             .body(workerService.addWeeklySchedule(userId, request));
+ }
+
+ @PutMapping("/availability/weekly-schedules/{scheduleId}")
+ public ResponseEntity<WorkerWeeklyAvailabilityResponse>
+         updateWeeklySchedule(
+                 Authentication authentication,
+                 @PathVariable Long scheduleId,
+                 @Valid @RequestBody
+                 WorkerWeeklyAvailabilityRequest request) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.updateWeeklySchedule(
+                     userId, scheduleId, request));
+ }
+
+ @PatchMapping("/availability/weekly-schedules/{scheduleId}/deactivate")
+ public ResponseEntity<WorkerWeeklyAvailabilityResponse>
+         deactivateWeeklySchedule(
+                 Authentication authentication,
+                 @PathVariable Long scheduleId) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.deactivateWeeklySchedule(userId, scheduleId));
+ }
+
+ @PatchMapping("/availability/weekly-schedules/{scheduleId}/reactivate")
+ public ResponseEntity<WorkerWeeklyAvailabilityResponse>
+         reactivateWeeklySchedule(
+                 Authentication authentication,
+                 @PathVariable Long scheduleId) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.reactivateWeeklySchedule(userId, scheduleId));
+ }
+
+ @GetMapping("/availability/blocked-periods")
+ public ResponseEntity<List<WorkerBlockedPeriodResponse>>
+         getBlockedPeriods(Authentication authentication) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(workerService.getBlockedPeriods(userId));
+ }
+
+ @PostMapping("/availability/blocked-periods")
+ public ResponseEntity<WorkerBlockedPeriodResponse> addBlockedPeriod(
+         Authentication authentication,
+         @Valid @RequestBody WorkerBlockedPeriodRequest request) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.status(HttpStatus.CREATED)
+             .body(workerService.addBlockedPeriod(userId, request));
+ }
+
+ @PutMapping("/availability/blocked-periods/{blockedPeriodId}")
+ public ResponseEntity<WorkerBlockedPeriodResponse> updateBlockedPeriod(
+         Authentication authentication,
+         @PathVariable Long blockedPeriodId,
+         @Valid @RequestBody WorkerBlockedPeriodRequest request) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.updateBlockedPeriod(
+                     userId, blockedPeriodId, request));
+ }
+
+ @PatchMapping("/availability/blocked-periods/{blockedPeriodId}/deactivate")
+ public ResponseEntity<WorkerBlockedPeriodResponse>
+         deactivateBlockedPeriod(
+                 Authentication authentication,
+                 @PathVariable Long blockedPeriodId) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.deactivateBlockedPeriod(
+                     userId, blockedPeriodId));
+ }
+
+ @GetMapping("/availability/status")
+ public ResponseEntity<WorkerAvailabilityStatusResponse>
+         getAvailabilityStatus(Authentication authentication) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(workerService.getAvailabilityStatus(userId));
+ }
+
+ @PutMapping("/availability/status")
+ public ResponseEntity<WorkerAvailabilityStatusResponse>
+         updateAvailabilityStatus(
+                 Authentication authentication,
+                 @Valid @RequestBody
+                 WorkerAvailabilityStatusRequest request) {
+
+     Long userId = getLoggedInWorkerId(authentication);
+
+     return ResponseEntity.ok(
+             workerService.updateAvailabilityStatus(userId, request));
+ }
 }

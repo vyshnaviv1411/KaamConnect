@@ -1316,6 +1316,59 @@
     line-height: 1.75;
 }
 
+.kc-professional-reviews {
+    display: grid;
+    gap: 5px;
+    margin: 14px 0;
+    padding: 12px;
+    border: 1px solid #e6ece7;
+    border-radius: 11px;
+    background: #f8fbf8;
+    color: #647568;
+    font-size: 11px;
+}
+
+.kc-professional-rating {
+    margin: 0;
+    color: #42634a;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.kc-professional-review {
+    margin: 5px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid #e6ece7;
+}
+
+.kc-professional-review p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.kc-professional-review small {
+    color: #7c8b80;
+}
+
+html[data-kc-theme="dark"] .kc-professional-reviews {
+    border-color: #51465a;
+    background: #211d26;
+    color: #d3cad9;
+}
+
+html[data-kc-theme="dark"] .kc-professional-rating {
+    color: #b7e0c6;
+}
+
+html[data-kc-theme="dark"] .kc-professional-review {
+    border-color: #423a48;
+}
+
+html[data-kc-theme="dark"] .kc-professional-review small {
+    color: #a99fb0;
+}
+
 
 /* =========================================================
    APPOINTMENT SLOTS

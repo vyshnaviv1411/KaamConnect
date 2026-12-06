@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -33,6 +34,7 @@ import com.example.demo.dto.*;
 import com.example.demo.entity.*;
 import com.example.demo.exception.BadRequestException;
 import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.repository.BookingRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 import com.example.demo.repository.ServiceSpecialisationRepository;
@@ -50,6 +52,7 @@ public class WorkerServiceImpl implements WorkerService {
     private final ServiceSpecialisationRepository serviceSpecialisationRepository;
     private final WorkerProfilePhotoStorageService photoStorageService;
     private final WorkerServiceAreaRepository workerServiceAreaRepository;
+    private final BookingRepository bookingRepository;
     private final WorkerWeeklyAvailabilityRepository weeklyAvailabilityRepository;
     private final WorkerBlockedPeriodRepository blockedPeriodRepository;
     private final WorkerAvailabilitySettingsRepository availabilitySettingsRepository;
@@ -63,6 +66,7 @@ public class WorkerServiceImpl implements WorkerService {
             ServiceSpecialisationRepository serviceSpecialisationRepository,
             WorkerProfilePhotoStorageService photoStorageService,
             WorkerServiceAreaRepository workerServiceAreaRepository,
+            BookingRepository bookingRepository,
             WorkerWeeklyAvailabilityRepository weeklyAvailabilityRepository,
             WorkerBlockedPeriodRepository blockedPeriodRepository,
             WorkerAvailabilitySettingsRepository availabilitySettingsRepository,
@@ -74,6 +78,7 @@ public class WorkerServiceImpl implements WorkerService {
         this.serviceSpecialisationRepository = serviceSpecialisationRepository;
         this.photoStorageService = photoStorageService;
         this.workerServiceAreaRepository = workerServiceAreaRepository;
+        this.bookingRepository = bookingRepository;
         this.weeklyAvailabilityRepository = weeklyAvailabilityRepository;
         this.blockedPeriodRepository = blockedPeriodRepository;
         this.availabilitySettingsRepository = availabilitySettingsRepository;
@@ -100,6 +105,25 @@ public class WorkerServiceImpl implements WorkerService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Worker profile not found"));
+    }
+
+    private WorkerProfile getWorkerProfileForUpdate(Long userId) {
+        WorkerProfile profile = workerProfileRepository
+                .findByUserUserIdForUpdate(userId)
+                .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Worker profile not found"));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                                new ResourceNotFoundException("User not found"));
+
+        if (user.getRole() != Role.WORKER) {
+            throw new BadRequestException(
+                    "Only workers can access worker profiles");
+        }
+
+        return profile;
     }
 
     // --------------------------------------------------
@@ -497,11 +521,12 @@ public WorkerServiceMappingOperationResult addService(
     // --------------------------------------------------
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerWeeklyAvailabilityResponse addWeeklySchedule(
             Long userId,
             WorkerWeeklyAvailabilityRequest request) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         validateWorkingWindow(
                 request.getStartTime(),
@@ -563,12 +588,13 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerWeeklyAvailabilityResponse updateWeeklySchedule(
             Long userId,
             Long scheduleId,
             WorkerWeeklyAvailabilityRequest request) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerWeeklyAvailability schedule =
                 getOwnedSchedule(scheduleId, profile.getWorkerProfileId());
@@ -596,11 +622,12 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerWeeklyAvailabilityResponse deactivateWeeklySchedule(
             Long userId,
             Long scheduleId) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerWeeklyAvailability schedule =
                 getOwnedSchedule(scheduleId, profile.getWorkerProfileId());
@@ -613,11 +640,12 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerWeeklyAvailabilityResponse reactivateWeeklySchedule(
             Long userId,
             Long scheduleId) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerWeeklyAvailability schedule =
                 getOwnedSchedule(scheduleId, profile.getWorkerProfileId());
@@ -713,11 +741,12 @@ public WorkerServiceMappingOperationResult addService(
     // --------------------------------------------------
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerBlockedPeriodResponse addBlockedPeriod(
             Long userId,
             WorkerBlockedPeriodRequest request) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         validateBlockedPeriod(
                 request.getStartDateTime(),
@@ -761,12 +790,13 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerBlockedPeriodResponse updateBlockedPeriod(
             Long userId,
             Long blockedPeriodId,
             WorkerBlockedPeriodRequest request) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerBlockedPeriod period = getOwnedBlockedPeriod(
                 blockedPeriodId,
@@ -795,11 +825,12 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerBlockedPeriodResponse deactivateBlockedPeriod(
             Long userId,
             Long blockedPeriodId) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerBlockedPeriod period = getOwnedBlockedPeriod(
                 blockedPeriodId,
@@ -920,11 +951,12 @@ public WorkerServiceMappingOperationResult addService(
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public WorkerAvailabilityStatusResponse updateAvailabilityStatus(
             Long userId,
             WorkerAvailabilityStatusRequest request) {
 
-        WorkerProfile profile = getWorkerProfile(userId);
+        WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
         WorkerAvailabilitySettings settings =
                 availabilitySettingsRepository
@@ -1067,6 +1099,26 @@ public WorkerServiceMappingOperationResult addService(
                     "Worker profile photo not found"
             );
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resource getWorkerProfilePhotoByProfileId(Long workerProfileId) {
+        WorkerProfile profile = workerProfileRepository.findById(workerProfileId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Worker profile not found"));
+        return getWorkerProfilePhoto(profile.getUser().getUserId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getWorkerProfilePhotoContentTypeByProfileId(
+            Long workerProfileId) {
+        WorkerProfile profile = workerProfileRepository.findById(workerProfileId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Worker profile not found"));
+        return getWorkerProfilePhotoContentType(
+                profile.getUser().getUserId());
     }
 
     @Override
@@ -1444,11 +1496,12 @@ public WorkerServiceMappingOperationResult addService(
 
 
  @Override
+ @Transactional(isolation = Isolation.READ_COMMITTED)
  public WorkerAppointmentSlotSettingsResponse updateAppointmentSlotSettings(
          Long userId,
          WorkerAppointmentSlotSettingsRequest request) {
 
-     WorkerProfile profile = getWorkerProfile(userId);
+     WorkerProfile profile = getWorkerProfileForUpdate(userId);
 
      Integer duration = request.getAppointmentDurationMinutes();
 
@@ -1497,6 +1550,24 @@ public WorkerServiceMappingOperationResult addService(
  public WorkerDailySlotsResponse getMyDailySlots(
          Long userId,
          LocalDate date) {
+
+     return generateDailySlots(userId, date, null);
+ }
+
+ @Override
+ @Transactional(readOnly = true)
+ public WorkerDailySlotsResponse getMyDailySlotsForBooking(
+         Long userId,
+         LocalDate date,
+         Long excludedBookingId) {
+
+     return generateDailySlots(userId, date, excludedBookingId);
+ }
+
+ private WorkerDailySlotsResponse generateDailySlots(
+         Long userId,
+         LocalDate date,
+         Long excludedBookingId) {
 
      WorkerProfile profile = getWorkerProfile(userId);
 
@@ -1570,6 +1641,15 @@ public WorkerServiceMappingOperationResult addService(
                              workerProfileId
                      );
 
+     List<Booking> existingBookings =
+             bookingRepository
+                     .findByWorkerProfile_WorkerProfileIdAndBookingStatusInAndAppointmentStartDateTimeLessThanAndAppointmentEndDateTimeGreaterThan(
+                             workerProfileId,
+                             List.of(BookingStatus.REQUESTED, BookingStatus.ACCEPTED),
+                             dayEnd,
+                             dayStart
+                     );
+
      LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
 
      for (WorkerWeeklyAvailability schedule : schedules) {
@@ -1607,7 +1687,20 @@ public WorkerServiceMappingOperationResult addService(
                                      && currentSlotEnd.isAfter(period.getStartDateTime())
                              );
 
-             if (!isPastSlot && !overlapsBlockedPeriod) {
+             boolean overlapsExistingBooking =
+                     existingBookings.stream()
+                             .filter(booking -> !Objects.equals(
+                                     booking.getBookingId(),
+                                     excludedBookingId))
+                             .anyMatch(booking ->
+                                     currentSlotStart.isBefore(
+                                             booking.getAppointmentEndDateTime())
+                                     && currentSlotEnd.isAfter(
+                                             booking.getAppointmentStartDateTime())
+                             );
+
+             if (!isPastSlot && !overlapsBlockedPeriod
+                     && !overlapsExistingBooking) {
                  availableSlots.add(
                          new AppointmentSlotResponse(
                                  slotStart,

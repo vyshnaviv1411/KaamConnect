@@ -1,0 +1,56 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">OPPORTUNITY FOLLOW-UP</span>
+            <h1>My interests</h1>
+            <p>Track customer responses to the opportunities where you expressed interest.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm"
+           th:href="@{/worker/dashboard(tab='opportunities')}">Browse opportunities</a>
+    </header>
+
+    <div class="worker-empty-state"
+         th:if="${workerInterestsLoaded == true
+                 and #lists.isEmpty(workerInterests)}">
+        You have not expressed interest in any opportunities yet.
+    </div>
+    <div class="worker-record-list"
+         th:if="${workerInterestsLoaded == true
+                 and !#lists.isEmpty(workerInterests)}">
+        <article class="worker-record worker-record-column"
+                 th:each="interest : ${workerInterests}">
+            <div class="worker-record-heading">
+                <div>
+                    <h2 th:text="${interest.opportunityTitle}">Opportunity</h2>
+                    <p>
+                        Interest <span th:text="${interest.interestId}">1</span>
+                        · Opportunity <span th:text="${interest.opportunityId}">1</span>
+                        · Submitted <time th:text="${interest.createdAt}">Date</time>
+                    </p>
+                </div>
+                <span class="badge text-bg-secondary"
+                      th:text="${interest.status}">PENDING</span>
+            </div>
+            <p th:if="${interest.message != null}"
+               th:text="${interest.message}">Message</p>
+            <p th:if="${interest.status == 'PENDING'}">
+                Waiting for the customer to review your interest.
+            </p>
+            <p th:if="${interest.status == 'ACCEPTED'}">
+                The customer selected you for this custom job.
+            </p>
+            <p th:if="${interest.status == 'ACCEPTED' and interest.bookingId != null}">
+                Workflow stage:
+                <strong th:text="${#strings.replace(interest.workflowStatus, '_', ' ')}">INSPECTION SCHEDULED</strong>
+            </p>
+            <a th:if="${interest.status == 'ACCEPTED' and interest.bookingId != null}"
+               class="btn btn-primary btn-sm"
+               th:href="@{/worker/dashboard(tab='inspections')}">
+                Open assigned inspection
+            </a>
+            <p th:if="${interest.status == 'REJECTED'}">
+                The customer declined this interest.
+            </p>
+        </article>
+    </div>
+</section>

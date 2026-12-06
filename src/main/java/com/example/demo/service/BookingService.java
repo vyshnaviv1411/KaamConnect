@@ -10,7 +10,25 @@ import com.example.demo.dto.CustomerInspectionFeeQuoteRequest;
 import com.example.demo.dto.CustomerInspectionFeeQuoteResponse;
 import com.example.demo.dto.WorkerBookingResponse;
 import com.example.demo.dto.WorkerBookingRejectionRequest;
+import com.example.demo.dto.ContactSharingConsentRequest;
+import com.example.demo.dto.OpportunityBookingRequest;
+import com.example.demo.dto.WorkerDailySlotsResponse;
+import java.time.LocalDate;
 public interface BookingService {
+
+    CustomerInspectionFeeQuoteResponse getOpportunityInspectionFeeQuote(
+            Long userId,
+            Long opportunityId);
+
+    WorkerDailySlotsResponse getOpportunityDailySlots(
+            Long userId,
+            Long opportunityId,
+            LocalDate date);
+
+    CustomerBookingResponse createOpportunityInspectionBooking(
+            Long userId,
+            Long opportunityId,
+            OpportunityBookingRequest request);
 
     CustomerInspectionFeeQuoteResponse getCustomerInspectionFeeQuote(
             Long userId,
@@ -38,8 +56,19 @@ public interface BookingService {
             Long bookingId,
             CustomerBookingCancellationRequest request
     );
+
+    CustomerBookingResponse updateCustomerContactSharingConsent(
+            Long userId,
+            Long bookingId,
+            ContactSharingConsentRequest request);
     
     Page<WorkerBookingResponse> getWorkerBookingRequests(
+            Long userId,
+            int page,
+            int size
+    );
+
+    Page<WorkerBookingResponse> getWorkerBookings(
             Long userId,
             int page,
             int size
@@ -66,6 +95,11 @@ public interface BookingService {
             Long bookingId,
             WorkerBookingCancellationRequest request
     );
+
+    WorkerBookingResponse updateWorkerContactSharingConsent(
+            Long userId,
+            Long bookingId,
+            ContactSharingConsentRequest request);
     CustomerBookingResponse requestCustomerBookingReschedule(
             Long userId,
             Long bookingId,

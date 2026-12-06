@@ -2,6 +2,10 @@ package com.example.demo.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -18,6 +22,10 @@ import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class CustomerRepairJobWorkspaceController {
+
+    private static final DateTimeFormatter DISPLAY_DATE_TIME =
+            DateTimeFormatter.ofPattern(
+                    "EEEE, d MMMM uuuu, h:mm a", Locale.ENGLISH);
 
     private final CustomerWorkspaceApiService apiService;
     private final ObjectMapper objectMapper;
@@ -54,6 +62,10 @@ public class CustomerRepairJobWorkspaceController {
                             new TypeReference<List<Map<String, Object>>>() {}
                     );
 
+            jobs.forEach(job -> addDateDisplays(
+                    job, List.of("createdAt", "startedAt",
+                            "completionSubmittedAt", "completedAt",
+                            "updatedAt")));
             model.addAttribute("repairJobs", jobs);
             model.addAttribute("repairJobsError", null);
 
@@ -97,26 +109,18 @@ public class CustomerRepairJobWorkspaceController {
 
         if (jobId == null || jobId <= 0) {
             model.addAttribute("repairJobError", "Invalid repair job ID.");
+            model.addAttribute("repairJobProgress", List.of());
+            model.addAttribute("materialBills", List.of());
+            model.addAttribute("jobComplaint", null);
+            model.addAttribute("reviewAlreadySubmitted", false);
+            model.addAttribute("reviewHistoryUnavailable", false);
             return "customer/repair-job-details";
         }
-        List<Map<String, Object>> customerReviews =
-                objectMapper.convertValue(
-                        apiService.getCustomerReviews(jwt),
-                        new TypeReference<List<Map<String, Object>>>() {}
-                );
-
-        boolean reviewAlreadySubmitted = customerReviews.stream()
-                .anyMatch(review -> {
-                    Object reviewedJobId = review.get("jobId");
-
-                    return reviewedJobId instanceof Number
-                            && ((Number) reviewedJobId).longValue() == jobId;
-                });
-
-        model.addAttribute(
-                "reviewAlreadySubmitted",
-                reviewAlreadySubmitted
-        );
+        model.addAttribute("reviewAlreadySubmitted", false);
+        model.addAttribute("reviewHistoryUnavailable", false);
+        model.addAttribute("complaintHistoryUnavailable", false);
+        model.addAttribute("jobComplaint", null);
+        model.addAttribute("materialBills", List.of());
         try {
             Map<String, Object> job =
                     objectMapper.convertValue(
@@ -129,10 +133,59 @@ public class CustomerRepairJobWorkspaceController {
                             apiService.getCustomerRepairJobProgress(jwt, jobId),
                             new TypeReference<List<Map<String, Object>>>() {}
                     );
+            addDateDisplays(job, List.of("createdAt", "startedAt",
+                    "completionSubmittedAt", "completedAt", "updatedAt"));
+            progress.forEach(item -> addDateDisplays(item, List.of("createdAt")));
 
             model.addAttribute("repairJob", job);
             model.addAttribute("repairJobProgress", progress);
             model.addAttribute("repairJobError", null);
+
+            try {
+                List<Map<String, Object>> customerReviews =
+                        objectMapper.convertValue(
+                                apiService.getCustomerReviews(jwt),
+                                new TypeReference<List<Map<String, Object>>>() {});
+                boolean reviewAlreadySubmitted = customerReviews.stream()
+                        .anyMatch(review -> {
+                            Object reviewedJobId = review.get("jobId");
+                            return reviewedJobId instanceof Number
+                                    && ((Number) reviewedJobId).longValue() == jobId;
+                        });
+                model.addAttribute("reviewAlreadySubmitted", reviewAlreadySubmitted);
+            } catch (Exception exception) {
+                model.addAttribute("reviewHistoryUnavailable", true);
+            }
+
+            try {
+                List<Map<String, Object>> complaints =
+                        objectMapper.convertValue(
+                                apiService.getCustomerComplaints(jwt),
+                                new TypeReference<List<Map<String, Object>>>() {});
+                Map<String, Object> existingComplaint = complaints.stream()
+                        .filter(complaint -> {
+                            Object complaintJobId = complaint.get("jobId");
+                            return complaintJobId instanceof Number
+                                    && ((Number) complaintJobId).longValue() == jobId;
+                        })
+                        .findFirst()
+                        .orElse(null);
+                model.addAttribute("jobComplaint", existingComplaint);
+            } catch (Exception exception) {
+                model.addAttribute("complaintHistoryUnavailable", true);
+            }
+
+            try {
+                model.addAttribute("materialBills",
+                        objectMapper.convertValue(
+                                apiService.getCustomerMaterialBills(jwt, jobId),
+                                new TypeReference<List<Map<String, Object>>>() {}));
+                model.addAttribute("materialBillsError", null);
+            } catch (Exception exception) {
+                model.addAttribute("materialBills", List.of());
+                model.addAttribute("materialBillsError",
+                        "Material bills are temporarily unavailable.");
+            }
 
         } catch (RestClientResponseException exception) {
 
@@ -144,7 +197,6 @@ public class CustomerRepairJobWorkspaceController {
                             ? "This repair job was not found or is not available to your account."
                             : "Unable to load repair job details."
             );
-            model.addAttribute("reviewAlreadySubmitted", false);
 
         } catch (Exception exception) {
 
@@ -154,7 +206,6 @@ public class CustomerRepairJobWorkspaceController {
                     "repairJobError",
                     "Something went wrong while loading repair job details."
             );
-            model.addAttribute("reviewAlreadySubmitted", false);
         }
       
         return "customer/repair-job-details";
@@ -233,8 +284,9 @@ public class CustomerRepairJobWorkspaceController {
         }
 
         try {
-            return ResponseEntity.ok(
-                    apiService.generateCustomerRepairOtp(jwt, jobId));
+            Map<String, Object> response =
+                    apiService.generateCustomerRepairOtp(jwt, jobId);
+            return ResponseEntity.ok(response);
         } catch (RestClientResponseException exception) {
             return backendError(exception);
         } catch (RestClientException exception) {
@@ -300,6 +352,29 @@ public class CustomerRepairJobWorkspaceController {
     // =====================================================
     // SHARED HELPERS
     // =====================================================
+
+    private void addDateDisplays(
+            Map<String, Object> values,
+            List<String> dateFields) {
+        dateFields.forEach(field -> {
+            Object value = values.get(field);
+            if (value != null) {
+                values.put(field + "Display", displayDateTime(value));
+            }
+        });
+    }
+
+    private String displayDateTime(Object value) {
+        if (value == null || value.toString().isBlank()) {
+            return "Not available";
+        }
+        try {
+            return LocalDateTime.parse(value.toString())
+                    .format(DISPLAY_DATE_TIME);
+        } catch (DateTimeParseException exception) {
+            return value.toString();
+        }
+    }
 
     private String getJwt(HttpSession session) {
         return (String) session.getAttribute("KC_JWT");

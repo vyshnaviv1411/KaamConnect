@@ -21,8 +21,14 @@ import com.example.demo.entity.WorkerDocumentType;
 import com.example.demo.entity.WorkerProfile;
 import com.example.demo.repository.WorkerDocumentRepository;
 import com.example.demo.repository.WorkerProfileRepository;
+import com.example.demo.repository.WorkerTravelOriginChangeRequestRepository;
+import com.example.demo.repository.UserRepository;
 import com.example.demo.service.WorkerDocumentService;
 import com.example.demo.service.WorkerDocumentStorageService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
+import com.example.demo.entity.Role;
+import com.example.demo.entity.User;
 
 @Service
 @Transactional
@@ -32,15 +38,26 @@ public class WorkerDocumentServiceImpl
     private final WorkerDocumentRepository documentRepository;
     private final WorkerProfileRepository workerProfileRepository;
     private final WorkerDocumentStorageService storageService;
+    private final WorkerTravelOriginChangeRequestRepository
+            travelOriginRequestRepository;
+    private final UserRepository userRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public WorkerDocumentServiceImpl(
             WorkerDocumentRepository documentRepository,
             WorkerProfileRepository workerProfileRepository,
-            WorkerDocumentStorageService storageService) {
+            WorkerDocumentStorageService storageService,
+            WorkerTravelOriginChangeRequestRepository
+                    travelOriginRequestRepository,
+            UserRepository userRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.documentRepository = documentRepository;
         this.workerProfileRepository = workerProfileRepository;
         this.storageService = storageService;
+        this.travelOriginRequestRepository = travelOriginRequestRepository;
+        this.userRepository = userRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     private WorkerProfile getWorkerProfile(Long userId) {
@@ -117,6 +134,26 @@ public class WorkerDocumentServiceImpl
 
             workerProfileRepository.save(profile);
 
+            if (documentType == WorkerDocumentType.AADHAAR
+                    || documentType
+                            == WorkerDocumentType.SKILL_CERTIFICATE) {
+                String reviewKind = documentType == WorkerDocumentType.AADHAAR
+                        ? "identity" : "skill";
+                for (User admin : userRepository.findAllByRole(Role.ADMIN)) {
+                    notificationEvents.publish(
+                            admin.getUserId(),
+                            "Worker verification submitted",
+                            profile.getUser().getFullName()
+                                    + " submitted a " + reviewKind
+                                    + " verification document.",
+                            NotificationType.VERIFICATION,
+                            "WORKER_DOCUMENT",
+                            saved.getDocumentId(),
+                            "worker-document:" + saved.getDocumentId()
+                                    + ":submitted:admin:" + admin.getUserId());
+                }
+            }
+
             return convert(saved);
 
         } catch (RuntimeException e) {
@@ -168,6 +205,13 @@ public class WorkerDocumentServiceImpl
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Document not found"));
+
+        if (travelOriginRequestRepository
+                .existsByProofDocument_DocumentId(documentId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Address proof linked to a travel-origin review cannot be deleted.");
+        }
 
         WorkerDocumentType type = document.getDocumentType();
         String storedFileName = document.getStoredFileName();

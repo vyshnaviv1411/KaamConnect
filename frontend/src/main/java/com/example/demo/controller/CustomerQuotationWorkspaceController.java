@@ -2,6 +2,10 @@ package com.example.demo.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,12 +20,17 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import com.example.demo.service.CustomerWorkspaceApiService;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class CustomerQuotationWorkspaceController {
+
+    private static final DateTimeFormatter DISPLAY_DATE_TIME =
+            DateTimeFormatter.ofPattern(
+                    "EEEE, d MMMM uuuu, h:mm a", Locale.ENGLISH);
 
     private final CustomerWorkspaceApiService apiService;
     private final ObjectMapper objectMapper;
@@ -74,6 +83,9 @@ public class CustomerQuotationWorkspaceController {
         model.addAttribute("quotation", null);
         model.addAttribute("quotationHistory", List.of());
         model.addAttribute("booking", null);
+        model.addAttribute("inspectionFeePaymentEligible", false);
+        model.addAttribute("inspectionFeePayment", null);
+        model.addAttribute("inspectionFeePaymentError", null);
 
         if (quotationId == null || quotationId <= 0) {
             model.addAttribute(
@@ -110,6 +122,12 @@ public class CustomerQuotationWorkspaceController {
                 );
             }
 
+            for (String field : List.of(
+                    "submittedAt", "updatedAt", "createdAt",
+                    "customerDecisionAt")) {
+                quotation.put(field + "Display",
+                        displayDateTime(quotation.get(field)));
+            }
             model.addAttribute("quotation", quotation);
             
          // Load the original booking to display its inspection fee separately.
@@ -132,6 +150,10 @@ public class CustomerQuotationWorkspaceController {
                                         )
                         );
 
+                booking.put("appointmentDateDisplay",
+                        displayDateTime(booking.get("appointmentStartDateTime")));
+                booking.put("appointmentEndDisplay",
+                        displayDateTime(booking.get("appointmentEndDateTime")));
                 model.addAttribute("booking", booking);
             }
 
@@ -157,8 +179,59 @@ public class CustomerQuotationWorkspaceController {
                                                 Map.class
                                         )
                         );
+                history.forEach(revision -> revision.put(
+                        "updatedAtDisplay",
+                        displayDateTime(revision.get("updatedAt"))));
 
                 model.addAttribute("quotationHistory", history);
+
+                int latestRevision = history.stream()
+                                        .mapToInt(revision -> revision.get("revisionNumber") instanceof Number number
+                                                ? number.intValue() : 0)
+                                        .max()
+                                        .orElse(0);
+                boolean latestRejected =
+                                        "REJECTED".equals(quotation.get("quotationStatus"))
+                                                && latestRevision > 0
+                                                && quotation.get("revisionNumber") instanceof Number revision
+                                                && revision.intValue() == latestRevision;
+
+                if (latestRejected && bookingIdValue instanceof Number) {
+                    try {
+                                        List<Map<String, Object>> repairJobs =
+                                                objectMapper.convertValue(
+                                                        apiService.getCustomerRepairJobs(jwt),
+                                                        objectMapper.getTypeFactory()
+                                                                .constructCollectionType(List.class, Map.class));
+                                        boolean repairJobExists = repairJobs.stream()
+                                                .anyMatch(job -> job.get("quotationId") instanceof Number jobQuotationId
+                                                        && jobQuotationId.longValue() == quotationId);
+                                        if (!repairJobExists) {
+                                            model.addAttribute("inspectionFeePaymentEligible", true);
+                                        }
+
+                                        if (!repairJobExists) {
+                                            try {
+                                            var payment = apiService.getCustomerInspectionFeePayment(
+                                                    jwt, ((Number) bookingIdValue).longValue());
+                                            model.addAttribute("inspectionFeePayment",
+                                                    objectMapper.convertValue(
+                                                            payment,
+                                                            new TypeReference<Map<String, Object>>() {}));
+                                            } catch (RestClientResponseException paymentException) {
+                                                if (paymentException.getStatusCode().value() != 404) {
+                                                    model.addAttribute("inspectionFeePaymentEligible", false);
+                                                    model.addAttribute("inspectionFeePaymentError",
+                                                            "Inspection-fee payment status is temporarily unavailable.");
+                                                }
+                                            }
+                                        }
+                    } catch (Exception paymentException) {
+                                        model.addAttribute("inspectionFeePaymentEligible", false);
+                                        model.addAttribute("inspectionFeePaymentError",
+                                                "Inspection-fee payment eligibility is temporarily unavailable.");
+                    }
+                }
             }
 
             model.addAttribute("quotationLoadError", null);
@@ -345,6 +418,18 @@ public class CustomerQuotationWorkspaceController {
     // ---------------------------------------------------------
     // HELPERS
     // ---------------------------------------------------------
+
+    private String displayDateTime(Object value) {
+        if (value == null || value.toString().isBlank()) {
+            return "Not available";
+        }
+        try {
+            return LocalDateTime.parse(value.toString())
+                    .format(DISPLAY_DATE_TIME);
+        } catch (DateTimeParseException exception) {
+            return value.toString();
+        }
+    }
 
     private String getJwt(HttpSession session) {
         return (String) session.getAttribute("KC_JWT");

@@ -3,18 +3,23 @@ package com.example.demo.controller;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.core.io.Resource;
 
 import com.example.demo.dto.CustomerBookingCancellationRequest;
 import com.example.demo.dto.CustomerBookingRequest;
 import com.example.demo.dto.CustomerBookingResponse;
+import com.example.demo.dto.ContactSharingConsentRequest;
 import com.example.demo.dto.CustomerInspectionFeeQuoteRequest;
 import com.example.demo.dto.CustomerInspectionFeeQuoteResponse;
 import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.service.BookingService;
 import com.example.demo.service.UserService;
+import com.example.demo.service.WorkerService;
 
 import jakarta.validation.Valid;
 import com.example.demo.dto.BookingRescheduleRequest;
@@ -25,13 +30,16 @@ public class CustomerBookingController {
 
     private final BookingService bookingService;
     private final UserService userService;
+    private final WorkerService workerService;
 
     public CustomerBookingController(
             BookingService bookingService,
-            UserService userService) {
+            UserService userService,
+            WorkerService workerService) {
 
         this.bookingService = bookingService;
         this.userService = userService;
+        this.workerService = workerService;
     }
 
     private Long getLoggedInCustomerId(Authentication authentication) {
@@ -117,6 +125,35 @@ public class CustomerBookingController {
                 bookingService.getCustomerBookingById(userId, bookingId);
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{bookingId}/professional/photo")
+    public ResponseEntity<Resource> getAssignedProfessionalPhoto(
+            Authentication authentication,
+            @PathVariable Long bookingId) {
+        Long userId = getLoggedInCustomerId(authentication);
+        CustomerBookingResponse booking =
+                bookingService.getCustomerBookingById(userId, bookingId);
+        String contentType =
+                workerService.getWorkerProfilePhotoContentTypeByProfileId(
+                        booking.getWorkerProfileId());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
+                .body(workerService.getWorkerProfilePhotoByProfileId(
+                        booking.getWorkerProfileId()));
+    }
+
+    @PatchMapping("/{bookingId}/contact-sharing-consent")
+    public ResponseEntity<CustomerBookingResponse> updateContactSharingConsent(
+            Authentication authentication,
+            @PathVariable Long bookingId,
+            @Valid @RequestBody ContactSharingConsentRequest request) {
+        Long userId = getLoggedInCustomerId(authentication);
+        return ResponseEntity.ok(
+                bookingService.updateCustomerContactSharingConsent(
+                        userId, bookingId, request));
     }
 
     // 5. CANCEL CUSTOMER BOOKING

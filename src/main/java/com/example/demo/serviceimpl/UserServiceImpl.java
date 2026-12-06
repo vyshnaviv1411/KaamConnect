@@ -19,6 +19,8 @@ import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerProfileRepository;
 
 import com.example.demo.service.UserService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -27,17 +29,20 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final CustomerProfileRepository customerProfileRepository;
     private final WorkerProfileRepository workerProfileRepository;
+    private final NotificationEventPublisher notificationEvents;
 
     public UserServiceImpl(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             CustomerProfileRepository customerProfileRepository,
-            WorkerProfileRepository workerProfileRepository) {
+            WorkerProfileRepository workerProfileRepository,
+            NotificationEventPublisher notificationEvents) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.customerProfileRepository = customerProfileRepository;
         this.workerProfileRepository = workerProfileRepository;
+        this.notificationEvents = notificationEvents;
     }
 
     // --------------------------------------------------
@@ -114,6 +119,20 @@ public class UserServiceImpl implements UserService {
             workerProfile.setUser(savedUser);
 
             workerProfileRepository.save(workerProfile);
+        }
+
+        for (User admin : userRepository.findAllByRole(Role.ADMIN)) {
+            notificationEvents.publish(
+                    admin.getUserId(),
+                    "New " + savedUser.getRole().name().toLowerCase()
+                            + " registration",
+                    savedUser.getFullName() + " registered as a "
+                            + savedUser.getRole().name().toLowerCase() + ".",
+                    NotificationType.ACCOUNT,
+                    "USER",
+                    savedUser.getUserId(),
+                    "user:" + savedUser.getUserId()
+                            + ":registered:admin:" + admin.getUserId());
         }
 
         return savedUser;

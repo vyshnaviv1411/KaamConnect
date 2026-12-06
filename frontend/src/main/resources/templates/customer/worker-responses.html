@@ -1,0 +1,85 @@
+<section class="kc-feedback-workspace" th:fragment="workerResponses">
+    <header class="kc-feedback-heading">
+        <div>
+            <span class="kc-feedback-eyebrow">YOUR OPPORTUNITIES</span>
+            <h1>Worker responses</h1>
+            <p>Review professionals who expressed interest in your posted jobs.</p>
+        </div>
+        <a th:href="@{/customer/post-job}" class="kc-feedback-action">
+            Post a job
+        </a>
+    </header>
+
+    <p class="kc-feedback-alert error"
+       th:if="${jobsLoadError != null}"
+       th:text="${jobsLoadError}"></p>
+    <p class="kc-feedback-alert error"
+       th:if="${responsesLoadError != null}"
+       th:text="${responsesLoadError}"></p>
+
+    <div class="kc-feedback-empty"
+         th:if="${#lists.isEmpty(customerJobs)
+             and jobsLoadError == null}">
+        <i class="bi bi-people"></i>
+        <h2>No posted jobs yet</h2>
+        <p>Once you post a job, worker responses will be available here.</p>
+    </div>
+
+    <div class="kc-feedback-list"
+         th:if="${!#lists.isEmpty(responseDetails)}">
+        <article class="kc-feedback-card"
+                 th:each="detail : ${responseDetails}">
+            <th:block th:with="job=${detail.job}">
+            <div class="kc-feedback-card-heading">
+                <div>
+                    <h2 th:text="${job.title}">Posted job</h2>
+                    <p th:text="${job.categoryName}">Category</p>
+                </div>
+                <span class="kc-feedback-status"
+                      th:text="${job.status}">OPEN</span>
+            </div>
+            <p class="kc-feedback-comment"
+               th:text="${job.interestCount} + ' professional response(s)'">
+                Professional responses
+            </p>
+            <div class="kc-worker-response-list">
+                <article class="kc-worker-response"
+                         th:each="interest : ${detail.interests}">
+                    <div class="kc-worker-response-heading">
+                        <div>
+                            <strong th:text="${interest.workerName}">Worker name</strong>
+                            <span th:text="${interest.workerProfession}">Profession</span>
+                        </div>
+                        <span class="kc-feedback-status"
+                              th:text="${interest.status}">PENDING</span>
+                    </div>
+                    <p th:text="${interest.message != null
+                                and !#strings.isEmpty(interest.message)
+                                ? interest.message : 'No message provided.'}">
+                        Worker message
+                    </p>
+                    <small th:text="${interest.createdAt}">Response date</small>
+                </article>
+            </div>
+            <footer>
+                <span th:text="'Job #' + ${job.opportunityId}">Job</span>
+                <a th:href="@{/customer/jobs/{id}(id=${job.opportunityId})}">
+                    Manage responses
+                </a>
+            </footer>
+            </th:block>
+        </article>
+    </div>
+
+    <div class="kc-feedback-empty"
+         th:if="${!#lists.isEmpty(customerJobs)
+             and #lists.isEmpty(responseDetails)
+             and jobsLoadError == null}">
+        <i class="bi bi-chat-square-dots"></i>
+        <h2>No worker responses yet</h2>
+        <p>Responses to your open posted jobs will appear here.</p>
+        <a th:href="@{/customer/dashboard(tab='jobs')}" class="kc-feedback-action">
+            View my posted jobs
+        </a>
+    </div>
+</section>

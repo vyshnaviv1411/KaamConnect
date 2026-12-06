@@ -1,0 +1,45 @@
+<section class="kc-admin-workspace" th:fragment="complaints">
+    <div class="kc-admin-page-intro">
+        <div><span class="kc-admin-section-label">CUSTOMER & WORKER SUPPORT</span><h2>Complaint management</h2><p>Review reports, inspect complaint details and record an Admin-managed resolution status.</p></div>
+        <span class="kc-admin-count" th:text="${#lists.size(adminComplaints)} + ' shown'">0 shown</span>
+    </div>
+    <form class="kc-admin-toolbar" method="get" th:action="@{/admin/dashboard}">
+        <input type="hidden" name="tab" value="complaints">
+        <label class="kc-admin-field"><span>Filter status</span><select name="status"><option value="">All statuses</option><option value="OPEN" th:selected="${adminStatus == 'OPEN'}">Open</option><option value="UNDER_REVIEW" th:selected="${adminStatus == 'UNDER_REVIEW'}">Under review</option><option value="RESOLVED" th:selected="${adminStatus == 'RESOLVED'}">Resolved</option><option value="REJECTED" th:selected="${adminStatus == 'REJECTED'}">Rejected</option></select></label>
+        <button class="kc-admin-button" type="submit">Apply filter</button>
+        <span class="kc-admin-muted">Filtering is applied to the existing complaints response.</span>
+    </form>
+    <div class="kc-admin-card-grid">
+        <article class="kc-admin-panel" th:each="complaint : ${adminComplaints}">
+            <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">COMPLAINT #<span th:text="${complaint.complaintId}">1</span></span><h3 th:text="${complaint.subject}">Complaint</h3></div><span class="kc-admin-badge" th:text="${complaint.status}">OPEN</span></div>
+            <p class="kc-admin-complaint-description" th:text="${complaint.description}">Description</p>
+            <div class="kc-admin-detail-grid">
+                <p><span>Reported by</span><strong th:text="${complaint.reportedByName}">User</strong></p>
+                <p><span>Against</span><strong th:text="${complaint.againstUserName}">User</strong></p>
+                <p><span>Job reference</span><strong th:text="${complaint.jobId}">—</strong></p>
+                <p><span>Created</span><strong th:text="${complaint.createdAt}">—</strong></p>
+            </div>
+            <p class="kc-admin-muted" th:if="${complaint.resolutionNotes != null and !#strings.isEmpty(complaint.resolutionNotes)}">Latest resolution: <span th:text="${complaint.resolutionNotes}">Notes</span></p>
+            <a class="kc-admin-button kc-admin-button-light" th:href="@{/admin/dashboard(tab='complaints', complaintId=${complaint.complaintId}, status=${adminStatus})}">Manage complaint</a>
+        </article>
+    </div>
+    <div class="kc-admin-empty" th:if="${#lists.isEmpty(adminComplaints)}"><i class="bi bi-chat-square-text"></i><strong>No complaints found</strong><span>There are no complaints matching this status.</span></div>
+
+    <article class="kc-admin-panel" th:if="${adminSelectedComplaint != null}">
+        <div class="kc-admin-panel-heading"><div><span class="kc-admin-section-label">COMPLAINT DETAILS</span><h3 th:text="${adminSelectedComplaint.subject}">Complaint</h3></div><a th:href="@{/admin/dashboard(tab='complaints', status=${adminStatus})}">Close</a></div>
+        <p th:text="${adminSelectedComplaint.description}">Description</p>
+        <div class="kc-admin-detail-grid">
+            <p><span>Reported by</span><strong th:text="${adminSelectedComplaint.reportedByName}">User</strong></p>
+            <p><span>Against</span><strong th:text="${adminSelectedComplaint.againstUserName}">User</strong></p>
+            <p><span>Job ID</span><strong th:text="${adminSelectedComplaint.jobId}">—</strong></p>
+            <p><span>Reviewed by</span><strong th:text="${adminSelectedComplaint.reviewedByAdminName}">—</strong></p>
+            <p><span>Created</span><strong th:text="${adminSelectedComplaint.createdAt}">—</strong></p>
+            <p><span>Updated</span><strong th:text="${adminSelectedComplaint.updatedAt}">—</strong></p>
+        </div>
+        <form class="kc-admin-form-grid" method="post" th:action="@{/admin/workspace/complaints/{id}(id=${adminSelectedComplaint.complaintId})}" data-confirm="Save the complaint status and resolution notes?">
+            <label class="kc-admin-field"><span>New status</span><select name="status" required><option value="OPEN" th:selected="${adminSelectedComplaint.status == 'OPEN'}">Open</option><option value="UNDER_REVIEW" th:selected="${adminSelectedComplaint.status == 'UNDER_REVIEW'}">Under review</option><option value="RESOLVED" th:selected="${adminSelectedComplaint.status == 'RESOLVED'}">Resolved</option><option value="REJECTED" th:selected="${adminSelectedComplaint.status == 'REJECTED'}">Rejected</option></select></label>
+            <label class="kc-admin-field kc-admin-field-wide"><span>Resolution notes</span><textarea name="resolutionNotes" maxlength="2000" rows="4" th:text="${adminSelectedComplaint.resolutionNotes}"></textarea></label>
+            <button class="kc-admin-button" type="submit">Save complaint update</button>
+        </form>
+    </article>
+</section>

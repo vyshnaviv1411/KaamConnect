@@ -11,13 +11,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.demo.dto.WorkerTravelOriginRequest;
+import com.example.demo.dto.WorkerTravelOriginChangeSubmission;
 import com.example.demo.entity.User;
 import com.example.demo.entity.WorkerProfile;
 import com.example.demo.entity.WorkerTravelOrigin;
+import com.example.demo.repository.WorkerProfileRepository;
 import com.example.demo.repository.WorkerTravelOriginRepository;
+import com.example.demo.service.WorkerTravelOriginChangeService;
 import com.example.demo.service.UserService;
 
-import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
 
 import org.springframework.web.server.ResponseStatusException;
@@ -27,17 +29,20 @@ import org.springframework.web.server.ResponseStatusException;
 public class WorkerTravelOriginController {
 
     private final WorkerTravelOriginRepository travelOriginRepository;
+    private final WorkerProfileRepository workerProfileRepository;
     private final UserService userService;
-    private final EntityManager entityManager;
+    private final WorkerTravelOriginChangeService changeService;
 
     public WorkerTravelOriginController(
             WorkerTravelOriginRepository travelOriginRepository,
+            WorkerProfileRepository workerProfileRepository,
             UserService userService,
-            EntityManager entityManager) {
+            WorkerTravelOriginChangeService changeService) {
 
         this.travelOriginRepository = travelOriginRepository;
+        this.workerProfileRepository = workerProfileRepository;
         this.userService = userService;
-        this.entityManager = entityManager;
+        this.changeService = changeService;
     }
 
     // Get logged-in worker's ID
@@ -57,13 +62,7 @@ public class WorkerTravelOriginController {
     private WorkerProfile getWorkerProfile(Long userId) {
 
         Optional<WorkerProfile> profile =
-                entityManager.createQuery(
-                        "SELECT wp FROM WorkerProfile wp WHERE wp.user.userId = :userId",
-                        WorkerProfile.class
-                )
-                .setParameter("userId", userId)
-                .getResultStream()
-                .findFirst();
+                workerProfileRepository.findByUserUserId(userId);
 
         return profile.orElseThrow(() ->
                 new ResponseStatusException(
@@ -90,37 +89,32 @@ public class WorkerTravelOriginController {
         return response;
     }
 
-    // Create or update logged-in worker's travel origin
+    // Keep the legacy route, but prevent it bypassing Admin review.
     @PutMapping
     public ResponseEntity<Map<String, Object>> saveTravelOrigin(
             Authentication authentication,
             @Valid @RequestBody WorkerTravelOriginRequest request) {
 
-        Long userId = getLoggedInWorkerId(authentication);
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Travel-origin changes must be submitted with address proof for Admin review.");
+    }
 
-        WorkerProfile workerProfile = getWorkerProfile(userId);
+    @PostMapping("/requests")
+    public ResponseEntity<?> submitTravelOriginChange(
+            Authentication authentication,
+            @Valid @RequestBody WorkerTravelOriginChangeSubmission request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                changeService.submit(
+                        getLoggedInWorkerId(authentication), request));
+    }
 
-        WorkerTravelOrigin origin =
-                travelOriginRepository
-                        .findByWorkerProfile_WorkerProfileId(
-                                workerProfile.getWorkerProfileId()
-                        )
-                        .orElseGet(WorkerTravelOrigin::new);
-
-        origin.setWorkerProfile(workerProfile);
-        origin.setAddressLine(request.getAddressLine());
-        origin.setLandmark(request.getLandmark());
-        origin.setLocality(request.getLocality());
-        origin.setCity(request.getCity());
-        origin.setState(request.getState());
-        origin.setPincode(request.getPincode());
-        origin.setLatitude(request.getLatitude());
-        origin.setLongitude(request.getLongitude());
-
-        WorkerTravelOrigin savedOrigin =
-                travelOriginRepository.save(origin);
-
-        return ResponseEntity.ok(buildResponse(savedOrigin));
+    @GetMapping("/requests")
+    public ResponseEntity<?> getTravelOriginRequests(
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                changeService.getWorkerRequests(
+                        getLoggedInWorkerId(authentication)));
     }
 
     // Get logged-in worker's travel origin

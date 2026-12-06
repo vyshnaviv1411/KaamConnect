@@ -1,0 +1,164 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">TRAVEL SETTINGS</span>
+            <h1>Travel origin</h1>
+            <p>Choose your travel origin on the map. The backend continues to use road-distance eligibility checks.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <div class="worker-record"
+             th:if="${workerTravelOrigin != null
+                     and workerTravelOrigin['addressLine'] != null}">
+            <div>
+                <h2>Active travel origin</h2>
+                <p>
+                    <span th:text="${workerTravelOrigin['addressLine']}"></span>,
+                    <span th:text="${workerTravelOrigin['locality']}"></span>,
+                    <span th:text="${workerTravelOrigin['city']}"></span>,
+                    <span th:text="${workerTravelOrigin['state']}"></span>
+                </p>
+                <small>Changes take effect only after Admin approval.</small>
+            </div>
+        </div>
+        <p class="worker-empty-state"
+           th:if="${workerTravelOriginActive == false}">
+            No approved travel origin is active yet. Submit a request for Admin review;
+            your origin will be used for eligibility after approval.
+        </p>
+        <form th:if="${workerTravelOrigin != null}"
+              th:action="@{/worker/travel-origin}" method="post"
+              id="workerOriginForm" enctype="multipart/form-data">
+            <h2>Request a travel-origin change</h2>
+            <p class="form-text">
+                Your current approved origin remains active until this request is reviewed.
+            </p>
+            <div class="travel-location-picker">
+                <label class="form-label" for="workerOriginSearch">Search for your address</label>
+                <input class="form-control" id="workerOriginSearch"
+                       type="search" autocomplete="off"
+                       placeholder="House, street, locality or PIN code">
+                <div id="workerOriginSuggestions"
+                     class="kc-map-suggestions"></div>
+                <div class="travel-location-actions">
+                    <button class="btn btn-outline-secondary" type="button"
+                            id="workerOriginFind">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    <button class="btn btn-outline-secondary" type="button"
+                            id="workerOriginCurrent">
+                        <i class="bi bi-crosshair"></i> Use current location
+                    </button>
+                </div>
+                <div id="workerOriginMap" class="worker-origin-map"></div>
+                <p id="workerOriginStatus" class="form-text" role="status">
+                    Search for an address or click the map to place a pin.
+                </p>
+                <button class="btn btn-outline-primary" type="button"
+                        id="workerOriginConfirm" disabled>
+                    <i class="bi bi-check-circle"></i> Confirm map location
+                </button>
+            </div>
+            <input type="hidden" id="workerOriginLatitude" name="latitude"
+                   th:value="${workerTravelOrigin['latitude']}">
+            <input type="hidden" id="workerOriginLongitude" name="longitude"
+                   th:value="${workerTravelOrigin['longitude']}">
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    <label class="form-label" for="originAddress">Address</label>
+                    <input class="form-control" id="originAddress"
+                           name="addressLine" required maxlength="255"
+                           th:value="${workerTravelOrigin['addressLine']}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="originLandmark">Landmark (optional)</label>
+                    <input class="form-control" id="originLandmark"
+                           name="landmark" maxlength="150"
+                           th:value="${workerTravelOrigin['landmark']}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="originLocality">Locality</label>
+                    <input class="form-control" id="originLocality"
+                           name="locality" required maxlength="100"
+                           th:value="${workerTravelOrigin['locality']}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="originCity">City</label>
+                    <input class="form-control" id="originCity" name="city"
+                           required maxlength="100"
+                           th:value="${workerTravelOrigin['city']}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="originState">State</label>
+                    <input class="form-control" id="originState" name="state"
+                           required maxlength="100"
+                           th:value="${workerTravelOrigin['state']}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label" for="originPincode">PIN code</label>
+                    <input class="form-control" id="originPincode"
+                           name="pincode" required inputmode="numeric"
+                           pattern="[0-9]{6}" maxlength="6"
+                           th:value="${workerTravelOrigin['pincode']}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="originExplanation">
+                        Explanation (optional)
+                    </label>
+                    <textarea class="form-control" id="originExplanation"
+                              name="explanation" maxlength="1000"></textarea>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="originProof">
+                        Address proof
+                    </label>
+                    <input class="form-control" id="originProof"
+                           name="proofFile" type="file" required
+                           accept=".jpg,.jpeg,.png,.pdf">
+                    <small class="form-text">
+                        JPEG, PNG or PDF, up to 5 MB. Mask unrelated personal or financial details.
+                    </small>
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">
+                Submit for Admin review
+            </button>
+        </form>
+    </section>
+
+    <section class="worker-panel"
+             th:if="${workerTravelOriginRequests != null}">
+        <h2>Travel-origin request history</h2>
+        <div class="worker-empty-state"
+             th:if="${workerTravelOriginRequestsLoaded == true
+                     and #lists.isEmpty(workerTravelOriginRequests)}">
+            No travel-origin requests have been submitted.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerTravelOriginRequestsLoaded == true
+                     and !#lists.isEmpty(workerTravelOriginRequests)}">
+            <article class="worker-record"
+                     th:each="request : ${workerTravelOriginRequests}">
+                <div>
+                    <h3 th:text="${request.addressLine}">Requested address</h3>
+                    <p>
+                        <span th:text="${request.locality}"></span>,
+                        <span th:text="${request.city}"></span>,
+                        <span th:text="${request.state}"></span>
+                        <span> · </span>
+                        <span th:text="${request.status}">PENDING</span>
+                    </p>
+                    <p th:if="${request.explanation != null}"
+                       th:text="${request.explanation}"></p>
+                    <p class="text-danger"
+                       th:if="${request.rejectionReason != null}">
+                        Admin response:
+                        <span th:text="${request.rejectionReason}"></span>
+                    </p>
+                    <small th:text="${request.submittedAt}">Submitted</small>
+                </div>
+            </article>
+        </div>
+    </section>
+</section>

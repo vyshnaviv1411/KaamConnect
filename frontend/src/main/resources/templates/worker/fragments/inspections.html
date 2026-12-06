@@ -1,0 +1,147 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">CUSTOMER VISITS</span>
+            <h1>Inspections</h1>
+            <p>Review the customer request, record your findings and complete eligible inspections.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <h2>Accepted bookings without an inspection</h2>
+        <div class="worker-empty-state"
+             th:if="${workerEligibleBookingsLoaded == true and #lists.isEmpty(workerEligibleBookings)}">
+            No accepted bookings are waiting for an inspection.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerEligibleBookingsLoaded == true
+                     and !#lists.isEmpty(workerEligibleBookings)}">
+            <article class="worker-record"
+                     th:each="booking : ${workerEligibleBookings}">
+                <div>
+                    <h3 th:text="${booking.specialisationName ?: booking.categoryName ?: 'Service'}">Service</h3>
+                    <p>
+                        Booking <span th:text="${booking.bookingId}">1</span>
+                        · <span th:text="${booking.appointmentDateDisplay}">Appointment date</span>
+                        · <span th:text="${booking.appointmentTimeRangeDisplay}">Appointment time</span>
+                    </p>
+                    <p th:text="${#strings.isEmpty(booking.problemDescription) ? 'No problem description provided.' : booking.problemDescription}">Customer's problem</p>
+                </div>
+                <form method="post"
+                      th:action="@{/worker/inspections/bookings/{id}(id=${booking.bookingId})}"
+                      data-confirm="Create an inspection for this accepted booking?"
+                      data-confirm-te="ఈ అంగీకరించిన బుకింగ్‌కు తనిఖీ సృష్టించాలా?"
+                      data-confirm-hi="क्या इस स्वीकृत बुकिंग के लिए निरीक्षण बनाएं?">
+                    <button class="btn btn-primary btn-sm" type="submit">Create inspection</button>
+                </form>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Inspection history</h2>
+        <div class="worker-empty-state"
+             th:if="${workerInspectionHistoryLoaded == true and #lists.isEmpty(workerInspections)}">
+            No inspections are available on this page.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerInspectionHistoryLoaded == true
+                     and !#lists.isEmpty(workerInspections)}">
+            <article class="worker-record worker-record-column"
+                     th:each="inspection : ${workerInspections}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3>
+                            <span th:text="${inspection['bookedServiceName'] ?: (inspection['booking'] != null ? inspection['booking']['specialisationName'] : null) ?: 'Service inspection'}">Service inspection</span>
+                            <span th:text="${' · Inspection #' + inspection['inspectionId']}">· Inspection #1</span>
+                        </h3>
+                        <p>
+                            Booking <span th:text="${inspection['bookingId'] ?: 'Not available'}">1</span>
+                            · Created <span th:text="${inspection['createdAtDisplay'] ?: 'Not available'}">Date</span>
+                        </p>
+                    </div>
+                    <span class="badge text-bg-info"
+                          th:text="${#strings.replace(inspection['inspectionStatus'] ?: 'NOT_AVAILABLE', '_', ' ')}">SCHEDULED</span>
+                </div>
+
+                <details>
+                    <summary>Customer request and inspection details</summary>
+                    <dl class="row mt-3 mb-0">
+                        <dt class="col-sm-3">Customer's problem</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['booking'] == null or #strings.isEmpty(inspection['booking']['problemDescription']) ? 'No problem description provided.' : inspection['booking']['problemDescription']}">Problem</dd>
+                        <dt class="col-sm-3">Appointment</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['booking'] == null ? 'Not available' : ((inspection['booking']['appointmentDateDisplay'] ?: 'Not available') + ', ' + (inspection['booking']['appointmentTimeRangeDisplay'] ?: 'Not available'))}">Appointment</dd>
+                        <dt class="col-sm-3">Findings</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['inspectionFindings'] ?: 'Not recorded'}">Findings</dd>
+                        <dt class="col-sm-3">Diagnosis</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['diagnosis'] ?: 'Not recorded'}">Diagnosis</dd>
+                        <dt class="col-sm-3">Recommended work</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['recommendedWork'] ?: 'Not recorded'}">Work</dd>
+                        <dt class="col-sm-3">Additional notes</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['additionalNotes'] ?: 'None'}">Notes</dd>
+                        <dt class="col-sm-3">Started</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['startedAt'] != null ? (inspection['startedAtDisplay'] ?: 'Not available') : 'Not started'}">Started</dd>
+                        <dt class="col-sm-3">Completed</dt>
+                        <dd class="col-sm-9"
+                            th:text="${inspection['completedAt'] != null ? (inspection['completedAtDisplay'] ?: 'Not available') : 'Not completed'}">Completed</dd>
+                    </dl>
+                </details>
+
+                <form th:if="${inspection['inspectionStatus'] == 'SCHEDULED'}"
+                      method="post"
+                      th:action="@{/worker/inspections/{id}/start(id=${inspection['inspectionId']})}"
+                      data-confirm="Start this inspection?"
+                      data-confirm-te="ఈ తనిఖీని ప్రారంభించాలా?"
+                      data-confirm-hi="क्या यह निरीक्षण शुरू करें?">
+                    <button class="btn btn-primary btn-sm" type="submit">Start inspection</button>
+                </form>
+
+                <form th:if="${inspection['inspectionStatus'] == 'IN_PROGRESS'}"
+                      method="post"
+                      th:action="@{/worker/inspections/{id}/complete(id=${inspection['inspectionId']})}"
+                      class="worker-form-grid">
+                    <h4>Record findings and complete</h4>
+                    <label class="form-label" th:for="${'findings-' + inspection['inspectionId']}">Inspection findings</label>
+                    <textarea class="form-control" required maxlength="3000"
+                              th:id="${'findings-' + inspection['inspectionId']}"
+                              name="inspectionFindings"></textarea>
+                    <label class="form-label" th:for="${'diagnosis-' + inspection['inspectionId']}">Diagnosis</label>
+                    <textarea class="form-control" required maxlength="2000"
+                              th:id="${'diagnosis-' + inspection['inspectionId']}"
+                              name="diagnosis"></textarea>
+                    <label class="form-label" th:for="${'recommended-' + inspection['inspectionId']}">Recommended work</label>
+                    <textarea class="form-control" required maxlength="2000"
+                              th:id="${'recommended-' + inspection['inspectionId']}"
+                              name="recommendedWork"></textarea>
+                    <label class="form-label" th:for="${'notes-' + inspection['inspectionId']}">Additional notes (optional)</label>
+                    <textarea class="form-control" maxlength="2000"
+                              th:id="${'notes-' + inspection['inspectionId']}"
+                              name="additionalNotes"></textarea>
+                    <button class="btn btn-success btn-sm" type="submit">Complete inspection</button>
+                </form>
+            </article>
+        </div>
+        <nav class="worker-pagination"
+             th:if="${workerInspectionPage.totalPages > 1}"
+             aria-label="Inspection pages">
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerInspectionPage.number > 0}"
+               th:href="@{/worker/dashboard(tab='inspections',inspectionPage=${workerInspectionPage.number - 1})}">
+                Previous
+            </a>
+            <span th:text="${'Page ' + (workerInspectionPage.number + 1) + ' of ' + workerInspectionPage.totalPages}">Page</span>
+            <a class="btn btn-outline-secondary btn-sm"
+               th:if="${workerInspectionPage.number + 1 < workerInspectionPage.totalPages}"
+               th:href="@{/worker/dashboard(tab='inspections',inspectionPage=${workerInspectionPage.number + 1})}">
+                Next
+            </a>
+        </nav>
+    </section>
+</section>

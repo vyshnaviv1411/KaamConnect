@@ -17,6 +17,8 @@ import com.example.demo.dto.AdminWorkerAccountStatusResponse;
 import com.example.demo.dto.AdminWorkerAccountActionResponse;
 import com.example.demo.dto.InspectionFeeConfigurationRequest;
 import com.example.demo.dto.InspectionFeeConfigurationResponse;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 public interface AdminService {
 
     AdminProfileResponse getMyProfile(String email);
@@ -25,6 +27,14 @@ public interface AdminService {
             String email,
             AdminProfileUpdateRequest request
     );
+
+    void uploadProfilePhoto(String email, MultipartFile file);
+
+    Resource getProfilePhoto(String email);
+
+    String getProfilePhotoContentType(String email);
+
+    void deleteProfilePhoto(String email);
 
     AdminDashboardResponse getDashboardStatistics();
     

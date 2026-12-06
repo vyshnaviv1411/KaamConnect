@@ -1,0 +1,179 @@
+<section th:fragment="travel-origin" class="kc-admin-workspace kc-admin-travel-origin">
+    <header class="kc-admin-page-intro kc-admin-origin-intro">
+        <div class="kc-admin-origin-intro-copy">
+            <span class="kc-admin-section-label">VERIFICATION</span>
+            <h2>Worker travel-origin reviews</h2>
+            <p>Review declared origins and supporting address proof. Approval updates the active origin but does not rewrite existing booking snapshots.</p>
+        </div>
+        <form method="get" th:action="@{/admin/dashboard}"
+              class="kc-admin-origin-filter">
+            <input type="hidden" name="tab" value="travel-origin">
+            <select class="form-select" name="status" aria-label="Filter requests by status">
+                <option value="">All requests</option>
+                <option value="PENDING" th:selected="${adminStatus == 'PENDING'}">Pending</option>
+                <option value="APPROVED" th:selected="${adminStatus == 'APPROVED'}">Approved</option>
+                <option value="REJECTED" th:selected="${adminStatus == 'REJECTED'}">Rejected</option>
+            </select>
+            <button class="btn kc-admin-origin-filter-button" type="submit">
+                <i class="bi bi-funnel"></i>
+                Filter
+            </button>
+        </form>
+    </header>
+
+    <div class="kc-admin-origin-empty"
+         th:if="${#lists.isEmpty(adminTravelOriginRequests)}">
+        <i class="bi bi-geo-alt"></i>
+        <strong>No travel-origin requests found</strong>
+        <span>No requests match the selected status filter.</span>
+    </div>
+
+    <div class="kc-admin-origin-list"
+         th:unless="${#lists.isEmpty(adminTravelOriginRequests)}">
+        <article class="kc-admin-origin-card"
+                 th:each="request : ${adminTravelOriginRequests}">
+            <header class="kc-admin-origin-card-header">
+                <div class="kc-admin-origin-worker">
+                    <span class="kc-admin-origin-worker-icon">
+                        <i class="bi bi-person"></i>
+                    </span>
+                    <div class="kc-admin-origin-worker-copy">
+                        <span class="kc-admin-origin-worker-reference"
+                              th:text="${'WORKER #' + request.workerProfileId}">Worker</span>
+                        <h3 th:text="${request.workerName}">Worker name</h3>
+                        <time class="kc-admin-origin-submitted"
+                              th:if="${request.submittedAt != null}"
+                              th:attr="datetime=${request.submittedAt}"
+                              data-kc-format-datetime
+                              th:text="${request.submittedAt}">
+                            Submitted
+                        </time>
+                        <span class="kc-admin-origin-submitted"
+                              th:unless="${request.submittedAt != null}">Submission date unavailable</span>
+                    </div>
+                </div>
+                <span class="kc-admin-origin-status"
+                      th:classappend="${' status-' + #strings.toLowerCase(request.status)}"
+                      th:text="${request.status}">PENDING</span>
+            </header>
+
+            <div class="kc-admin-origin-panels">
+                <section class="kc-admin-origin-panel">
+                    <div class="kc-admin-origin-panel-heading">
+                        <i class="bi bi-geo-alt"></i>
+                        <h4>Requested origin</h4>
+                    </div>
+                    <p class="kc-admin-origin-address">
+                        <span th:text="${request.addressLine}"></span>,
+                        <span th:text="${request.locality}"></span>,
+                        <span th:text="${request.city}"></span>,
+                        <span th:text="${request.state}"></span>
+                        <span th:text="${request.pincode}"></span>
+                    </p>
+                    <div class="kc-admin-origin-coordinates">
+                        <i class="bi bi-crosshair"></i>
+                        <span>Coordinates</span>
+                        <code><span th:text="${request.latitude}"></span>, <span th:text="${request.longitude}"></span></code>
+                    </div>
+
+                </section>
+
+                <section class="kc-admin-origin-panel kc-admin-origin-previous">
+                    <div class="kc-admin-origin-panel-heading">
+                        <i class="bi bi-geo"></i>
+                        <h4>Previous approved origin</h4>
+                    </div>
+                    <p class="kc-admin-origin-address"
+                       th:if="${request.previousAddressLine != null}">
+                        <span th:text="${request.previousAddressLine}"></span>,
+                        <span th:text="${request.previousLocality}"></span>,
+                        <span th:text="${request.previousCity}"></span>,
+                        <span th:text="${request.previousState}"></span>
+                        <span th:text="${request.previousPincode}"></span>
+                    </p>
+                    <p class="kc-admin-origin-address kc-admin-origin-no-previous"
+                       th:if="${request.previousAddressLine == null}">
+                        No previously approved origin.
+                    </p>
+                    <a th:href="@{/admin/workspace/travel-origin/documents/{id}/preview(id=${request.proofDocumentId})}"
+                       class="kc-admin-origin-proof"
+                       target="_blank" rel="noopener">
+                        <i class="bi bi-file-earmark-check"></i>
+                        Preview address proof
+                    </a>
+                </section>
+            </div>
+
+            <div class="kc-admin-origin-notes"
+                 th:if="${request.explanation != null or request.rejectionReason != null}">
+                <p th:if="${request.explanation != null}">
+                    <strong>Worker explanation</strong>
+                    <span th:text="${request.explanation}"></span>
+                </p>
+                <p class="kc-admin-origin-rejection"
+                   th:if="${request.rejectionReason != null}">
+                    <strong>Rejection reason</strong>
+                    <span th:text="${request.rejectionReason}"></span>
+                </p>
+            </div>
+
+            <div class="kc-admin-record-actions"
+                 th:if="${request.status == 'PENDING'}">
+                <form method="post" class="kc-admin-origin-approve-form"
+                      th:action="@{/admin/workspace/travel-origin/{id}/approve(id=${request.requestId})}">
+                    <button class="btn kc-admin-origin-approve" type="submit">
+                        <i class="bi bi-check2-circle"></i>
+                        Approve origin
+                    </button>
+                </form>
+                <form method="post" class="kc-admin-origin-reject-form"
+                      th:action="@{/admin/workspace/travel-origin/{id}/reject(id=${request.requestId})}">
+                    <label class="form-label kc-admin-origin-reject-label"
+                           th:for="${'reject-reason-' + request.requestId}">
+                        Rejection reason (required)
+                    </label>
+                    <input class="form-control kc-admin-origin-reject-input"
+                           required maxlength="1000"
+                           name="reason"
+                           th:id="${'reject-reason-' + request.requestId}">
+                    <button class="btn kc-admin-origin-reject" type="submit">
+                        <i class="bi bi-x-circle"></i>
+                        Reject request
+                    </button>
+                </form>
+            </div>
+        </article>
+    </div>
+
+    <script>
+        (function () {
+            function formatSubmittedDates() {
+                document.querySelectorAll(
+                    ".kc-admin-travel-origin [data-kc-format-datetime]"
+                ).forEach(function (element) {
+                    var rawValue = element.getAttribute("datetime");
+                    if (!rawValue) {
+                        return;
+                    }
+
+                    var date = new Date(rawValue);
+                    if (Number.isNaN(date.getTime())) {
+                        return;
+                    }
+
+                    element.textContent = "Submitted " + new Intl.DateTimeFormat(
+                        undefined,
+                        { dateStyle: "medium", timeStyle: "short" }
+                    ).format(date);
+                });
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener(
+                    "DOMContentLoaded", formatSubmittedDates, { once: true });
+            } else {
+                formatSubmittedDates();
+            }
+        })();
+    </script>
+</section>

@@ -1,0 +1,264 @@
+<section th:fragment="content" class="worker-module">
+    <header class="worker-module-heading">
+        <div>
+            <span class="kc-worker-section-label">PRICING AND CUSTOMER DECISIONS</span>
+            <h1>Quotations</h1>
+            <p>Create drafts from completed inspections and follow customer decisions. Totals and eligibility are controlled by the backend.</p>
+        </div>
+    </header>
+
+    <section class="worker-panel">
+        <h2>Completed inspections ready for a quotation</h2>
+        <div class="worker-empty-state"
+             th:if="${workerQuotationInspectionsLoaded == true and #lists.isEmpty(workerQuotationInspections)}">
+            No completed inspections are currently ready for a new quotation.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerQuotationInspectionsLoaded == true
+                     and !#lists.isEmpty(workerQuotationInspections)}">
+            <article class="worker-record worker-record-column"
+                     th:each="inspection : ${workerQuotationInspections}">
+                <h3 th:text="${(inspection.bookedServiceName ?: 'Service') + ' · Inspection #' + inspection.inspectionId}">Service · Inspection #1</h3>
+                <p>
+                    Booking <span th:text="${inspection.bookingId}">1</span>
+                </p>
+                <form method="post"
+                      class="worker-form-grid quotation-form"
+                      th:action="@{/worker/quotations/inspections/{id}(id=${inspection.inspectionId})}">
+                    <h4>Save a quotation draft</h4>
+                    <label class="form-label">Labour charges</label>
+                    <input class="form-control" name="labourCharges" type="number" min="0" step="0.01" required>
+                    <label class="form-label">Material charges</label>
+                    <input class="form-control" name="materialCharges" type="number" min="0" step="0.01" required>
+                    <label class="form-label">Additional charges</label>
+                    <input class="form-control" name="additionalCharges" type="number" min="0" step="0.01" value="0.00">
+                    <label class="form-label">Work description</label>
+                    <textarea class="form-control" name="workDescription" maxlength="3000" required></textarea>
+                    <label class="form-label">Terms and conditions (optional)</label>
+                    <textarea class="form-control" name="termsAndConditions" maxlength="2000"></textarea>
+                    <div class="worker-charge-items">
+                        <h5>Charge items (optional)</h5>
+                        <p class="form-text">When items are provided, the backend uses their sum for additional charges.</p>
+                        <div class="worker-charge-item-row" data-charge-item-row>
+                            <input class="form-control" name="chargeItemDescription" maxlength="150" aria-label="Charge item description" placeholder="Description">
+                            <input class="form-control" name="chargeItemAmount" type="number" min="0" step="0.01" aria-label="Charge item amount" placeholder="Amount">
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm"
+                                type="button" data-charge-item-add>
+                            Add charge item
+                        </button>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Save draft</button>
+                </form>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel"
+             th:if="${workerRejectedQuotationInspectionsLoaded == true
+                     and !#lists.isEmpty(workerRejectedQuotationInspections)}">
+        <h2>Rejected quotations · Inspection fee</h2>
+        <p class="form-text">A customer rejection closes quotation creation for this inspection. The existing inspection-fee-only offline payment workflow remains available.</p>
+        <div class="worker-record-list">
+            <article class="worker-record worker-record-column"
+                     th:each="inspection : ${workerRejectedQuotationInspections}">
+                <h3 th:text="${(inspection.bookedServiceName ?: 'Service') + ' · Inspection #' + inspection.inspectionId}">Service · Inspection #1</h3>
+                <p>
+                    Booking <span th:text="${inspection.bookingId}">1</span>
+                    · Latest quotation:
+                    <span th:text="${inspection.latestQuotationStatus}">REJECTED</span>
+                </p>
+                <div class="worker-payment-panel">
+                    <h4>Inspection-fee-only offline payment</h4>
+                    <p>This workflow is available only after the latest quotation is rejected. It is mutual offline confirmation, not gateway settlement.</p>
+                    <div th:if="${inspection.inspectionFeePayment != null}">
+                        <p>
+                            Status: <strong th:text="${inspection.inspectionFeePayment.paymentStatus}">PENDING</strong>
+                            · Customer confirmed:
+                            <span th:text="${inspection.inspectionFeePayment.customerConfirmed}">false</span>
+                            · Worker confirmed:
+                            <span th:text="${inspection.inspectionFeePayment.workerConfirmed}">false</span>
+                        </p>
+                    </div>
+                    <p th:if="${inspection.inspectionFeePayment == null}">
+                        Inspection fee:
+                        <span th:text="${inspection.booking.currencyCode}">INR</span>
+                        <span th:text="${inspection.booking.inspectionFee}">0</span>
+                    </p>
+                    <form method="post"
+                          class="worker-form-grid"
+                          th:action="@{/worker/jobs/bookings/{id}/inspection-fee-payment(id=${inspection.bookingId})}"
+                          th:if="${inspection.inspectionFeePayment == null or inspection.inspectionFeePayment.workerConfirmed != true}">
+                        <label class="form-label">Offline payment method</label>
+                        <select class="form-select" name="paymentMethod" required>
+                            <option value="">Choose a method</option>
+                            <option value="CASH">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="BANK_TRANSFER">Bank transfer</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                        <label class="form-label">Inspection-fee amount</label>
+                        <input class="form-control" name="amount" type="number" min="0.01" step="0.01"
+                               th:value="${inspection.inspectionFeePayment != null ? inspection.inspectionFeePayment.amount : inspection.booking.inspectionFee}"
+                               required>
+                        <button class="btn btn-outline-primary btn-sm" type="submit"
+                                data-confirm="Record your offline inspection-fee confirmation?"
+                                data-confirm-te="మీ ఆఫ్‌లైన్ తనిఖీ రుసుము నిర్ధారణను నమోదు చేయాలా?"
+                                data-confirm-hi="क्या अपनी ऑफ़लाइन निरीक्षण शुल्क पुष्टि दर्ज करें?">
+                            Confirm offline inspection fee
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="worker-panel">
+        <h2>Quotation history</h2>
+        <div class="worker-empty-state"
+             th:if="${workerQuotationHistoryLoaded == true and #lists.isEmpty(workerQuotationHistory)}">
+            No quotations have been created yet.
+        </div>
+        <div class="worker-record-list"
+             th:if="${workerQuotationHistoryLoaded == true
+                     and !#lists.isEmpty(workerQuotationHistory)}">
+            <article class="worker-record worker-record-column"
+                     th:each="quotation : ${workerQuotationHistory}">
+                <div class="worker-record-heading">
+                    <div>
+                        <h3 th:text="${(quotation.bookedServiceName ?: 'Service') + ' · Quotation #' + quotation.quotationId}">Service · Quotation #1</h3>
+                        <p>
+                            Inspection <span th:text="${quotation.inspectionId}">1</span>
+                            · Booking <span th:text="${quotation.bookingId}">1</span>
+                            · Revision <span th:text="${quotation.revisionNumber}">1</span>
+                            · Updated <span th:text="${quotation.updatedAtDisplay ?: 'Not available'}">Date</span>
+                        </p>
+                    </div>
+                    <span class="badge text-bg-secondary"
+                          th:text="${#strings.replace(quotation.quotationStatus, '_', ' ')}">DRAFT</span>
+                </div>
+                <p th:text="${#strings.isEmpty(quotation.workDescription) ? 'No work description provided.' : quotation.workDescription}">Work description</p>
+                <div class="worker-amount-grid">
+                    <span>Labour <strong><span th:text="${quotation.currencyCode == 'INR' ? '₹' : quotation.currencyCode}">₹</span> <span th:text="${#numbers.formatDecimal(quotation.labourCharges, 1, 2)}">0.00</span></strong></span>
+                    <span>Materials <strong><span th:text="${quotation.currencyCode == 'INR' ? '₹' : quotation.currencyCode}">₹</span> <span th:text="${#numbers.formatDecimal(quotation.materialCharges, 1, 2)}">0.00</span></strong></span>
+                    <span>Additional <strong><span th:text="${quotation.currencyCode == 'INR' ? '₹' : quotation.currencyCode}">₹</span> <span th:text="${#numbers.formatDecimal(quotation.additionalCharges, 1, 2)}">0.00</span></strong></span>
+                    <span>Total estimated cost <strong>
+                        <span th:text="${quotation.currencyCode == 'INR' ? '₹' : quotation.currencyCode}">₹</span>
+                        <span th:text="${#numbers.formatDecimal(quotation.totalAmount, 1, 2)}">0.00</span>
+                    </strong></span>
+                </div>
+                <p th:if="${quotation.termsAndConditions != null}">
+                    Terms: <span th:text="${quotation.termsAndConditions}"></span>
+                </p>
+                <ul th:if="${!#lists.isEmpty(quotation.chargeItems)}">
+                    <li th:each="item : ${quotation.chargeItems}">
+                        <span th:text="${item.description}">Item</span>
+                        · <span th:text="${quotation.currencyCode}">INR</span>
+                        <span th:text="${item.amount}">0</span>
+                    </li>
+                </ul>
+                <div th:if="${quotation.customerDecisionNote != null}">
+                    Customer response: <span th:text="${quotation.customerDecisionNote}"></span>
+                </div>
+                <div th:if="${quotation.revisionRequestReason != null}">
+                    Revision requested: <span th:text="${quotation.revisionRequestReason}"></span>
+                </div>
+
+                <details th:if="${quotation.quotationStatus == 'DRAFT'}">
+                    <summary>Edit draft</summary>
+                    <form method="post" class="worker-form-grid quotation-form mt-3"
+                          th:action="@{/worker/quotations/{id}/draft(id=${quotation.quotationId})}">
+                        <label class="form-label">Labour charges</label>
+                        <input class="form-control" name="labourCharges" type="number" min="0" step="0.01"
+                               th:value="${quotation.labourCharges}" required>
+                        <label class="form-label">Material charges</label>
+                        <input class="form-control" name="materialCharges" type="number" min="0" step="0.01"
+                               th:value="${quotation.materialCharges}" required>
+                        <label class="form-label">Additional charges</label>
+                        <input class="form-control" name="additionalCharges" type="number" min="0" step="0.01"
+                               th:value="${quotation.additionalCharges}" required>
+                        <label class="form-label">Work description</label>
+                        <textarea class="form-control" name="workDescription" maxlength="3000"
+                                  th:text="${quotation.workDescription}" required></textarea>
+                        <label class="form-label">Terms and conditions</label>
+                        <textarea class="form-control" name="termsAndConditions" maxlength="2000"
+                                  th:text="${quotation.termsAndConditions}"></textarea>
+                        <div class="worker-charge-items">
+                            <h5>Charge items (optional)</h5>
+                            <div th:if="${!#lists.isEmpty(quotation.chargeItems)}"
+                                 th:each="item : ${quotation.chargeItems}"
+                                 class="worker-charge-item-row" data-charge-item-row>
+                                <input class="form-control" name="chargeItemDescription"
+                                       maxlength="150" aria-label="Charge item description"
+                                       th:value="${item.description}">
+                                <input class="form-control" name="chargeItemAmount"
+                                       type="number" min="0" step="0.01"
+                                       aria-label="Charge item amount"
+                                       th:value="${item.amount}">
+                            </div>
+                            <div th:if="${#lists.isEmpty(quotation.chargeItems)}"
+                                 class="worker-charge-item-row" data-charge-item-row>
+                                <input class="form-control" name="chargeItemDescription"
+                                       maxlength="150" aria-label="Charge item description"
+                                       placeholder="Description">
+                                <input class="form-control" name="chargeItemAmount"
+                                       type="number" min="0" step="0.01"
+                                       aria-label="Charge item amount"
+                                       placeholder="Amount">
+                            </div>
+                            <button class="btn btn-outline-secondary btn-sm"
+                                    type="button" data-charge-item-add>
+                                Add charge item
+                            </button>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Update draft</button>
+                    </form>
+                    <form method="post" class="mt-2"
+                          th:action="@{/worker/quotations/{id}/submit(id=${quotation.quotationId})}"
+                          data-confirm="Submit this quotation to the customer?"
+                          data-confirm-te="ఈ కొటేషన్‌ను కస్టమర్‌కు సమర్పించాలా?"
+                          data-confirm-hi="क्या यह कोटेशन ग्राहक को भेजें?">
+                        <button class="btn btn-success btn-sm" type="submit">Submit quotation</button>
+                    </form>
+                </details>
+
+                <details th:if="${quotation.quotationStatus == 'REVISION_REQUESTED'}">
+                    <summary>Create requested revision</summary>
+                    <form method="post" class="worker-form-grid quotation-form mt-3"
+                          th:action="@{/worker/quotations/{id}/revisions(id=${quotation.quotationId})}">
+                        <label class="form-label">Labour charges</label>
+                        <input class="form-control" name="labourCharges" type="number" min="0" step="0.01" required>
+                        <label class="form-label">Material charges</label>
+                        <input class="form-control" name="materialCharges" type="number" min="0" step="0.01" required>
+                        <label class="form-label">Additional charges</label>
+                        <input class="form-control" name="additionalCharges" type="number" min="0" step="0.01" value="0.00">
+                        <label class="form-label">Work description</label>
+                        <textarea class="form-control" name="workDescription" maxlength="3000" required></textarea>
+                        <label class="form-label">Terms and conditions</label>
+                        <textarea class="form-control" name="termsAndConditions" maxlength="2000"></textarea>
+                        <div class="worker-charge-items">
+                            <div class="worker-charge-item-row" data-charge-item-row>
+                                <input class="form-control" name="chargeItemDescription" maxlength="150" aria-label="Charge item description" placeholder="Description">
+                                <input class="form-control" name="chargeItemAmount" type="number" min="0" step="0.01" aria-label="Charge item amount" placeholder="Amount">
+                            </div>
+                            <button class="btn btn-outline-secondary btn-sm" type="button" data-charge-item-add>Add charge item</button>
+                        </div>
+                        <button class="btn btn-primary btn-sm" type="submit">Save revision draft</button>
+                    </form>
+                </details>
+
+                <form th:if="${quotation.quotationStatus == 'APPROVED' and !quotation.hasJob}"
+                      method="post"
+                      th:action="@{/worker/jobs/quotations/{id}(id=${quotation.quotationId})}"
+                      data-confirm="Create a job from this customer-approved quotation?"
+                      data-confirm-te="కస్టమర్ ఆమోదించిన ఈ కొటేషన్‌తో పని సృష్టించాలా?"
+                      data-confirm-hi="क्या ग्राहक द्वारा स्वीकृत कोटेशन से काम बनाएं?">
+                    <button class="btn btn-primary btn-sm" type="submit">Create job</button>
+                </form>
+                <p th:if="${quotation.hasJob}" class="form-text">
+                    Job <span th:text="${quotation.jobId}">created</span> exists for this quotation.
+                </p>
+            </article>
+        </div>
+    </section>
+</section>

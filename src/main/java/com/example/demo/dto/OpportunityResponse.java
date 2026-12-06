@@ -30,7 +30,10 @@ public record OpportunityResponse(
         OpportunityStatus status,
         long interestCount,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Long selectedWorkerProfileId,
+        Long bookingId,
+        String workflowStatus
 
 ) {
 }

@@ -6,9 +6,11 @@ import com.example.demo.dto.BookingRescheduleRequest;
 import com.example.demo.dto.BookingRescheduleDecisionRequest;
 import com.example.demo.entity.RescheduleStatus;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 
 import com.example.demo.dto.WorkerBookingCancellationRequest;
 import org.springframework.data.domain.Page;
@@ -20,11 +22,13 @@ import com.example.demo.dto.WorkerBookingResponse;
 import com.example.demo.dto.WorkerBookingRejectionRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.demo.dto.CustomerBookingRequest;
 import com.example.demo.dto.CustomerBookingResponse;
+import com.example.demo.dto.OpportunityBookingRequest;
 import com.example.demo.dto.InspectionFeeCalculationResponse;
 
 import com.example.demo.entity.AccountStatus;
@@ -38,6 +42,7 @@ import com.example.demo.entity.ServiceSpecialisation;
 import com.example.demo.entity.User;
 import com.example.demo.entity.WorkerAvailabilitySettings;
 import com.example.demo.entity.WorkerProfile;
+import com.example.demo.entity.WorkerSkill;
 import com.example.demo.entity.WorkerServiceArea;
 import com.example.demo.entity.WorkerServiceMapping;
 import com.example.demo.entity.WorkerTravelOrigin;
@@ -47,6 +52,7 @@ import com.example.demo.exception.ResourceNotFoundException;
 
 import com.example.demo.repository.BookingRepository;
 import com.example.demo.repository.CustomerProfileRepository;
+import com.example.demo.repository.OpportunityRepository;
 import com.example.demo.repository.ServiceSpecialisationRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.WorkerAvailabilitySettingsRepository;
@@ -64,6 +70,10 @@ import com.example.demo.dto.CustomerInspectionFeeQuoteResponse;
 import com.example.demo.dto.CustomerBookingCancellationRequest;
 import com.example.demo.dto.WorkerDailySlotsResponse;
 import com.example.demo.service.WorkerService;
+import com.example.demo.service.NotificationEventPublisher;
+import com.example.demo.entity.NotificationType;
+import com.example.demo.entity.Opportunity;
+import com.example.demo.entity.OpportunityStatus;
 @Service
 @Transactional
 public class BookingServiceImpl implements BookingService {
@@ -71,6 +81,7 @@ public class BookingServiceImpl implements BookingService {
 	private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
 
 	private final BookingRepository bookingRepository;
+	private final OpportunityRepository opportunityRepository;
 	private final UserRepository userRepository;
 	private final CustomerProfileRepository customerProfileRepository;
 	private final WorkerProfileRepository workerProfileRepository;
@@ -83,8 +94,12 @@ public class BookingServiceImpl implements BookingService {
 	private final InspectionFeeCalculationService inspectionFeeCalculationService;
 	private final WorkerTravelEligibilityService travelEligibilityService;
 	private final BookingExpiryService bookingExpiryService;
+	private final WorkerService workerService;
+	private final NotificationEventPublisher notificationEvents;
 	
-	public BookingServiceImpl(BookingRepository bookingRepository, UserRepository userRepository,
+	public BookingServiceImpl(BookingRepository bookingRepository,
+			OpportunityRepository opportunityRepository,
+			UserRepository userRepository,
 			CustomerProfileRepository customerProfileRepository, WorkerProfileRepository workerProfileRepository,
 			ServiceSpecialisationRepository serviceSpecialisationRepository,
 			WorkerServiceMappingRepository workerServiceMappingRepository,
@@ -92,9 +107,12 @@ public class BookingServiceImpl implements BookingService {
 			WorkerAvailabilitySettingsRepository availabilitySettingsRepository,
 			WorkerTravelOriginRepository workerTravelOriginRepository, RoadDistanceService roadDistanceService,
 			InspectionFeeCalculationService inspectionFeeCalculationService,WorkerTravelEligibilityService travelEligibilityService,
-			BookingExpiryService bookingExpiryService) {
+			BookingExpiryService bookingExpiryService,
+			WorkerService workerService,
+			NotificationEventPublisher notificationEvents) {
 
 		this.bookingRepository = bookingRepository;
+		this.opportunityRepository = opportunityRepository;
 		this.userRepository = userRepository;
 		this.customerProfileRepository = customerProfileRepository;
 		this.workerProfileRepository = workerProfileRepository;
@@ -107,9 +125,12 @@ public class BookingServiceImpl implements BookingService {
 		this.inspectionFeeCalculationService = inspectionFeeCalculationService;
 		this.travelEligibilityService = travelEligibilityService;
 		this.bookingExpiryService = bookingExpiryService;
+		this.workerService = workerService;
+		this.notificationEvents = notificationEvents;
 	}
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public CustomerBookingResponse createCustomerBooking(Long userId, CustomerBookingRequest request) {
 
 		// 1. Validate appointment details.
@@ -194,23 +215,6 @@ public class BookingServiceImpl implements BookingService {
 
 		BigDecimal calculatedFee = fee.getFinalInspectionFee();
 
-		// DEBUG: Temporary diagnostic output.
-		System.out.println();
-		System.out.println("========== BOOKING FEE DEBUG ==========");
-		System.out.println("Customer User ID: " + userId);
-		System.out.println("Worker Profile ID: " + workerProfile.getWorkerProfileId());
-		System.out.println("Specialisation ID: " + specialisation.getSpecialisationId());
-		System.out.println("Category ID: " + category.getCategoryId());
-		System.out.println("Round Trip Distance: " + roundTripDistanceKm);
-		System.out.println("Base Inspection Fee: " + fee.getBaseInspectionFee());
-		System.out.println("Travel Charge Per KM: " + fee.getTravelChargePerKm());
-		System.out.println("Travel Charge: " + fee.getTravelCharge());
-		System.out.println("Raw Inspection Fee: " + fee.getRawInspectionFee());
-		System.out.println("Final Calculated Fee: " + calculatedFee);
-		System.out.println("Customer Accepted Fee: " + request.getAcceptedInspectionFee());
-		System.out.println("=======================================");
-		System.out.println();
-
 		// 14. Customer must explicitly accept the inspection fee.
 		if (!Boolean.TRUE.equals(request.getInspectionFeeAccepted())) {
 			throw new BadRequestException("You must accept the inspection fee before confirming the booking");
@@ -222,16 +226,24 @@ public class BookingServiceImpl implements BookingService {
 					"The accepted inspection fee does not match the current calculated fee. Please review the updated fee");
 		}
 
-		// 15. Check overlapping worker bookings.
-		boolean hasOverlappingBooking = bookingRepository
-				.existsByWorkerProfile_WorkerProfileIdAndBookingStatusInAndAppointmentStartDateTimeLessThanAndAppointmentEndDateTimeGreaterThan(
-						workerProfile.getWorkerProfileId(), List.of(BookingStatus.REQUESTED, BookingStatus.ACCEPTED),
-						request.getAppointmentEndDateTime(), request.getAppointmentStartDateTime());
+		// Serialize the final availability check and booking insert per worker.
+		workerProfile = lockWorkerProfile(workerProfile.getUser().getUserId());
 
-		if (hasOverlappingBooking) {
+		// 15. Check overlapping worker bookings and validate the generated slot.
+		if (hasOverlappingBooking(
+				workerProfile.getWorkerProfileId(),
+				request.getAppointmentStartDateTime(),
+				request.getAppointmentEndDateTime(),
+				null)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"Worker already has a booking during the requested time slot.");
 		}
+
+		validateAppointmentSlot(
+				workerProfile,
+				request.getAppointmentStartDateTime(),
+				request.getAppointmentEndDateTime(),
+				null);
 
 		// 16. Create booking.
 		Booking booking = new Booking();
@@ -290,10 +302,258 @@ public class BookingServiceImpl implements BookingService {
 
 		// 17. Save booking.
 		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				savedBooking.getWorkerProfile().getUser().getUserId(),
+				"New booking request",
+				"A customer requested an appointment for "
+						+ savedBooking.getSpecialisationNameSnapshot() + ".",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":requested");
 
 		// 18. Return response.
 		return convertToResponse(savedBooking);
 	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public CustomerInspectionFeeQuoteResponse getOpportunityInspectionFeeQuote(
+			Long userId, Long opportunityId) {
+		OpportunityBookingContext context = getOpportunityBookingContext(userId, opportunityId);
+		if (bookingRepository.existsByOpportunity_OpportunityId(opportunityId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"An inspection booking already exists for this opportunity");
+		}
+		return new CustomerInspectionFeeQuoteResponse(
+				context.worker().getWorkerProfileId(),
+				null,
+				null,
+				context.opportunity().getServiceCategory().getCategoryId(),
+				context.opportunity().getServiceCategory().getCategoryName(),
+				context.fee());
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public WorkerDailySlotsResponse getOpportunityDailySlots(
+			Long userId, Long opportunityId, LocalDate date) {
+		if (date == null) {
+			throw new BadRequestException("Choose a date to view available inspection times");
+		}
+		OpportunityBookingContext context = getOpportunityBookingContext(userId, opportunityId);
+		if (bookingRepository.existsByOpportunity_OpportunityId(opportunityId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"An inspection booking already exists for this opportunity");
+		}
+		return workerService.getMyDailySlotsForBooking(
+				context.worker().getUser().getUserId(), date, null);
+	}
+
+	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public CustomerBookingResponse createOpportunityInspectionBooking(
+			Long userId,
+			Long opportunityId,
+			OpportunityBookingRequest request) {
+		validateOpportunityAppointment(request);
+		OpportunityBookingContext context = getOpportunityBookingContext(userId, opportunityId);
+		if (!Boolean.TRUE.equals(request.inspectionFeeAccepted())) {
+			throw new BadRequestException(
+					"You must accept the inspection and travel charges before confirming");
+		}
+		if (request.acceptedInspectionFee() == null
+				|| request.acceptedInspectionFee().compareTo(
+						context.fee().getFinalInspectionFee()) != 0) {
+			throw new BadRequestException(
+					"The inspection charges changed. Review the updated amount before confirming");
+		}
+
+		WorkerProfile lockedWorker = lockWorkerProfile(
+				context.worker().getUser().getUserId());
+		Opportunity opportunity = opportunityRepository
+				.findByOpportunityIdAndCustomerProfile_ProfileId(
+						opportunityId, context.customer().getProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+		if (opportunity.getStatus() != OpportunityStatus.FILLED
+				|| opportunity.getSelectedWorkerProfile() == null
+				|| !Objects.equals(
+						opportunity.getSelectedWorkerProfile().getWorkerProfileId(),
+						lockedWorker.getWorkerProfileId())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"The selected worker is no longer assigned to this opportunity");
+		}
+		if (bookingRepository.existsByOpportunity_OpportunityId(opportunityId)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"An inspection booking already exists for this opportunity");
+		}
+		if (hasOverlappingBooking(
+				lockedWorker.getWorkerProfileId(),
+				request.appointmentStartDateTime(),
+				request.appointmentEndDateTime(),
+				null)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"Worker already has a booking during the requested time slot.");
+		}
+		validateAppointmentSlot(
+				lockedWorker,
+				request.appointmentStartDateTime(),
+				request.appointmentEndDateTime(),
+				null);
+
+		CustomerAddress address = addressFromOpportunity(opportunity);
+		BigDecimal oneWayDistanceKm = travelEligibilityService.requireEligibleDistanceKm(
+				lockedWorker.getWorkerProfileId(), address);
+		BigDecimal roundTripDistanceKm = oneWayDistanceKm
+				.multiply(BigDecimal.valueOf(2))
+				.setScale(3, RoundingMode.HALF_UP);
+		InspectionFeeCalculationResponse fee = inspectionFeeCalculationService
+				.calculateInspectionFeeBreakdown(
+						roundTripDistanceKm,
+						opportunity.getServiceCategory().getCategoryId());
+		if (request.acceptedInspectionFee().compareTo(fee.getFinalInspectionFee()) != 0) {
+			throw new BadRequestException(
+					"The inspection charges changed. Review the updated amount before confirming");
+		}
+
+		Booking booking = new Booking();
+		booking.setCustomerProfile(context.customer());
+		booking.setWorkerProfile(lockedWorker);
+		booking.setCustomerAddress(opportunity.getCustomerAddress());
+		booking.setOpportunity(opportunity);
+		booking.setServiceCategory(opportunity.getServiceCategory());
+		booking.setCategoryNameSnapshot(opportunity.getServiceCategory().getCategoryName());
+		booking.setSpecialisationNameSnapshot(opportunity.getTitle());
+		booking.setAppointmentStartDateTime(request.appointmentStartDateTime());
+		booking.setAppointmentEndDateTime(request.appointmentEndDateTime());
+		booking.setProblemDescription(opportunity.getDescription());
+		booking.setAddressLabelSnapshot(opportunity.getCustomerAddress().getAddressLabel());
+		booking.setAddressLineSnapshot(opportunity.getAddressLine());
+		booking.setLandmarkSnapshot(opportunity.getLandmark());
+		booking.setLocalitySnapshot(opportunity.getLocality());
+		booking.setCitySnapshot(opportunity.getCity());
+		booking.setStateSnapshot(opportunity.getState());
+		booking.setPincodeSnapshot(opportunity.getPincode());
+		booking.setLatitudeSnapshot(opportunity.getLatitude());
+		booking.setLongitudeSnapshot(opportunity.getLongitude());
+		booking.setRoundTripDistanceKm(fee.getRoundTripDistanceKm());
+		booking.setBaseInspectionFee(fee.getBaseInspectionFee());
+		booking.setTravelChargePerKm(fee.getTravelChargePerKm());
+		booking.setTravelCharge(fee.getTravelCharge());
+		booking.setRawInspectionFee(fee.getRawInspectionFee());
+		booking.setMinimumInspectionFee(fee.getMinimumInspectionFee());
+		booking.setMaximumInspectionFee(fee.getMaximumInspectionFee());
+		booking.setInspectionFee(fee.getFinalInspectionFee());
+		booking.setCurrencyCode(fee.getCurrencyCode());
+		booking.setInspectionFeeAccepted(true);
+		booking.setInspectionFeeAcceptedAt(LocalDateTime.now(BUSINESS_ZONE));
+		booking.setBookingStatus(BookingStatus.ACCEPTED);
+
+		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				lockedWorker.getUser().getUserId(),
+				"Custom job inspection confirmed",
+				"The customer confirmed an inspection for " + opportunity.getTitle() + ".",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":requested");
+		notificationEvents.publish(
+				context.customer().getUser().getUserId(),
+				"Inspection scheduled",
+				"Your inspection for " + opportunity.getTitle() + " has been scheduled.",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":custom-confirmed");
+		return convertToResponse(savedBooking);
+	}
+
+	private void validateOpportunityAppointment(OpportunityBookingRequest request) {
+		if (request == null || request.appointmentStartDateTime() == null
+				|| request.appointmentEndDateTime() == null) {
+			throw new BadRequestException("Appointment start and end times are required");
+		}
+		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+		if (!request.appointmentStartDateTime().isAfter(now)
+				|| !request.appointmentEndDateTime().isAfter(request.appointmentStartDateTime())
+				|| !request.appointmentStartDateTime().toLocalDate()
+						.equals(request.appointmentEndDateTime().toLocalDate())) {
+			throw new BadRequestException("Choose a valid future inspection time slot");
+		}
+	}
+
+	private OpportunityBookingContext getOpportunityBookingContext(
+			Long userId, Long opportunityId) {
+		User customerUser = userRepository.findById(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("Customer account not found"));
+		if (customerUser.getRole() != Role.CUSTOMER
+				|| customerUser.getAccountStatus() != AccountStatus.ACTIVE) {
+			throw new BadRequestException("Only active customers can schedule inspections");
+		}
+		CustomerProfile customer = customerProfileRepository.findByUserUserId(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
+		Opportunity opportunity = opportunityRepository
+				.findByOpportunityIdAndCustomerProfile_ProfileId(
+						opportunityId, customer.getProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Opportunity not found"));
+		if (opportunity.getStatus() != OpportunityStatus.FILLED
+				|| opportunity.getSelectedWorkerProfile() == null) {
+			throw new BadRequestException("Select a worker before scheduling an inspection");
+		}
+		WorkerProfile worker = workerProfileRepository
+				.findById(opportunity.getSelectedWorkerProfile().getWorkerProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Selected worker not found"));
+		validateWorker(worker);
+		if (!Boolean.TRUE.equals(opportunity.getServiceCategory().getActive())) {
+			throw new BadRequestException("This service category is currently unavailable");
+		}
+		if (!workerServiceMappingRepository
+				.findActiveCategoryIdsByWorkerId(worker.getWorkerProfileId())
+				.contains(opportunity.getServiceCategory().getCategoryId())) {
+			throw new BadRequestException(
+					"The selected worker no longer provides this service category");
+		}
+		CustomerAddress address = addressFromOpportunity(opportunity);
+		if (address.getLatitude() == null || address.getLongitude() == null) {
+			throw new BadRequestException("The job location must have valid coordinates");
+		}
+		validateWorkerServiceArea(worker.getWorkerProfileId(), address);
+		WorkerAvailabilitySettings availability = availabilitySettingsRepository
+				.findByWorkerProfile_WorkerProfileId(worker.getWorkerProfileId())
+				.orElse(null);
+		if (availability != null && !Boolean.TRUE.equals(availability.getAvailableForWork())) {
+			throw new BadRequestException("This worker is currently unavailable for work");
+		}
+		BigDecimal oneWayDistanceKm = travelEligibilityService.requireEligibleDistanceKm(
+				worker.getWorkerProfileId(), address);
+		BigDecimal roundTripDistanceKm = oneWayDistanceKm
+				.multiply(BigDecimal.valueOf(2))
+				.setScale(3, RoundingMode.HALF_UP);
+		InspectionFeeCalculationResponse fee = inspectionFeeCalculationService
+				.calculateInspectionFeeBreakdown(
+						roundTripDistanceKm, opportunity.getServiceCategory().getCategoryId());
+		return new OpportunityBookingContext(opportunity, customer, worker, fee);
+	}
+
+	private CustomerAddress addressFromOpportunity(Opportunity opportunity) {
+		CustomerAddress address = new CustomerAddress();
+		address.setAddressLine(opportunity.getAddressLine());
+		address.setLandmark(opportunity.getLandmark());
+		address.setLocality(opportunity.getLocality());
+		address.setCity(opportunity.getCity());
+		address.setState(opportunity.getState());
+		address.setPincode(opportunity.getPincode());
+		address.setLatitude(opportunity.getLatitude());
+		address.setLongitude(opportunity.getLongitude());
+		return address;
+	}
+
+	private record OpportunityBookingContext(
+			Opportunity opportunity,
+			CustomerProfile customer,
+			WorkerProfile worker,
+			InspectionFeeCalculationResponse fee) {}
 
 	@Override
 	public CustomerInspectionFeeQuoteResponse getCustomerInspectionFeeQuote(Long userId,
@@ -453,6 +713,38 @@ public class BookingServiceImpl implements BookingService {
 		return convertToResponse(booking);
 	}
 
+	@Override
+	@Transactional
+	public CustomerBookingResponse updateCustomerContactSharingConsent(
+			Long userId,
+			Long bookingId,
+			com.example.demo.dto.ContactSharingConsentRequest request) {
+		validateBookingId(bookingId);
+		if (request == null || request.consent() == null) {
+			throw new BadRequestException("Contact-sharing consent is required");
+		}
+
+		User customer = userRepository.findById(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("Customer account not found"));
+		if (customer.getRole() != Role.CUSTOMER
+				|| customer.getAccountStatus() != AccountStatus.ACTIVE) {
+			throw new BadRequestException("Only active customers can update contact-sharing consent");
+		}
+		CustomerProfile profile = customerProfileRepository.findByUserUserId(userId)
+				.orElseThrow(() -> new ResourceNotFoundException("Customer profile not found"));
+		Booking booking = bookingRepository
+				.findByBookingIdAndCustomerProfile_ProfileId(
+						bookingId, profile.getProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+		if (request.consent() && !isServiceContactAvailable(booking)) {
+			throw new BadRequestException(
+					"Contact sharing can only be enabled for an active accepted service");
+		}
+
+		booking.setCustomerContactSharingConsent(request.consent());
+		return convertToResponse(bookingRepository.saveAndFlush(booking));
+	}
+
 	// 3. CANCEL CUSTOMER BOOKING
 
 	@Override
@@ -494,12 +786,25 @@ public class BookingServiceImpl implements BookingService {
 		if (booking.getAppointmentStartDateTime() == null || !booking.getAppointmentStartDateTime().isAfter(now)) {
 			throw new BadRequestException("Booking cannot be cancelled after the appointment has started");
 		}
+		if (bookingRepository.countInspectionsForBooking(bookingId) > 0) {
+			throw new BadRequestException(
+					"Appointment management has ended; continue through the inspection workflow");
+		}
 
 		// Update cancellation details.
 		booking.setBookingStatus(BookingStatus.CANCELLED);
 		booking.setCancellationReason(cancellationReason);
 
 		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				savedBooking.getWorkerProfile().getUser().getUserId(),
+				"Booking cancelled",
+				"The customer cancelled booking #"
+						+ savedBooking.getBookingId() + ".",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":customer-cancelled");
 
 		return convertToResponse(savedBooking);
 	}
@@ -550,6 +855,10 @@ public class BookingServiceImpl implements BookingService {
 				|| !booking.getAppointmentStartDateTime().isAfter(now)) {
 			throw new BadRequestException("Booking cannot be cancelled after the appointment has started");
 		}
+		if (bookingRepository.countInspectionsForBooking(bookingId) > 0) {
+			throw new BadRequestException(
+					"Appointment management has ended; continue through the inspection workflow");
+		}
 
 		// 7. Update booking status and reason.
 		booking.setBookingStatus(BookingStatus.CANCELLED);
@@ -557,6 +866,15 @@ public class BookingServiceImpl implements BookingService {
 
 		// 8. Save changes.
 		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				savedBooking.getCustomerProfile().getUser().getUserId(),
+				"Booking cancelled",
+				"The Worker cancelled booking #"
+						+ savedBooking.getBookingId() + ".",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":worker-cancelled");
 
 		// 9. Return updated booking.
 		return convertToWorkerResponse(savedBooking);
@@ -584,7 +902,7 @@ public class BookingServiceImpl implements BookingService {
 			throw new BadRequestException("Page size must be between 1 and 50");
 		}
 
-		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
+		WorkerProfile workerProfile = getWorkerProfileForRead(userId);
 
 		Pageable pageable = PageRequest.of(
 				page,
@@ -600,6 +918,36 @@ public class BookingServiceImpl implements BookingService {
 		return bookings.map(this::convertToWorkerResponse);
 	}
 
+	@Override
+	@Transactional
+	public Page<WorkerBookingResponse> getWorkerBookings(
+			Long userId,
+			int page,
+			int size) {
+
+		bookingExpiryService.expireOverdueRequestedBookings();
+		if (page < 0) {
+			throw new BadRequestException("Page number cannot be negative");
+		}
+
+		if (size < 1 || size > 50) {
+			throw new BadRequestException("Page size must be between 1 and 50");
+		}
+
+		WorkerProfile workerProfile = getWorkerProfileForRead(userId);
+		Pageable pageable = PageRequest.of(
+				page,
+				size,
+				Sort.by(Sort.Direction.DESC, "createdAt"));
+
+		Page<Booking> bookings = bookingRepository
+				.findByWorkerProfile_WorkerProfileIdOrderByCreatedAtDesc(
+						workerProfile.getWorkerProfileId(),
+						pageable);
+
+		return bookings.map(this::convertToWorkerResponse);
+	}
+
 	// 2. GET INDIVIDUAL WORKER BOOKING
 
 	@Override
@@ -610,7 +958,7 @@ public class BookingServiceImpl implements BookingService {
 		bookingExpiryService.expireOverdueRequestedBookings();
 		validateBookingId(bookingId);
 
-		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
+		WorkerProfile workerProfile = getWorkerProfileForRead(userId);
 
 		Booking booking = bookingRepository
 				.findByBookingIdAndWorkerProfile_WorkerProfileId(
@@ -621,9 +969,35 @@ public class BookingServiceImpl implements BookingService {
 		return convertToWorkerResponse(booking);
 	}
 
+	@Override
+	@Transactional
+	public WorkerBookingResponse updateWorkerContactSharingConsent(
+			Long userId,
+			Long bookingId,
+			com.example.demo.dto.ContactSharingConsentRequest request) {
+		validateBookingId(bookingId);
+		if (request == null || request.consent() == null) {
+			throw new BadRequestException("Contact-sharing consent is required");
+		}
+
+		WorkerProfile profile = getActiveWorkerProfile(userId);
+		Booking booking = bookingRepository
+				.findByBookingIdAndWorkerProfile_WorkerProfileId(
+						bookingId, profile.getWorkerProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+		if (request.consent() && !isServiceContactAvailable(booking)) {
+			throw new BadRequestException(
+					"Contact sharing can only be enabled for an active accepted service");
+		}
+
+		booking.setWorkerContactSharingConsent(request.consent());
+		return convertToWorkerResponse(bookingRepository.saveAndFlush(booking));
+	}
+
 	// 3. ACCEPT BOOKING
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public WorkerBookingResponse acceptWorkerBooking(
 			Long userId,
 			Long bookingId) {
@@ -631,6 +1005,7 @@ public class BookingServiceImpl implements BookingService {
 		validateBookingId(bookingId);
 
 		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
+		workerProfile = lockWorkerProfile(userId);
 
 		Booking booking = bookingRepository
 				.findByBookingIdAndWorkerProfile_WorkerProfileId(
@@ -663,26 +1038,36 @@ public class BookingServiceImpl implements BookingService {
 			throw new BadRequestException("You are currently unavailable for work");
 		}
 
-		// Recheck overlap, excluding this booking itself.
-		boolean hasOverlappingBooking = bookingRepository
-				.existsByWorkerProfile_WorkerProfileIdAndBookingStatusInAndAppointmentStartDateTimeLessThanAndAppointmentEndDateTimeGreaterThanAndBookingIdNot(
-						workerProfile.getWorkerProfileId(),
-						List.of(BookingStatus.REQUESTED, BookingStatus.ACCEPTED),
-						booking.getAppointmentEndDateTime(),
-						booking.getAppointmentStartDateTime(),
-						booking.getBookingId());
-
-		if (hasOverlappingBooking) {
+		// Recheck overlap and current availability, excluding this booking.
+		if (hasOverlappingBooking(
+				workerProfile.getWorkerProfileId(),
+				booking.getAppointmentStartDateTime(),
+				booking.getAppointmentEndDateTime(),
+				booking.getBookingId())) {
 			throw new ResponseStatusException(
 					HttpStatus.CONFLICT,
 					"You already have another booking during this appointment time");
 		}
+
+		validateAppointmentSlot(
+				workerProfile,
+				booking.getAppointmentStartDateTime(),
+				booking.getAppointmentEndDateTime(),
+				booking.getBookingId());
 
 		// Accept booking.
 		booking.setBookingStatus(BookingStatus.ACCEPTED);
 		booking.setWorkerResponseReason(null);
 
 		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				savedBooking.getCustomerProfile().getUser().getUserId(),
+				"Booking accepted",
+				"Your booking request was accepted by the Worker.",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":accepted");
 
 		return convertToWorkerResponse(savedBooking);
 	}
@@ -726,6 +1111,15 @@ public class BookingServiceImpl implements BookingService {
 		booking.setWorkerResponseReason(rejectionReason);
 
 		Booking savedBooking = bookingRepository.saveAndFlush(booking);
+		notificationEvents.publish(
+				savedBooking.getCustomerProfile().getUser().getUserId(),
+				"Booking declined",
+				"The Worker declined booking #"
+						+ savedBooking.getBookingId() + ".",
+				NotificationType.BOOKING,
+				"BOOKING",
+				savedBooking.getBookingId(),
+				"booking:" + savedBooking.getBookingId() + ":rejected");
 
 		return convertToWorkerResponse(savedBooking);
 	}
@@ -735,6 +1129,7 @@ public class BookingServiceImpl implements BookingService {
 	// --------------------------------------------------
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public CustomerBookingResponse requestCustomerBookingReschedule(
 			Long userId,
 			Long bookingId,
@@ -752,12 +1147,20 @@ public class BookingServiceImpl implements BookingService {
 						customerProfile.getProfileId())
 				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
+		lockWorkerProfile(booking.getWorkerProfile().getUser().getUserId());
+		booking = bookingRepository
+				.findByBookingIdAndCustomerProfile_ProfileId(
+						bookingId,
+						customerProfile.getProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+
 		submitRescheduleProposal(booking, request, "CUSTOMER");
 
 		return convertToResponse(bookingRepository.saveAndFlush(booking));
 	}
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public WorkerBookingResponse requestWorkerBookingReschedule(
 			Long userId,
 			Long bookingId,
@@ -766,6 +1169,7 @@ public class BookingServiceImpl implements BookingService {
 		validateBookingId(bookingId);
 
 		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
+		workerProfile = lockWorkerProfile(userId);
 
 		Booking booking = bookingRepository
 				.findByBookingIdAndWorkerProfile_WorkerProfileId(
@@ -793,6 +1197,11 @@ public class BookingServiceImpl implements BookingService {
 
 		if (booking.getBookingStatus() != BookingStatus.ACCEPTED) {
 			throw new BadRequestException("Only accepted bookings can be rescheduled");
+		}
+		if (bookingRepository.countInspectionsForBooking(
+				booking.getBookingId()) > 0) {
+			throw new BadRequestException(
+					"Appointment management has ended; continue through the inspection workflow");
 		}
 
 		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
@@ -823,6 +1232,21 @@ public class BookingServiceImpl implements BookingService {
 			throw new BadRequestException("Reason cannot exceed 1000 characters");
 		}
 
+		if (hasOverlappingBooking(
+				booking.getWorkerProfile().getWorkerProfileId(),
+				proposedStart,
+				proposedEnd,
+				booking.getBookingId())) {
+			throw new BadRequestException(
+					"The worker already has another booking during this time");
+		}
+
+		validateAppointmentSlot(
+				booking.getWorkerProfile(),
+				proposedStart,
+				proposedEnd,
+				booking.getBookingId());
+
 		booking.setProposedAppointmentStartDateTime(proposedStart);
 		booking.setProposedAppointmentEndDateTime(proposedEnd);
 		booking.setRescheduleRequestedBy(requestedBy);
@@ -831,6 +1255,7 @@ public class BookingServiceImpl implements BookingService {
 	}
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public CustomerBookingResponse respondToWorkerReschedule(
 			Long userId,
 			Long bookingId,
@@ -852,12 +1277,20 @@ public class BookingServiceImpl implements BookingService {
 						customerProfile.getProfileId())
 				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
+		lockWorkerProfile(booking.getWorkerProfile().getUser().getUserId());
+		booking = bookingRepository
+				.findByBookingIdAndCustomerProfile_ProfileId(
+						bookingId,
+						customerProfile.getProfileId())
+				.orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+
 		processRescheduleDecision(booking, request, "WORKER");
 
 		return convertToResponse(bookingRepository.saveAndFlush(booking));
 	}
 
 	@Override
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public WorkerBookingResponse respondToCustomerReschedule(
 			Long userId,
 			Long bookingId,
@@ -870,6 +1303,7 @@ public class BookingServiceImpl implements BookingService {
 		}
 
 		WorkerProfile workerProfile = getActiveWorkerProfile(userId);
+		workerProfile = lockWorkerProfile(userId);
 
 		Booking booking = bookingRepository
 				.findByBookingIdAndWorkerProfile_WorkerProfileId(
@@ -890,6 +1324,17 @@ public class BookingServiceImpl implements BookingService {
 		if (booking.getBookingStatus() != BookingStatus.ACCEPTED) {
 			throw new BadRequestException("Only accepted bookings can be rescheduled");
 		}
+		if (bookingRepository.countInspectionsForBooking(
+				booking.getBookingId()) > 0) {
+			throw new BadRequestException(
+					"Appointment management has ended; continue through the inspection workflow");
+		}
+		LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+		if (booking.getAppointmentStartDateTime() == null
+				|| !booking.getAppointmentStartDateTime().isAfter(now)) {
+			throw new BadRequestException(
+					"Rescheduling is unavailable after the appointment has started or passed");
+		}
 
 		if (booking.getRescheduleStatus() != RescheduleStatus.PENDING) {
 			throw new BadRequestException("There is no pending rescheduling proposal");
@@ -901,8 +1346,6 @@ public class BookingServiceImpl implements BookingService {
 
 		if (Boolean.TRUE.equals(request.getApproved())) {
 
-			LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
-
 			LocalDateTime proposedStart = booking.getProposedAppointmentStartDateTime();
 			LocalDateTime proposedEnd = booking.getProposedAppointmentEndDateTime();
 
@@ -912,17 +1355,20 @@ public class BookingServiceImpl implements BookingService {
 				throw new BadRequestException("The proposed appointment is no longer valid");
 			}
 
-			boolean hasOverlap = bookingRepository
-					.existsByWorkerProfile_WorkerProfileIdAndBookingStatusInAndAppointmentStartDateTimeLessThanAndAppointmentEndDateTimeGreaterThanAndBookingIdNot(
-							booking.getWorkerProfile().getWorkerProfileId(),
-							List.of(BookingStatus.REQUESTED, BookingStatus.ACCEPTED),
-							proposedEnd,
-							proposedStart,
-							booking.getBookingId());
-
-			if (hasOverlap) {
-				throw new BadRequestException("The worker already has another booking during this time");
+			if (hasOverlappingBooking(
+					booking.getWorkerProfile().getWorkerProfileId(),
+					proposedStart,
+					proposedEnd,
+					booking.getBookingId())) {
+				throw new BadRequestException(
+						"The worker already has another booking during this time");
 			}
+
+			validateAppointmentSlot(
+					booking.getWorkerProfile(),
+					proposedStart,
+					proposedEnd,
+					booking.getBookingId());
 
 			// Update confirmed appointment only after approval.
 			booking.setAppointmentStartDateTime(proposedStart);
@@ -948,6 +1394,12 @@ public class BookingServiceImpl implements BookingService {
 	// --------------------------------------------------
 
 	private WorkerProfile getActiveWorkerProfile(Long userId) {
+		WorkerProfile workerProfile = getWorkerProfileForRead(userId);
+		validateWorker(workerProfile);
+		return workerProfile;
+	}
+
+	private WorkerProfile getWorkerProfileForRead(Long userId) {
 
 		User workerUser = userRepository.findById(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("Worker account not found"));
@@ -959,8 +1411,6 @@ public class BookingServiceImpl implements BookingService {
 
 		WorkerProfile workerProfile = workerProfileRepository.findByUserUserId(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("Worker profile not found"));
-
-		validateWorker(workerProfile);
 
 		return workerProfile;
 	}
@@ -977,6 +1427,20 @@ public class BookingServiceImpl implements BookingService {
 	// --------------------------------------------------
 
 	private WorkerBookingResponse convertToWorkerResponse(Booking booking) {
+		boolean appointmentManagementOpen = isAppointmentManagementOpen(booking);
+		boolean activeServiceAppointment = isServiceContactAvailable(booking);
+		String customerFullName = booking.getCustomerProfile() == null
+				|| booking.getCustomerProfile().getUser() == null
+				? null
+				: booking.getCustomerProfile().getUser().getFullName();
+		String customerName = customerFullName;
+		if (!activeServiceAppointment && customerFullName != null) {
+			String trimmedName = customerFullName.trim();
+			int firstSpace = trimmedName.indexOf(' ');
+			customerName = firstSpace < 0
+					? trimmedName
+					: trimmedName.substring(0, firstSpace);
+		}
 
 		WorkerBookingResponse response = new WorkerBookingResponse(
 				booking.getBookingId(),
@@ -984,19 +1448,21 @@ public class BookingServiceImpl implements BookingService {
 				booking.getWorkerProfile().getWorkerProfileId(),
 				booking.getServiceCategory().getCategoryId(),
 				booking.getCategoryNameSnapshot(),
-				booking.getServiceSpecialisation().getSpecialisationId(),
+				booking.getServiceSpecialisation() == null
+						? null
+						: booking.getServiceSpecialisation().getSpecialisationId(),
 				booking.getSpecialisationNameSnapshot(),
 				booking.getAppointmentStartDateTime(),
 				booking.getAppointmentEndDateTime(),
-				booking.getProblemDescription(),
+				activeServiceAppointment ? booking.getProblemDescription() : null,
 				booking.getBookingStatus(),
-				booking.getAddressLabelSnapshot(),
-				booking.getAddressLineSnapshot(),
-				booking.getLandmarkSnapshot(),
+				activeServiceAppointment ? booking.getAddressLabelSnapshot() : null,
+				activeServiceAppointment ? booking.getAddressLineSnapshot() : null,
+				activeServiceAppointment ? booking.getLandmarkSnapshot() : null,
 				booking.getLocalitySnapshot(),
 				booking.getCitySnapshot(),
-				booking.getStateSnapshot(),
-				booking.getPincodeSnapshot(),
+				activeServiceAppointment ? booking.getStateSnapshot() : null,
+				activeServiceAppointment ? booking.getPincodeSnapshot() : null,
 				booking.getRoundTripDistanceKm(),
 				booking.getInspectionFee(),
 				booking.getCurrencyCode(),
@@ -1013,6 +1479,23 @@ public class BookingServiceImpl implements BookingService {
 		response.setRescheduleRequestedBy(booking.getRescheduleRequestedBy());
 		response.setRescheduleReason(booking.getRescheduleReason());
 		response.setRescheduleStatus(booking.getRescheduleStatus());
+		response.setCustomerName(customerName);
+		response.setCustomerPhone(
+				activeServiceAppointment
+						&& booking.isCustomerContactSharingConsent()
+						? booking.getCustomerProfile().getUser().getPhone()
+						: null);
+		response.setWorkerContactSharingConsent(
+				booking.isWorkerContactSharingConsent());
+		response.setActiveServiceAppointment(activeServiceAppointment);
+		response.setAppointmentManagementOpen(appointmentManagementOpen);
+		response.setEffectiveServiceStatus(
+				bookingRepository.findEffectiveServiceStatus(
+						booking.getBookingId()));
+		if (activeServiceAppointment) {
+			response.setLatitudeSnapshot(booking.getLatitudeSnapshot());
+			response.setLongitudeSnapshot(booking.getLongitudeSnapshot());
+		}
 
 		return response;
 	}
@@ -1020,6 +1503,62 @@ public class BookingServiceImpl implements BookingService {
 	// --------------------------------------------------
 	// APPOINTMENT VALIDATION
 	// --------------------------------------------------
+
+	private WorkerProfile lockWorkerProfile(Long userId) {
+		return workerProfileRepository
+				.findByUserUserIdForUpdate(userId)
+				.orElseThrow(() ->
+						new ResourceNotFoundException("Worker profile not found"));
+	}
+
+	private boolean hasOverlappingBooking(
+			Long workerProfileId,
+			LocalDateTime start,
+			LocalDateTime end,
+			Long excludedBookingId) {
+
+		List<BookingStatus> activeStatuses =
+				List.of(BookingStatus.REQUESTED, BookingStatus.ACCEPTED);
+
+		return bookingRepository
+				.findOverlappingBookingsForUpdate(
+						workerProfileId, activeStatuses, end, start)
+				.stream()
+				.anyMatch(booking ->
+						!Objects.equals(
+								booking.getBookingId(),
+								excludedBookingId));
+	}
+
+	private void validateAppointmentSlot(
+			WorkerProfile workerProfile,
+			LocalDateTime start,
+			LocalDateTime end,
+			Long excludedBookingId) {
+
+		if (start == null || end == null
+				|| !start.toLocalDate().equals(end.toLocalDate())) {
+			throw new BadRequestException(
+					"Appointment must match an available time slot");
+		}
+
+		WorkerDailySlotsResponse availability =
+				workerService.getMyDailySlotsForBooking(
+						workerProfile.getUser().getUserId(),
+						start.toLocalDate(),
+						excludedBookingId);
+
+		boolean matchesAvailableSlot =
+				availability.getSlots() != null
+						&& availability.getSlots().stream().anyMatch(slot ->
+								start.equals(slot.getStartDateTime())
+										&& end.equals(slot.getEndDateTime()));
+
+		if (!matchesAvailableSlot) {
+			throw new BadRequestException(
+					"Appointment must match an available time slot");
+		}
+	}
 
 	private void validateAppointment(CustomerBookingRequest request) {
 
@@ -1102,6 +1641,7 @@ public class BookingServiceImpl implements BookingService {
 	// --------------------------------------------------
 
 	private CustomerBookingResponse convertToResponse(Booking booking) {
+		boolean contactSharingAvailable = isServiceContactAvailable(booking);
 
 		CustomerBookingResponse response = new CustomerBookingResponse(
 				booking.getBookingId(),
@@ -1109,7 +1649,9 @@ public class BookingServiceImpl implements BookingService {
 				booking.getWorkerProfile().getWorkerProfileId(),
 				booking.getServiceCategory().getCategoryId(),
 				booking.getCategoryNameSnapshot(),
-				booking.getServiceSpecialisation().getSpecialisationId(),
+				booking.getServiceSpecialisation() == null
+						? null
+						: booking.getServiceSpecialisation().getSpecialisationId(),
 				booking.getSpecialisationNameSnapshot(),
 				booking.getAppointmentStartDateTime(),
 				booking.getAppointmentEndDateTime(),
@@ -1129,6 +1671,11 @@ public class BookingServiceImpl implements BookingService {
 				booking.getCreatedAt());
 
 		response.setCancellationReason(booking.getCancellationReason());
+		response.setEffectiveServiceStatus(
+				bookingRepository.findEffectiveServiceStatus(
+						booking.getBookingId()));
+		response.setAppointmentManagementOpen(
+				isAppointmentManagementOpen(booking));
 
 		response.setProposedAppointmentStartDateTime(
 				booking.getProposedAppointmentStartDateTime());
@@ -1152,12 +1699,34 @@ public class BookingServiceImpl implements BookingService {
 		    response.setWorkerProfilePhoto(worker.getProfilePhoto());
 		    response.setWorkerCity(worker.getCity());
 		    response.setWorkerLocality(worker.getLocality());
+		    response.setWorkerIdentityVerificationStatus(
+		            worker.getIdentityVerificationStatus() == null
+		                    ? null
+		                    : worker.getIdentityVerificationStatus().name());
+		    response.setWorkerSkillVerificationStatus(
+		            worker.getSkillVerificationStatus() == null
+		                    ? null
+		                    : worker.getSkillVerificationStatus().name());
 
 		    // Retrieve only the professional's display name.
 		    if (worker.getUser() != null) {
 		        response.setWorkerName(worker.getUser().getFullName());
+				response.setWorkerPhone(
+						contactSharingAvailable
+								&& booking.isWorkerContactSharingConsent()
+								? worker.getUser().getPhone()
+								: null);
 		    }
+			response.setWorkerSkills(worker.getSkills().stream()
+					.map(WorkerSkill::getSkillName)
+					.toList());
+			response.setWorkerCompletedJobsCount(
+						bookingRepository.countCompletedJobsForWorker(
+								worker.getWorkerProfileId()));
 		}
+		response.setCustomerContactSharingConsent(
+				booking.isCustomerContactSharingConsent());
+		response.setContactSharingAvailable(contactSharingAvailable);
 
 		// --------------------------------------------------
 		// CUSTOMER SERVICE ADDRESS SNAPSHOTS
@@ -1172,5 +1741,23 @@ public class BookingServiceImpl implements BookingService {
 		response.setPincode(booking.getPincodeSnapshot());
 		
 		return response;
+	}
+
+	private boolean isAppointmentManagementOpen(Booking booking) {
+		if (booking.getBookingStatus() != BookingStatus.REQUESTED
+				&& booking.getBookingStatus() != BookingStatus.ACCEPTED) {
+			return false;
+		}
+		LocalDateTime appointmentStart = booking.getAppointmentStartDateTime();
+		return appointmentStart != null
+				&& appointmentStart.isAfter(LocalDateTime.now(BUSINESS_ZONE))
+				&& bookingRepository.countInspectionsForBooking(
+						booking.getBookingId()) == 0;
+	}
+
+	private boolean isServiceContactAvailable(Booking booking) {
+		return BookingStatus.ACCEPTED.equals(booking.getBookingStatus())
+				&& bookingRepository.countTerminalContactStagesForBooking(
+						booking.getBookingId()) == 0;
 	}
 }

@@ -36,6 +36,9 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "admin_profile_photo", length = 255)
+    private String adminProfilePhoto;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
@@ -95,6 +98,14 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getAdminProfilePhoto() {
+        return adminProfilePhoto;
+    }
+
+    public void setAdminProfilePhoto(String adminProfilePhoto) {
+        this.adminProfilePhoto = adminProfilePhoto;
     }
 
     public Role getRole() {

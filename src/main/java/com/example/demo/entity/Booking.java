@@ -47,9 +47,13 @@ public class Booking {
     private ServiceCategory serviceCategory;
 
     // Selected service specialisation
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "specialisation_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "specialisation_id")
     private ServiceSpecialisation serviceSpecialisation;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "opportunity_id", unique = true)
+    private Opportunity opportunity;
 
     // Preserve service names at booking creation time
     @Column(name = "category_name_snapshot", nullable = false, length = 150)
@@ -132,6 +136,12 @@ public class Booking {
     @Column(name = "inspection_fee_accepted_at")
     private LocalDateTime inspectionFeeAcceptedAt;
 
+    @Column(name = "customer_contact_sharing_consent", nullable = false)
+    private boolean customerContactSharingConsent;
+
+    @Column(name = "worker_contact_sharing_consent", nullable = false)
+    private boolean workerContactSharingConsent;
+
     // Booking lifecycle
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_status", nullable = false, length = 30)
@@ -205,6 +215,14 @@ public class Booking {
 
     public void setServiceSpecialisation(ServiceSpecialisation serviceSpecialisation) {
         this.serviceSpecialisation = serviceSpecialisation;
+    }
+
+    public Opportunity getOpportunity() {
+        return opportunity;
+    }
+
+    public void setOpportunity(Opportunity opportunity) {
+        this.opportunity = opportunity;
     }
 
     public String getCategoryNameSnapshot() {
@@ -405,6 +423,24 @@ public class Booking {
 
     public void setInspectionFeeAcceptedAt(LocalDateTime inspectionFeeAcceptedAt) {
         this.inspectionFeeAcceptedAt = inspectionFeeAcceptedAt;
+    }
+
+    public boolean isCustomerContactSharingConsent() {
+        return customerContactSharingConsent;
+    }
+
+    public void setCustomerContactSharingConsent(
+            boolean customerContactSharingConsent) {
+        this.customerContactSharingConsent = customerContactSharingConsent;
+    }
+
+    public boolean isWorkerContactSharingConsent() {
+        return workerContactSharingConsent;
+    }
+
+    public void setWorkerContactSharingConsent(
+            boolean workerContactSharingConsent) {
+        this.workerContactSharingConsent = workerContactSharingConsent;
     }
 
     public BookingStatus getBookingStatus() {
